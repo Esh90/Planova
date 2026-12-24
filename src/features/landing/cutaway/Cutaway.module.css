@@ -1,9 +1,0 @@
-.route { stroke-dasharray: 1; animation: walk 1.8s cubic-bezier(0.4, 0, 0.2, 1) both; }
-.arrive { animation: arrive 0.3s ease-out 1.6s both; }
-
-@keyframes walk { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes arrive { from { opacity: 0; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .route, .arrive { animation: none; }
-}

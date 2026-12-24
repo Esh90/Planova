@@ -1,65 +1,55 @@
-import type { ReactNode } from "react";
-import { Logo } from "@/ui";
-import { FAMILY_TESTS, LIMITS, STEPS } from "./content";
-import { Hero } from "./Hero";
-import { CarDrawing, GuestDrawing, NeighbourDrawing } from "./TestDrawings";
+import { ButtonLink, Icon, Logo } from "@/ui";
+import { LIMITS, STEPS } from "./content";
+import { landingScenes } from "./scenes";
+import { Street } from "./street/Street";
 
-const WRAP = "mx-auto max-w-[84rem] px-5 sm:px-8 lg:px-12";
-const HEADING = "text-balance text-[clamp(2rem,3.6vw,3.25rem)] font-semibold leading-[1.06] tracking-[-0.03em]";
-const DRAWINGS: Record<(typeof FAMILY_TESTS)[number]["id"], ReactNode> = {
-  guest: <GuestDrawing />, neighbour: <NeighbourDrawing />, car: <CarDrawing />,
-};
+const WRAP = "px-5 sm:px-8 lg:px-12";
+const NAV_LINK = "rounded-sm py-2 hover:text-sand-400 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sand-500";
+const HUGE = "text-balance text-[clamp(2.75rem,7.4vw,7.5rem)] font-semibold leading-[0.9] tracking-[-0.035em] font-stretch-[78%]";
 
 export function Landing() {
   return (
     <main className="text-navy-900">
-      <Hero />
+      <Street scenes={landingScenes()}>
+        <header className={`${WRAP} absolute inset-x-0 top-0 z-10 flex items-center justify-between py-6`}>
+          <Logo onNavy height={46} priority />
+          <nav aria-label="Page" className="hidden gap-8 font-medium sm:flex">
+            <a href="#guest" className={NAV_LINK}>What it finds</a>
+            <a href="#how" className={NAV_LINK}>How it works</a>
+          </nav>
+        </header>
+      </Street>
 
-      <section id="tests" className={`${WRAP} py-20 lg:py-28`}>
-        <h2 className={`${HEADING} max-w-[18ch]`}>Tested for your family, not for an average one</h2>
-        <div className="mt-12 grid gap-x-10 gap-y-14 md:grid-cols-3 lg:mt-16">
-          {FAMILY_TESTS.map(({ id, question, method }) => (
-            <article key={id}>
-              <div className="overflow-hidden rounded-lg bg-sand-100">{DRAWINGS[id]}</div>
-              <h3 className="mt-6 text-balance text-xl font-semibold leading-snug tracking-[-0.01em]">{question}</h3>
-              <p className="mt-2 leading-relaxed text-navy-400">{method}</p>
-            </article>
-          ))}
+      <section className={`${WRAP} relative bg-page py-24 lg:py-36`}>
+        <h2 className={HUGE}>AI suggests. Geometry proves.</h2>
+        <div className="mt-12 grid gap-8 text-lg leading-relaxed text-navy-700 md:grid-cols-2 lg:ml-[33%] lg:mt-20 lg:gap-16">
+          <p>AI listens to you and turns the conversation into a clear list of what your family needs. It doesn&apos;t decide a test result.</p>
+          <p>Every problem is measured on your floor plan. A fix appears only after all the tests run again: the problem must be gone, and nothing else may get worse.</p>
         </div>
       </section>
 
-      <section className="bg-sand-200">
-        <div className={`${WRAP} grid gap-10 py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-20 lg:py-24`}>
-          <h2 className={HEADING}>AI suggests.<br />Geometry proves.</h2>
-          <div className="max-w-[58ch] space-y-5 text-lg leading-relaxed text-navy-700">
-            <p>AI listens to you and turns the conversation into a clear list of what your family needs. It doesn&apos;t measure your rooms or decide a test result.</p>
-            <p>Every problem is measured on your floor plan. A fix appears only after all the tests run again: the problem must be gone, and nothing else may get worse.</p>
-          </div>
-        </div>
-      </section>
-
-      <section id="how" className={`${WRAP} grid gap-10 py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-20 lg:py-28`}>
-        <h2 className={HEADING}>From an empty plot to your front door</h2>
-        <ol className="border-b border-navy-100">
-          {STEPS.map((step, index) => (
-            <li key={step.title} className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-y-2 border-t border-navy-100 py-7 md:grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,1.3fr)]">
-              <span aria-hidden="true" className="text-xl font-semibold text-sand-700">{index + 1}</span>
-              <h3 className="text-xl font-semibold tracking-[-0.01em]">{step.title}</h3>
-              <p className="col-start-2 leading-relaxed text-navy-400 md:col-start-3">{step.text}</p>
+      <section id="how" className={`${WRAP} relative bg-page pb-24 lg:pb-36`}>
+        <h2 className="sr-only">How it works</h2>
+        <ol>
+          {STEPS.map((step) => (
+            <li key={step.title} className="grid items-baseline gap-x-16 gap-y-3 border-t border-navy-900 py-7 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:py-9">
+              <h3 className="text-[clamp(2rem,4.6vw,4.25rem)] font-semibold leading-none tracking-[-0.03em] font-stretch-[82%]">{step.title}</h3>
+              <p className="max-w-[46ch] leading-relaxed text-navy-400">{step.text}</p>
             </li>
           ))}
         </ol>
       </section>
 
-      <footer className="bg-navy-900 text-navy-100">
-        <div className={`${WRAP} grid gap-10 py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-20`}>
-          <Logo onNavy height={48} />
-          <div>
-            <h2 className="font-semibold text-white">What Planova can&apos;t tell you</h2>
-            <ul className="mt-4 grid gap-x-10 gap-y-4 text-sm leading-relaxed md:grid-cols-3">
-              {LIMITS.map((limit) => <li key={limit}>{limit}</li>)}
-            </ul>
-          </div>
+      <footer className={`${WRAP} relative bg-navy-900 pb-10 pt-20 text-navy-100 lg:pt-28`}>
+        <div className="flex flex-col items-start gap-10 lg:flex-row lg:items-end lg:justify-between">
+          <p className={`${HUGE} max-w-[12ch] text-white`}>Which plot is yours?</p>
+          <ButtonLink href="/studio" variant="onNavy" className="min-h-14 px-7 text-lg">Find it on the map<Icon name="arrowRight" /></ButtonLink>
+        </div>
+        <div className="mt-20 grid gap-8 border-t border-navy-700 pt-8 text-sm leading-relaxed md:grid-cols-[1fr_3fr]">
+          <Logo onNavy height={40} />
+          <ul className="grid gap-6 md:grid-cols-3" aria-label="What Planova can't tell you">
+            {LIMITS.map((limit) => <li key={limit}>{limit}</li>)}
+          </ul>
         </div>
       </footer>
     </main>

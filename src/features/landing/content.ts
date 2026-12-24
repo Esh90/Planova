@@ -1,21 +1,3 @@
-export const FAMILY_TESTS = [
-  {
-    id: "guest",
-    question: "Does a guest walk through a bedroom to reach the washroom?",
-    method: "We follow the shortest walk through the doors on your floor plan.",
-  },
-  {
-    id: "neighbour",
-    question: "Can the house next door see into your bedroom?",
-    method: "We draw sight lines from their windows, through yours, into the room.",
-  },
-  {
-    id: "car",
-    question: "Does your car fit in the porch with its doors open?",
-    method: "We measure the porch against your car, with space for the driver to get out.",
-  },
-] as const;
-
 export const STEPS = [
   { title: "Choose your plot", text: "Find it on the satellite map, set its size and turn it to face the road. The buildings around it appear too." },
   { title: "Describe your family", text: "Talk or type. Planova asks one short question at a time, and shows what it has understood." },

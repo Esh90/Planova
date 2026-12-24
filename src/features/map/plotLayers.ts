@@ -10,7 +10,7 @@ type Collection = GeoJSON.FeatureCollection;
 const collection = (features: GeoJSON.Feature[] = []): Collection => ({ type: "FeatureCollection", features });
 
 /** Map paint can't use CSS classes, so brand colours are read from tokens.css. */
-const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim();
+export const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim();
 
 const polygon = (plot: Plot, points: Vec2[], properties: GeoJSON.GeoJsonProperties = {}): GeoJSON.Feature => {
   const ring: LngLat[] = [...points, points[0]].map((point) => planToLngLat(plot, point));

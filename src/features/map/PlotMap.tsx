@@ -1,15 +1,14 @@
 "use client";
 
-import { Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
+import { Map as MapLibreMap, Marker, NavigationControl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import "./worker";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Neighbour, Plot } from "@/core/contracts";
 import { basemapStyle, ESRI_CREDIT, hasSatellite, STREET_MAP } from "./basemap";
 import { type LngLat, planToLngLat } from "./geo";
 import { trackPlotPointer } from "./plotPointer";
 import { addPlotLayers, drawNeighbours, drawPlot } from "./plotLayers";
-
-setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
 
 const WORLD_VIEW = { center: [40, 25] as LngLat, zoom: 1.6 };
 const PLOT_VIEW = { zoom: 18.6, pitch: 45 };
