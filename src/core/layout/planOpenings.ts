@@ -1,6 +1,7 @@
 import type { Opening, Room } from "@/core/contracts";
 import { type Interval, alongWall, containsPoint, findStair, near, sharedWall } from "@/core/geometry";
 import { DOOR_CORNER_GAP, DOOR_WIDTH, INNER_DOOR_WIDTH, KITCHEN_OPENING_MAX, OPEN_PASSAGE_WIDTH, STAIR_ZONE, STOREY_HEIGHT } from "./constants";
+import { openPlanDoors, sideOpenings } from "./extraOpenings";
 import type { Frame } from "./frame";
 import { type SideName, doorBetween, outsideOpening, sideOf, windowOn } from "./openingPlan";
 
@@ -29,13 +30,13 @@ function windows(rooms: Room[], frame: Frame, doors: Opening[], stairZone: Inter
       if (room.type === "lounge") avoid.push(stairZone);
       list.push(windowOn(`w-${room.id}`, room, "front", avoid));
     }
-    if (near(room.y + room.d, frame.backEnd)) list.push(windowOn(`w-${room.id}-back`, room, "back"));
+    if (near(room.y + room.d, frame.backEnd)) list.push(windowOn(`w-${room.id}-back`, room, "back", clearOf(room, room.y + room.d)));
     return list;
   });
 }
 
-/** Smallest open yard we treat as a garden worth looking out on. */
-const GARDEN_MIN_SIDE = 2;
+/** Narrowest open yard worth a window: a side passage qualifies, the strip of yard at the back does not. */
+const GARDEN_MIN_SIDE = 1;
 
 /**
  * Windows onto gardens and courtyards, on the part of the wall each room shares with them, unless
@@ -83,7 +84,7 @@ export function planOpenings(rooms: Room[], frame: Frame, openKitchen: boolean):
   const lounge = find("lounge");
   const kitchen = find("kitchen");
   // Keep the lounge's right strip free, so a stair can go there if the family adds a floor.
-  const stairZone = { from: frame.width - STAIR_ZONE, to: frame.width };
+  const stairZone = { from: frame.bodyWidth - STAIR_ZONE, to: frame.bodyWidth };
   const clearOfStair = { from: -Infinity, to: stairZone.from };
   const kitchenOffLounge = Boolean(kitchen && lounge && sharedWall(kitchen, lounge));
 
@@ -100,6 +101,7 @@ export function planOpenings(rooms: Room[], frame: Frame, openKitchen: boolean):
     }
   }
   doors.push(...hallDoors(rooms, (room) => room.type === "kitchen" && kitchenOffLounge), stairArrival(rooms));
+  doors.push(...openPlanDoors(rooms, clearOfStair, openKitchen), ...sideOpenings(rooms));
   const placed = doors.filter(present);
   const frontWindows = windows(rooms, frame, placed, stairZone).filter(present);
   const porch = find("porch");

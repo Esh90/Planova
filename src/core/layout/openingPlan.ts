@@ -2,6 +2,9 @@ import type { Opening, Room } from "@/core/contracts";
 import { GEOMETRY_TOLERANCE, OUTSIDE, type Interval, sharedWall } from "@/core/geometry";
 import { DOOR_CORNER_GAP, DOOR_HEAD, WINDOW_HEAD, WINDOW_MAX, WINDOW_SILL } from "./constants";
 
+/** Narrower than this, a window is not worth having. */
+const WINDOW_MIN = 0.6;
+
 export type SideName = "front" | "back" | "left" | "right";
 
 /** Where along a usable stretch of wall an opening goes. */
@@ -62,7 +65,7 @@ export function outsideOpening(
   const gap = widestGap(edge.from, edge.to, avoid);
   const fitted = kind === "window" ? Math.min(width, gap.to - gap.from - DOOR_CORNER_GAP * 2) : width;
   const along = position(gap.from, gap.to, fitted, placement);
-  if (along === null || fitted <= 0) return null;
+  if (along === null || fitted <= 0 || (kind === "window" && fitted < WINDOW_MIN)) return null;
   return {
     id, kind, between: [OUTSIDE, room.id], floor: room.floor, width: fitted, axis: edge.axis,
     center: edge.axis === "x" ? [along, edge.at] : [edge.at, along],

@@ -23,6 +23,10 @@ const BRIEFS: Record<string, Brief> = {
   "L-shaped with a garden": { ...sampleBrief, floors: undefined, bedrooms: 3, style: "modern", mustHaves: ["L-shaped house with a garden"] },
   "big back garden, front lawn": { ...sampleBrief, floors: undefined, bedrooms: 3, mustHaves: ["a big back garden", "a front lawn"] },
   "courtyard house": { ...sampleBrief, floors: undefined, bedrooms: 3, style: "classic", mustHaves: ["an open courtyard in the middle"] },
+  "corner plot": { ...sampleBrief, floors: undefined, bedrooms: 3, mustHaves: ["it's a corner plot"] },
+  "side entrance": { ...sampleBrief, floors: undefined, bedrooms: 2, mustHaves: ["a side entrance for the maid"] },
+  "open plan": { ...sampleBrief, floors: undefined, bedrooms: 2, mustHaves: ["open plan living, no corridor"] },
+  "open plan on a corner, two floors": { ...sampleBrief, bedrooms: 4, washrooms: 3, floors: 2, mustHaves: ["open plan", "corner plot"] },
 };
 
 for (const [plotName, plot] of Object.entries(PLOTS)) {
@@ -138,5 +142,41 @@ describe("generateHouse choices", () => {
     const house = generateHouse(samplePlot, sampleBrief);
     assert.ok(house.rooms.some((r) => r.label === "Parents' bedroom"));
     assert.ok(house.rooms.some((r) => r.label === "Sister's bedroom"));
+  });
+});
+
+describe("corner plots, side entrances and open plans", () => {
+  const wide = PLOTS["35 x 65 ft"];
+
+  it("leaves a side garden with a gate to the second street on a corner plot", () => {
+    const house = generateHouse(wide, BRIEFS["corner plot"]);
+    const side = house.rooms.find((r) => r.id === "side-garden");
+    assert.ok(side && side.x + side.w === wide.width, "no side garden along the right edge");
+    assert.ok(house.openings.some((o) => o.id === "gate-side" && o.between.includes(OUTSIDE)), "no side gate");
+    assert.ok(house.openings.some((o) => o.id === "d-side"), "no side door into the house");
+    assert.ok(house.templateId.includes("corner"));
+  });
+
+  it("runs a side passage from the porch to the back yard with a door into the house", () => {
+    const house = generateHouse(samplePlot, BRIEFS["side entrance"]);
+    const passage = house.rooms.find((r) => r.id === "side-passage");
+    assert.ok(passage, "no side passage");
+    const door = house.openings.find((o) => o.id === "d-side");
+    assert.ok(door && door.between.includes("side-passage"));
+    for (const room of house.rooms.filter((r) => r.floor === 0 && r.type !== "porch" && r.type !== "yard")) {
+      assert.ok(room.x + room.w <= passage.x + 1e-6, `${room.id} spills into the passage`);
+    }
+  });
+
+  it("puts an open dining space behind the lounge with every room off it", () => {
+    const house = generateHouse(wide, BRIEFS["open plan"]);
+    assert.ok(house.templateId.includes("open"), house.templateId);
+    assert.ok(!house.rooms.some((r) => r.type === "hall" && r.floor === 0), "the open plan still has a hall");
+    const dining = house.rooms.find((r) => r.id === "dining");
+    assert.ok(dining);
+    assert.ok(house.openings.some((o) => o.id === "o-dining" && o.kind === "open"));
+    const row = house.rooms.filter((r) => r.floor === 0 && Math.abs(r.y - (dining.y + dining.d)) < 1e-6 && r.type !== "yard");
+    assert.ok(row.length >= 3, "too few rooms in the back row");
+    for (const room of row) assert.ok(house.openings.some((o) => o.between.includes(room.id) && o.between.includes("dining")), `${room.id} is not off the dining space`);
   });
 });

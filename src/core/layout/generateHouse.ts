@@ -21,7 +21,8 @@ function build(plot: Plot, program: Program, frame: Frame, floors: 1 | 2, mustBe
   const upper = items.upper ? upperFloor(frame, items.upper) : [];
   if (!ground || !upper) return null;
   const rooms = [...ground, ...upper];
-  const templateId = `${frame.arrangement}-${floors === 1 ? "single" : "double"}`;
+  const extras = [frame.openPlan ? "open" : "", frame.side?.kind ?? ""].filter(Boolean);
+  const templateId = [frame.arrangement, ...extras, floors === 1 ? "single" : "double"].join("-");
   const house: House = {
     id: `house-${templateId}`, templateId, plot, storeyHeight: STOREY_HEIGHT,
     rooms, openings: planOpenings(rooms, frame, program.openKitchen), finishes: program.finishes,
@@ -51,10 +52,13 @@ export function generateHouse(plot: Plot, brief: Brief): House {
   for (const floorOptions of passes) {
     for (const option of fallbacks(program)) {
       smallest = option;
-      const frame = frameFor(plot, option);
-      for (const floors of floorOptions) {
-        const house = build(plot, option, frame, floors) ?? (floors === 2 ? build(plot, option, frame, 2, true, false) : null);
-        if (house) return house;
+      // An open plan that can't fit falls back to the hall plan before any room is dropped.
+      const frames = option.openPlan ? [frameFor(plot, option), frameFor(plot, { ...option, openPlan: false })] : [frameFor(plot, option)];
+      for (const frame of frames) {
+        for (const floors of floorOptions) {
+          const house = build(plot, option, frame, floors) ?? (floors === 2 ? build(plot, option, frame, 2, true, false) : null);
+          if (house) return house;
+        }
       }
     }
   }

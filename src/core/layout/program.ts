@@ -22,6 +22,10 @@ export interface Program {
   shape: PlanShape;
   /** A lawn beside the driveway at the front, instead of paving across the whole width. */
   frontLawn: boolean;
+  /** A corner plot with a second street at the side, or a side passage with its own entrance. */
+  side: "none" | "passage" | "corner";
+  /** One open lounge, dining and kitchen space instead of a hall down the middle. */
+  openPlan: boolean;
   finishes: House["finishes"];
 }
 
@@ -101,6 +105,9 @@ export function programFor(brief: Brief): Program {
     hasCar: cars.length > 0,
     shape: shapeOf(brief),
     frontLawn: new RegExp(FRONT_LAWN.source).test(wishes(brief)),
+    side: /corner (plot|house|site)|two (roads|streets)/.test(wishes(brief)) ? "corner"
+      : /side (entrance|passage|door|lane)|service (lane|entrance)/.test(wishes(brief)) ? "passage" : "none",
+    openPlan: /open[- ]?(plan|concept)|no (corridor|hall)/.test(wishes(brief)),
     finishes: STYLE_FINISHES[styleOf(brief)] ?? STYLE_FINISHES["warm-minimal"],
   };
 }

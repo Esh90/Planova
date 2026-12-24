@@ -55,6 +55,12 @@ const SCENES: Record<string, { house: House; test: TestResult | null }> = {
     house: generateHouse(samplePlot, { ...sampleBrief, floors: 2, bedrooms: 3, mustHaves: ["a dark facade"] }), test: null,
   },
   "Classic, two floors": { house: generateHouse(samplePlot, { ...sampleBrief, style: "classic", floors: 2, bedrooms: 3 }), test: null },
+  "Corner plot": { house: generateHouse(WIDE_PLOT, { ...sampleBrief, style: "modern", floors: undefined, bedrooms: 3, mustHaves: ["corner plot"] }), test: null },
+  "Side entrance": { house: generateHouse(WIDE_PLOT, { ...sampleBrief, floors: 2, bedrooms: 3, mustHaves: ["side entrance"] }), test: null },
+  "Open plan": { house: generateHouse(WIDE_PLOT, { ...sampleBrief, floors: undefined, bedrooms: 2, mustHaves: ["open plan, no corridor"] }), test: null },
+  "Open plan corner, two floors": {
+    house: generateHouse(WIDE_PLOT, { ...sampleBrief, floors: 2, bedrooms: 4, washrooms: 3, mustHaves: ["open plan", "corner plot", "dark facade"] }), test: null,
+  },
 };
 const MODES: WorldMode[] = ["orbit", "walk", "avatar"];
 const NO_NEIGHBOURS: typeof sampleNeighbours = [];

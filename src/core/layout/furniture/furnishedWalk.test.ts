@@ -12,6 +12,8 @@ const HOUSES: [House, Neighbour[]][] = [
   [sampleHouseUpstairs, sampleNeighbours],
   [generateHouse(samplePlot, sampleBrief), sampleNeighbours],
   [generateHouse({ ...samplePlot, width: 10.7, depth: 19.8 }, { ...sampleBrief, bedrooms: 4, washrooms: 3, floors: 2 }), []],
+  [generateHouse({ ...samplePlot, width: 10.7, depth: 19.8 }, { ...sampleBrief, floors: undefined, mustHaves: ["open plan", "corner plot"] }), []],
+  [generateHouse(samplePlot, { ...sampleBrief, floors: undefined, bedrooms: 2, mustHaves: ["side entrance"] }), []],
 ];
 
 for (const [house, neighbours] of HOUSES) {

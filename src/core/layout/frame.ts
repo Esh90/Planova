@@ -25,6 +25,12 @@ export interface Frame {
   garden: { column: "left" | "right"; from: number; to: number; kind: "garden" | "courtyard" } | null;
   /** Width of a lawn beside the driveway at the front, or 0 for paving across the whole width. */
   frontLawn: number;
+  /** Open strip down the right side: a passage with a side entrance, or a garden on a corner plot. */
+  side: { width: number; kind: "passage" | "corner" } | null;
+  /** Width the house itself fills, after any side strip. */
+  bodyWidth: number;
+  /** Lounge, dining and kitchen as one open space, bedrooms off it, no hall downstairs. */
+  openPlan: boolean;
 }
 
 /** Plots at least this deep keep a strip of yard at the back for light and air. */
@@ -41,6 +47,13 @@ const COURT = { share: 0.3, min: 2.4, max: 3.6, frontShare: 0.4 };
 const REAR = { share: 0.35, min: 3, max: 6, roomsKept: 5 };
 /** A front lawn takes up to this share of the width, always leaving a driveway this wide. */
 const FRONT_LAWN = { share: 0.42, driveway: 3.4, min: 1.8 };
+/** Side strips: a passage just wide enough to walk and carry things, or a proper garden on a corner. */
+const SIDE = { passage: 1.2, corner: 2.2, minBody: 5.6 };
+/**
+ * An open plan has a dining space behind the lounge and one row of rooms behind that; any depth
+ * beyond the deepest dining space and row becomes back garden.
+ */
+export const OPEN_PLAN = { diningMin: 2.8, diningMax: 4, rowMin: 3, rowMax: 4.2 };
 
 /** Where the open space goes, or null if the plan is a plain rectangle or the plot is too small for it. */
 function gardenFor(program: Program, column: "left" | "right", frontEnd: number, backEnd: number): Frame["garden"] {
@@ -60,7 +73,11 @@ function gardenFor(program: Program, column: "left" | "right", frontEnd: number,
 }
 
 export function frameFor(plot: Plot, program: Program): Frame {
-  const { width, depth } = plot;
+  const { depth } = plot;
+  const sideWidth = program.side === "corner" ? SIDE.corner : program.side === "passage" ? SIDE.passage : 0;
+  const hasSide = sideWidth > 0 && plot.width - sideWidth >= SIDE.minBody;
+  // Everything below lays the house out within its own width; the side strip is added beside it.
+  const width = hasSide ? plot.width - sideWidth : plot.width;
   const yard = depth >= YARD_MIN_PLOT_DEPTH ? YARD_DEPTH : 0;
   const roomForPorch = depth - yard - FRONT_BAND_DEPTH - MIN_STACK_DEPTH;
   const porch = snap(Math.max(PORCH_DEPTH, Math.min(program.hasCar ? PORCH_DEPTH_WITH_CAR : PORCH_DEPTH, roomForPorch)));
@@ -72,11 +89,13 @@ export function frameFor(plot: Plot, program: Program): Frame {
   const rear = program.shape === "rear-garden"
     ? snap(Math.min(REAR.max, Math.max(REAR.min, (depth - yard - frontEnd) * REAR.share), depth - yard - frontEnd - REAR.roomsKept))
     : 0;
-  const backEnd = depth - yard - (rear >= REAR.min ? rear : 0);
-  const lawn = snap(Math.min(width * FRONT_LAWN.share, width - FRONT_LAWN.driveway));
+  const fullBackEnd = depth - yard - (rear >= REAR.min ? rear : 0);
+  const openPlan = program.openPlan && fullBackEnd - frontEnd >= OPEN_PLAN.diningMin + OPEN_PLAN.rowMin;
+  const backEnd = openPlan ? Math.min(fullBackEnd, frontEnd + OPEN_PLAN.diningMax + OPEN_PLAN.rowMax) : fullBackEnd;
+  const lawn = snap(Math.min(plot.width * FRONT_LAWN.share, plot.width - FRONT_LAWN.driveway));
   return {
     arrangement: width >= WIDE_PLOT ? "wide" : "narrow",
-    width, depth, porch,
+    width: plot.width, depth, porch,
     frontEnd,
     backEnd,
     leftWidth,
@@ -85,7 +104,10 @@ export function frameFor(plot: Plot, program: Program): Frame {
     rightX: leftWidth + HALL_WIDTH,
     rightWidth: width - leftWidth - HALL_WIDTH,
     guestLounge: twoColumns && (program.guestLounge ?? width >= GUEST_LOUNGE_MIN_PLOT),
-    garden: gardenFor(program, twoColumns ? "left" : "right", frontEnd, backEnd),
+    garden: openPlan ? null : gardenFor(program, twoColumns ? "left" : "right", frontEnd, backEnd),
     frontLawn: program.frontLawn && lawn >= FRONT_LAWN.min ? lawn : 0,
+    side: hasSide ? { width: sideWidth, kind: program.side === "corner" ? "corner" : "passage" } : null,
+    bodyWidth: width,
+    openPlan,
   };
 }

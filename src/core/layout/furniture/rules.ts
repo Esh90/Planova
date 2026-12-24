@@ -1,7 +1,7 @@
 import type { RoomType } from "@/core/contracts";
 import { FURNITURE } from "./catalog";
-import { CORNERS, againstAnyWall, againstWall, beside, inFront, opposite, wallsByPreference } from "./placement";
-import type { RoomSpace, Wall } from "./space";
+import { CORNERS, againstAnyWall, againstWall, beside, inFront, opposite, tryPlace, wallsByPreference } from "./placement";
+import { type RoomSpace, type Wall, footprintSize } from "./space";
 
 /** Gaps in metres between related pieces. */
 const COFFEE_TABLE_GAP = 0.45;
@@ -39,6 +39,14 @@ function guestLounge(space: RoomSpace) {
   inFront(space, "coffeeTable", sofa, COFFEE_TABLE_GAP, false);
   inFront(space, "armchair", sofa, SEATING_GAP, true);
   if (!againstAnyWall(space, "bigPlant", wallsByPreference(space), undefined, CORNERS)) againstAnyWall(space, "plant", wallsByPreference(space));
+}
+
+/** An open plan's dining space: a table in the middle with room to walk round it, and a plant. */
+export function dining(space: RoomSpace) {
+  const along: Wall = space.inner.w >= space.inner.d ? "front" : "left";
+  const { w, d } = footprintSize("diningTable", along);
+  tryPlace(space, "diningTable", { x: space.inner.x + (space.inner.w - w) / 2, y: space.inner.y + (space.inner.d - d) / 2, w, d }, along);
+  againstAnyWall(space, "bigPlant", wallsByPreference(space), undefined, CORNERS);
 }
 
 function kitchen(space: RoomSpace) {

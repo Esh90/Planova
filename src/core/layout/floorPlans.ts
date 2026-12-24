@@ -2,6 +2,7 @@ import type { Room, RoomType } from "@/core/contracts";
 import { FRONT_BAND_DEPTH, PRIVACY } from "./constants";
 import type { FloorItems } from "./allocate";
 import type { Frame } from "./frame";
+import { openPlanRooms } from "./openPlan";
 import { placeStack, stackDepths, stackMinimum, type StackItem, withFiller } from "./stacks";
 
 const room = (id: string, type: RoomType, label: string, floor: number, x: number, y: number, w: number, d: number): Room =>
@@ -66,37 +67,52 @@ function gardenRoom(frame: Frame): Room[] {
   return [room(garden.kind, "yard", label, 0, x, garden.from, w, garden.to - garden.from)];
 }
 
-/** Porch, guest lounge and lounge, hall, the two columns of rooms, and the back yard. */
-export function groundFloor(frame: Frame, items: FloorItems): Room[] | null {
-  const { width, depth, porch, frontEnd, backEnd } = frame;
+/** The open strip down the right side: a side passage, or a side garden on a corner plot. */
+function sideStrip(frame: Frame): Room[] {
+  if (!frame.side) return [];
+  const [id, label] = frame.side.kind === "corner" ? ["side-garden", "Side garden"] : ["side-passage", "Side passage"];
+  return [room(id, "yard", label, 0, frame.bodyWidth, frame.porch, frame.side.width, frame.backEnd - frame.porch)];
+}
+
+/** Behind the lounge: a hall with a column of rooms each side, or an open dining space and a row of rooms. */
+function middle(frame: Frame, items: FloorItems): Room[] | null {
+  if (frame.openPlan) return openPlanRooms(frame, items);
   const stacks = columns(frame, items, 0);
   if (!stacks) return null;
+  const hall = room("hall", "hall", "Hall", 0, frame.hallX, frame.frontEnd, frame.hallWidth, frame.backEnd - frame.frontEnd);
+  return [hall, ...stacks, ...gardenRoom(frame)];
+}
+
+/** Porch, guest lounge and lounge, the rooms behind them, any side strip, and the back yard. */
+export function groundFloor(frame: Frame, items: FloorItems): Room[] | null {
+  const { width, depth, porch, backEnd, bodyWidth } = frame;
+  const rooms = middle(frame, items);
+  if (!rooms) return null;
   const front = frame.guestLounge
     ? [
       room("guest-lounge", "guestLounge", "Guest lounge", 0, 0, porch, frame.leftWidth, FRONT_BAND_DEPTH),
-      room("lounge", "lounge", "Lounge", 0, frame.leftWidth, porch, width - frame.leftWidth, FRONT_BAND_DEPTH),
+      room("lounge", "lounge", "Lounge", 0, frame.leftWidth, porch, bodyWidth - frame.leftWidth, FRONT_BAND_DEPTH),
     ]
-    : [room("lounge", "lounge", "Lounge", 0, 0, porch, width, FRONT_BAND_DEPTH)];
+    : [room("lounge", "lounge", "Lounge", 0, 0, porch, bodyWidth, FRONT_BAND_DEPTH)];
   const lawn = frame.frontLawn;
   const yardLabel = depth - backEnd >= GARDEN_SIZE ? "Back garden" : "Back yard";
   return [
     room("porch", "porch", "Porch", 0, lawn, 0, width - lawn, porch),
     ...(lawn > 0 ? [room("front-lawn", "yard", "Front lawn", 0, 0, 0, lawn, porch)] : []),
     ...front,
-    room("hall", "hall", "Hall", 0, frame.hallX, frontEnd, frame.hallWidth, backEnd - frontEnd),
-    ...stacks,
-    ...gardenRoom(frame),
+    ...rooms,
+    ...sideStrip(frame),
     ...(depth - backEnd > 0 ? [room("yard", "yard", yardLabel, 0, 0, backEnd, width, depth - backEnd)] : []),
   ];
 }
 
 /** Upstairs: a hall from front to back, a bedroom over the guest lounge, a terrace over the lounge. */
 export function upperFloor(frame: Frame, items: FloorItems): Room[] | null {
-  const { width, porch, backEnd } = frame;
+  const { bodyWidth, porch, backEnd } = frame;
   const stacks = columns(frame, items, 1);
   if (!stacks) return null;
   const terraceX = frame.hallX + frame.hallWidth;
-  const front: Room[] = [room("terrace", "terrace", "Terrace", 1, terraceX, porch, width - terraceX, FRONT_BAND_DEPTH)];
+  const front: Room[] = [room("terrace", "terrace", "Terrace", 1, terraceX, porch, bodyWidth - terraceX, FRONT_BAND_DEPTH)];
   if (items.frontLeft && frame.leftWidth > 0) {
     const { id, type, label, ownerName } = items.frontLeft;
     front.push({ ...room(id, type, label, 1, 0, porch, frame.leftWidth, FRONT_BAND_DEPTH), ...(ownerName ? { ownerName } : {}) });
