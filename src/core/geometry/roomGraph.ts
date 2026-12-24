@@ -12,6 +12,8 @@ const STREET_START = 1.5;
 const STAIR_SIDE_STEP = 0.3;
 const STAIR_FIRST_STEP = 0.25;
 const STAIR_LANDING = 0.35;
+/** Upstairs, routes first step this far to the side of the stair hole, so they never cut across it. */
+const STAIR_HOLE_CLEARANCE = 0.45;
 
 type Link = { to: string; via: Opening | "stair" };
 
@@ -119,6 +121,7 @@ function stairPoints(house: House, goingUp: boolean): Vec3[] {
     [stair.x - STAIR_SIDE_STEP, firstStep, level],
     [middle, firstStep, level + rise],
     [middle, stair.y + stair.d + STAIR_LANDING, level + house.storeyHeight],
+    [stair.x - STAIR_HOLE_CLEARANCE, stair.y + stair.d + STAIR_LANDING, level + house.storeyHeight],
   ];
   return goingUp ? points : points.reverse();
 }

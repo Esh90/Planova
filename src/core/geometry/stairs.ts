@@ -13,13 +13,16 @@ export const STAIR_RISER = 0.18;
 /** A straight stair that climbs towards +y, from `floor` to the floor above. */
 export interface Stair extends Rect { floor: number; steps: number }
 
+/** Where the stair is, in a house with an upper floor. */
+export function findStair(house: Pick<House, "rooms" | "storeyHeight">): Stair | null {
+  return house.rooms.some((room) => room.floor > 0) ? stairPosition(house) : null;
+}
+
 /**
- * Where the stair is. A "stairs" room wins; otherwise a house with an upper floor uses the right side
- * of the lounge, as the sample plan does.
+ * Where a stair goes, whether or not the house has an upper floor yet. A "stairs" room wins; otherwise
+ * it runs along the right side of the lounge, as the sample plan does.
  */
-export function findStair(house: House): Stair | null {
-  const hasUpperFloor = house.rooms.some((room) => room.floor > 0);
-  if (!hasUpperFloor) return null;
+export function stairPosition(house: Pick<House, "rooms" | "storeyHeight">): Stair | null {
   const steps = Math.round(house.storeyHeight / STAIR_RISER);
   const room = house.rooms.find((r) => r.type === "stairs" && r.floor === 0);
   if (room) return { x: room.x, y: room.y, w: room.w, d: room.d, floor: 0, steps };

@@ -47,6 +47,8 @@ function edgesOf(area: Area): Edge[] {
 }
 
 function kindBetween(a: Area | undefined, b: Area | undefined, floor: number): WallKind | null {
+  // A stretch of the line between two rooms' edges, such as across a hall, has no wall.
+  if (!a && !b) return null;
   const indoorA = a !== undefined && !a.outdoor;
   const indoorB = b !== undefined && !b.outdoor;
   if (indoorA && indoorB) return a.id === b.id ? null : "interior";

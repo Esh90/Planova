@@ -7,3 +7,4 @@ export * from "./roomGraph";
 export * from "./stairs";
 export * from "./wallPieces";
 export * from "./walls";
+export * from "./walkSimulation";

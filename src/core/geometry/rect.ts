@@ -54,3 +54,21 @@ export function unionIntervals(intervals: Interval[]): Interval[] {
 }
 
 export const roomsOnFloor = (rooms: Room[], floor: number) => rooms.filter((room) => room.floor === floor);
+
+/** The wall two rooms on the same floor share, if any: its direction, line and extent. */
+export interface SharedWall { axis: "x" | "y"; at: number; from: number; to: number }
+
+export function sharedWall(a: Room, b: Room): SharedWall | null {
+  if (a.floor !== b.floor) return null;
+  const x = near(a.x + a.w, b.x) ? b.x : near(b.x + b.w, a.x) ? a.x : null;
+  if (x !== null) {
+    const from = Math.max(a.y, b.y), to = Math.min(a.y + a.d, b.y + b.d);
+    if (to > from + GEOMETRY_TOLERANCE) return { axis: "y", at: x, from, to };
+  }
+  const y = near(a.y + a.d, b.y) ? b.y : near(b.y + b.d, a.y) ? a.y : null;
+  if (y !== null) {
+    const from = Math.max(a.x, b.x), to = Math.min(a.x + a.w, b.x + b.w);
+    if (to > from + GEOMETRY_TOLERANCE) return { axis: "x", at: y, from, to };
+  }
+  return null;
+}
