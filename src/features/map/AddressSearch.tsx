@@ -1,0 +1,58 @@
+"use client";
+
+import { type FormEvent, useState } from "react";
+import { Button, Notice } from "@/ui";
+import { ARCGIS_KEY, hasSatellite } from "./basemap";
+import { parseCoordinates, type Place, searchPlaces } from "./geocode";
+
+const NOT_FOUND = "We couldn't find that address. Move the map and tap your plot instead.";
+const NO_SEARCH = "Address search is off right now. Enter coordinates such as 33.6495, 72.9968, or tap your plot on the map.";
+
+export function AddressSearch({ onChoose }: { onChoose: (place: Place) => void }) {
+  const [query, setQuery] = useState("");
+  const [places, setPlaces] = useState<Place[]>([]);
+  const [message, setMessage] = useState<string | null>(null);
+  const [searching, setSearching] = useState(false);
+
+  const choose = (place: Place) => { setPlaces([]); setMessage(null); onChoose(place); };
+
+  async function search(event: FormEvent) {
+    event.preventDefault();
+    const exact = parseCoordinates(query);
+    if (exact) return choose(exact);
+    setPlaces([]);
+    if (!hasSatellite) return setMessage(NO_SEARCH);
+    setSearching(true);
+    try {
+      const found = await searchPlaces(query, ARCGIS_KEY);
+      setPlaces(found);
+      setMessage(found.length ? null : NOT_FOUND);
+    } catch (error) {
+      console.warn("Address search failed", error);
+      setMessage(NOT_FOUND);
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  return (
+    <form onSubmit={search} className="space-y-2">
+      <label htmlFor="address" className="block font-semibold">Find your plot</label>
+      <div className="flex gap-2">
+        <input id="address" value={query} onChange={(event) => setQuery(event.target.value)} maxLength={200} required
+          placeholder="Address, area or city" className="min-w-0 flex-1 rounded-lg border border-navy-100 bg-white px-3 py-2" />
+        <Button type="submit" variant="navy" disabled={searching}>{searching ? "Searching" : "Search"}</Button>
+      </div>
+      {places.length > 0 && (
+        <ul className="divide-y divide-navy-50 rounded-lg border border-navy-100 bg-white">
+          {places.map((place) => (
+            <li key={`${place.label}-${place.position}`}>
+              <button type="button" onClick={() => choose(place)} className="w-full px-3 py-2 text-left text-sm hover:bg-sand-50">{place.label}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {message && <Notice>{message}</Notice>}
+    </form>
+  );
+}

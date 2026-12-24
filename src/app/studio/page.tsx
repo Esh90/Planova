@@ -1,5 +1,6 @@
 import { Studio } from "@/features/studio";
 
-export default function Page() {
-  return <Studio />;
+export default async function Page({ searchParams }: { searchParams: Promise<{ sample?: string }> }) {
+  const { sample } = await searchParams;
+  return <Studio startWithSample={sample === "1"} />;
 }
