@@ -9,6 +9,8 @@ import { generateHouse } from "@/core/layout/generateHouse";
 const World = dynamic(() => import("./index").then((module) => module.World), { ssr: false });
 
 const WIDE_PLOT = { ...samplePlot, width: 10.7, depth: 19.8 };
+/** Any real place other than the sample, to try the satellite ground. */
+const REAL_PLOT = { ...samplePlot, center: { lat: 33.7077, lng: 73.0502 }, bearingDeg: 30, address: "Test plot" };
 
 const SCENES: Record<string, { house: House; test: TestResult | null }> = {
   "Sample house": { house: sampleHouse, test: null },
@@ -20,6 +22,7 @@ const SCENES: Record<string, { house: House; test: TestResult | null }> = {
     house: generateHouse(WIDE_PLOT, { ...sampleBrief, bedrooms: 4, washrooms: 3, floors: 2 }),
     test: null,
   },
+  "Real plot (satellite)": { house: generateHouse(REAL_PLOT, sampleBrief), test: null },
 };
 const MODES: WorldMode[] = ["orbit", "walk", "avatar"];
 

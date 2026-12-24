@@ -45,7 +45,7 @@ export const SURFACE_LOOKS: Record<Surface, SurfaceLook> = {
   ground: { tint: [0.45, 0.47, 0.34], roughness: 1, pattern: "grass", bump: 2 },
   street: { tint: [0.23, 0.23, 0.24], roughness: 0.95, pattern: "asphalt", bump: 1.5 },
   kerb: { tint: [0.64, 0.63, 0.6], roughness: 0.9, pattern: "concrete", bump: 1 },
-  neighbour: { tint: [0.85, 0.81, 0.74], roughness: 0.95, pattern: "plaster", bump: 1 },
+  neighbour: { tint: [0.88, 0.84, 0.77], roughness: 0.95, pattern: "facade", bump: 0.5 },
   neighbourRoof: { tint: [0.62, 0.6, 0.57], roughness: 0.95, pattern: "concrete", bump: 1 },
 };
 

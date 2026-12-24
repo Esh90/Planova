@@ -34,6 +34,23 @@ export class QuadBuffer {
     this.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
 
+  /** A triangle facing along (b - a) × (c - a), or always upwards when `faceUp` is set. */
+  addTriangle(a: V3, b: V3, c: V3, faceUp = false): void {
+    let normal = unit(cross(sub(b, a), sub(c, a)));
+    let corners = [a, b, c];
+    if (faceUp && normal[1] < 0) {
+      corners = [a, c, b];
+      normal = [-normal[0], -normal[1], -normal[2]];
+    }
+    const base = this.positions.length / 3;
+    for (const corner of corners) {
+      this.positions.push(...corner);
+      this.normals.push(...normal);
+      this.uvs.push(corner[0], corner[2]);
+    }
+    this.indices.push(base, base + 1, base + 2);
+  }
+
   /** The faces of a box between two corners. `pick` chooses which faces go in this buffer. */
   addBox(min: V3, max: V3, pick: (face: BoxFace) => boolean = () => true): void {
     const [dx, dy, dz] = sub(max, min);

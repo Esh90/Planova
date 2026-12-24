@@ -21,7 +21,9 @@ export const SCREEN_OFFSET = 0.08;
 export const RAILING_HEIGHT = 0.95;
 export const RAILING_THICKNESS = 0.05;
 
-export const GROUND_SIZE = 220;
+export const GROUND_SIZE = 700;
+/** Satellite ground stays inside the imagery even when the plot is turned. */
+export const SATELLITE_GROUND_SIZE = 360;
 export const GATE_PILLAR = 0.35;
 
 export const CAMERA_FOV = 50;

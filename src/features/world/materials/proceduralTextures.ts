@@ -5,14 +5,18 @@ import { CanvasTexture, NoColorSpace, RepeatWrapping, SRGBColorSpace, type Textu
  * Each pattern is greyscale: the material's tint colours it, so one pattern serves every paint.
  */
 export type Pattern =
-  | "plaster" | "concrete" | "wood" | "marble" | "tile" | "terrazzo" | "pavers" | "terraceTile" | "grass" | "asphalt";
+  | "plaster" | "concrete" | "wood" | "marble" | "tile" | "terrazzo" | "pavers" | "terraceTile" | "grass" | "asphalt" | "facade";
 
 const SIZE = 512;
+/** Neighbouring houses: one window per bay, one row of windows per storey. Our assumption. */
+export const FACADE_BAY = 2.5;
+export const FACADE_STOREY = 3.2;
 const ANISOTROPY = 8;
 
-/** Real-world size, in metres, that one copy of each pattern covers. */
-const PATTERN_METRES: Record<Pattern, number> = {
+/** Real-world size, in metres, that one copy of each pattern covers: across, and up where it differs. */
+const PATTERN_METRES: Record<Pattern, number | [number, number]> = {
   plaster: 1.5, concrete: 2, wood: 1.2, marble: 1.6, tile: 1.2, terrazzo: 1, pavers: 1, terraceTile: 1.2, grass: 3, asphalt: 2.5,
+  facade: [FACADE_BAY, FACADE_STOREY],
 };
 
 type Ctx = CanvasRenderingContext2D;
@@ -66,6 +70,25 @@ function units(ctx: Ctx, rand: Rand, columns: number, rows: number, joint: numbe
       ctx.fillRect(col * w + shift + joint / 2, row * h + joint / 2, w - joint, h - joint);
     }
   }
+}
+
+/** A plastered bay with one window, so plain neighbour blocks read as houses. */
+function facade(ctx: Ctx, rand: Rand) {
+  ctx.fillStyle = grey(234);
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  speckles(ctx, rand, 6000, 215, 250);
+  const px = (metres: number, across: number) => (metres / across) * SIZE;
+  const [left, right] = [px(0.65, FACADE_BAY), px(1.85, FACADE_BAY)];
+  // Canvas rows run downwards, while heights run upwards from the bay's floor.
+  const [top, bottom] = [SIZE - px(2.3, FACADE_STOREY), SIZE - px(0.9, FACADE_STOREY)];
+  ctx.fillStyle = grey(205);
+  ctx.fillRect(left - 6, top - 6, right - left + 12, bottom - top + 12);
+  ctx.fillStyle = grey(62);
+  ctx.fillRect(left, top, right - left, bottom - top);
+  ctx.fillStyle = grey(150);
+  ctx.fillRect((left + right) / 2 - 2, top, 4, bottom - top);
+  ctx.fillStyle = grey(215);
+  ctx.fillRect(0, 0, SIZE, px(0.12, FACADE_STOREY));
 }
 
 function wood(ctx: Ctx, rand: Rand) {
@@ -153,6 +176,7 @@ const PAINTERS: Record<Pattern, (ctx: Ctx, rand: Rand) => void> = {
       ctx.stroke();
     }
   },
+  facade,
   asphalt: (ctx, rand) => { ctx.fillStyle = grey(205); ctx.fillRect(0, 0, SIZE, SIZE); blotches(ctx, rand, 30, 90, 0.08); speckles(ctx, rand, 30000, 140, 255); },
 };
 
@@ -163,7 +187,9 @@ const cache = new Map<Pattern, PatternTextures>();
 function toTexture(canvas: HTMLCanvasElement, pattern: Pattern, color: boolean): Texture {
   const texture = new CanvasTexture(canvas);
   texture.wrapS = texture.wrapT = RepeatWrapping;
-  texture.repeat.set(1 / PATTERN_METRES[pattern], 1 / PATTERN_METRES[pattern]);
+  const metres = PATTERN_METRES[pattern];
+  const [across, up] = typeof metres === "number" ? [metres, metres] : metres;
+  texture.repeat.set(1 / across, 1 / up);
   texture.anisotropy = ANISOTROPY;
   texture.colorSpace = color ? SRGBColorSpace : NoColorSpace;
   return texture;
