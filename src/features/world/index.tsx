@@ -49,7 +49,7 @@ export function World(props: WorldProps) {
   const viewingNeighbour = canViewNeighbour && viewedTest === props.activeTest?.testId;
   // A day at home plays the clock from early morning, so the family's day unfolds by itself.
   const startDay = () => daylight.setSettings({ ...daylight.settings, hour: FAMILY_DAY_START, playing: true });
-  const studio = useStudio(props, introDone && !viewingNeighbour, startDay);
+  const studio = useStudio(props, introDone && !viewingNeighbour, { onFamilyStart: startDay, date: daylight.date });
   return (
     <div className="relative h-full min-h-96 w-full touch-none select-none bg-navy-900">
       <Canvas
@@ -58,7 +58,7 @@ export function World(props: WorldProps) {
         // Tone mapping runs as a post effect, so the renderer itself must not tone map.
         onCreated={({ gl }) => { gl.toneMapping = NoToneMapping; gl.localClippingEnabled = true; }}
       >
-        <Scene {...props} house={studio.house} activeTest={studio.showTest ? props.activeTest : null} viewTest={props.activeTest} familyHour={studio.family ? daylight.settings.hour : null} walkInputRef={walkInputRef} quality={quality} onSlow={onSlow}
+        <Scene {...props} house={studio.house} activeTest={studio.showTest ? props.activeTest : null} viewTest={props.activeTest} familyHour={studio.family ? daylight.settings.hour : null} sunMap={studio.sun} walkInputRef={walkInputRef} quality={quality} onSlow={onSlow}
           light={daylight.light} build={studio.build} measuring={studio.measuring} satellite={satellite} introDone={introDone} onIntroDone={onIntroDone} viewingNeighbour={viewingNeighbour} />
       </Canvas>
       {satellite && (

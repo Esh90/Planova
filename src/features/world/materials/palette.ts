@@ -108,3 +108,18 @@ export const LAMP_TINT: Tint = [1, 0.82, 0.62];
 export const MOON_TINT: Tint = [0.62, 0.72, 1];
 export const SKY_FILL: Tint = [0.72, 0.82, 1];
 export const GROUND_FILL: Tint = [0.62, 0.55, 0.45];
+
+/**
+ * Hours of sun, from none to all day: deep navy through amber to pale gold, darkest to brightest so
+ * it reads without colour too.
+ */
+export const SUN_RAMP: readonly Tint[] = [[0.1, 0.15, 0.3], [0.38, 0.25, 0.45], [0.82, 0.42, 0.2], [1, 0.76, 0.3], [1, 0.95, 0.72]];
+
+/** The ramp colour for a share from 0 to 1. */
+export function rampTint(ramp: readonly Tint[], share: number): Tint {
+  const t = Math.min(1, Math.max(0, share)) * (ramp.length - 1);
+  const i = Math.min(ramp.length - 2, Math.floor(t));
+  const f = t - i;
+  const [a, b] = [ramp[i], ramp[i + 1]];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+}

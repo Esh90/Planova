@@ -7,7 +7,7 @@ import { OrbitRig } from "../controls/OrbitRig";
 import { WalkControls } from "../controls/WalkControls";
 import type { WalkInput } from "../controls/walkInput";
 import { Evidence } from "../evidence/Evidence";
-import { evidenceFocus } from "../evidence/focus";
+import { evidenceFocus, houseFocus } from "../evidence/focus";
 import { NeighbourCamera } from "../evidence/NeighbourCamera";
 import { HouseModel } from "../house/HouseModel";
 import { Landscape } from "../landscape/Landscape";
@@ -20,6 +20,8 @@ import { BuildSequence } from "../build/BuildSequence";
 import type { BuildStage } from "../build/buildStages";
 import { TapeMeasure } from "../studio/TapeMeasure";
 import { FamilyDay, familyCutHeight } from "../family/FamilyDay";
+import { SunHeatMap } from "../sunmap/SunHeatMap";
+import type { SunlightMap } from "@/core/geometry";
 import { Effects } from "./Effects";
 import { Ground } from "./Ground";
 import { InteriorLights } from "./InteriorLights";
@@ -51,11 +53,13 @@ interface Props extends WorldProps {
   viewTest: WorldProps["activeTest"];
   /** The hour of a day in the house, with the family going about it; null when not shown. */
   familyHour: number | null;
+  /** Hours of sun painted on one storey's floors; null when not shown. */
+  sunMap: { map: SunlightMap; floor: number } | null;
 }
 
 /** Everything inside the canvas. */
 export function Scene(props: Props) {
-  const { house, neighbours, mode, activeTest, walkInputRef, quality, onSlow, satellite, introDone, onIntroDone, viewingNeighbour, light, build, measuring, viewTest, familyHour } = props;
+  const { house, neighbours, mode, activeTest, walkInputRef, quality, onSlow, satellite, introDone, onIntroDone, viewingNeighbour, light, build, measuring, viewTest, familyHour, sunMap } = props;
   const rays = activeTest?.evidence.rays;
   const materials = useSurfaceMaterials(house.finishes);
   const riseRef = useRef(introDone ? 1 : 0);
@@ -71,11 +75,14 @@ export function Scene(props: Props) {
 
   // From above, the roof would hide a test's evidence, so the house opens like a doll's house.
   const family = familyHour !== null && mode === "orbit" && !viewingNeighbour && !build;
-  const cut = family ? familyCutHeight(house, CUT_ABOVE_FLOOR) : viewingNeighbour || build ? null
+  const sun = sunMap !== null && mode === "orbit" && !viewingNeighbour && !build ? sunMap : null;
+  const cut = sun ? sun.floor * house.storeyHeight + CUT_ABOVE_FLOOR : family ? familyCutHeight(house, CUT_ABOVE_FLOOR) : viewingNeighbour || build ? null
     : mode === "orbit" ? cutawayHeight(house, viewTest)
       : mode === "avatar" ? routeCutHeight(house, route, CUT_ABOVE_FLOOR) : null;
   useCutaway(materials, cut);
-  const focus = cut === null ? null : evidenceFocus(house, viewTest);
+  const topFloor = Math.max(...house.rooms.map((room) => room.floor));
+  const focus = sun ? houseFocus(house, sun.floor, "sun") : family ? houseFocus(house, topFloor, "family")
+    : cut === null ? null : evidenceFocus(house, viewTest);
 
   // Walking straight away skips the flight; the house must already be standing.
   useEffect(() => {
@@ -96,10 +103,11 @@ export function Scene(props: Props) {
         <Neighbours neighbours={neighbours} materials={materials} />
         <Rise riseRef={riseRef}>
           {/* While building, the furniture waits for the last step; a cut below the ground hides it. */}
-          <HouseModel house={house} furniture={furniture.items} materials={materials} cutHeight={build && !build.furnished ? -1 : cut} />
+          <HouseModel house={house} furniture={furniture.items} materials={materials} cutHeight={(build && !build.furnished) || sun ? -1 : cut} />
           {(cut === null || family) && !build && <InteriorLights house={house} light={light} />}
           {build && <BuildSequence house={house} materials={materials} onStage={build.onStage} />}
         </Rise>
+        {sun && <SunHeatMap house={house} map={sun.map} floor={sun.floor} />}
         {family && <FamilyDay house={house} hour={familyHour} colliders={furniture.colliders} materials={materials} />}
       </TapeMeasure>
       {activeTest && <Evidence house={house} test={activeTest} fromNeighbour={viewingNeighbour} reachedRooms={route ? reached : undefined} />}

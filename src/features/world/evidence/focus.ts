@@ -21,3 +21,18 @@ export function evidenceFocus(house: House, test: TestResult | null): OrbitFocus
     position: planToWorld([x + VIEW_FROM[0], y + VIEW_FROM[1], z + VIEW_FROM[2]]),
   };
 }
+
+/** The sample plot is 13.7 m deep; bigger plots step the camera back in proportion. */
+const SAMPLE_DEPTH = 13.7;
+
+/** A steep view over the whole house, looking down into one storey, for tools that paint or people its rooms. */
+export function houseFocus(house: House, floor: number, key: string): OrbitFocus {
+  const { width, depth } = house.plot;
+  const scale = Math.max(1, Math.max(width, depth) / SAMPLE_DEPTH);
+  const [x, y, z] = [width / 2, depth / 2, floor * house.storeyHeight];
+  return {
+    key: `${key}:${floor}`,
+    target: planToWorld([x, y, z]),
+    position: planToWorld([x + VIEW_FROM[0] * scale, y + VIEW_FROM[1] * scale, z + VIEW_FROM[2] * scale]),
+  };
+}

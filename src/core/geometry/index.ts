@@ -10,3 +10,4 @@ export * from "./sun";
 export * from "./wallPieces";
 export * from "./walls";
 export * from "./walkSimulation";
+export * from "./sunlight";

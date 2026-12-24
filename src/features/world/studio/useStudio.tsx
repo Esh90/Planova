@@ -2,10 +2,12 @@
 
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import type { House, WorldProps } from "@/core/contracts";
+import { type SunlightMap, sunlightMap } from "@/core/geometry";
 import { STYLE_FINISHES } from "@/core/layout/constants";
 import { BuildBanner } from "../build/BuildBanner";
 import type { BuildStage } from "../build/buildStages";
 import type { StudioTool } from "./StudioBar";
+import { SunLegend } from "../sunmap/SunLegend";
 import { StylePicker } from "./StylePicker";
 import { useBeforeAfter } from "./useBeforeAfter";
 
@@ -21,6 +23,8 @@ export interface Studio {
   measuring: boolean;
   /** The family is shown going about their day. */
   family: boolean;
+  /** Hours of sun on the floors of one storey, for the chosen day. */
+  sun: { map: SunlightMap; floor: number } | null;
   tools: StudioTool[];
   panel: ReactNode;
   banner: ReactNode;
@@ -30,13 +34,17 @@ export interface Studio {
  * The studio tools: watch the house being built, try other styles on it, compare it with how it was
  * before a fix, and measure it. None of them changes the plan.
  */
-export function useStudio(props: WorldProps, ready: boolean, onFamilyStart: () => void): Studio {
-  const { house, mode } = props;
+interface Options { onFamilyStart: () => void; date: [number, number, number] }
+
+export function useStudio(props: WorldProps, ready: boolean, { onFamilyStart, date }: Options): Studio {
+  const { house, mode, neighbours } = props;
   const [building, setBuilding] = useState<Build | null>(null);
   const [preview, setPreview] = useState<{ house: House; style: string } | null>(null);
   const [stylesOpen, setStylesOpen] = useState(false);
   const [measure, setMeasure] = useState(false);
   const [family, setFamily] = useState(false);
+  const [sunOn, setSunOn] = useState(false);
+  const [sunFloor, setSunFloor] = useState(0);
   const compare = useBeforeAfter(house);
   // A style being tried on belongs to the plan it was tried on; a new plan shows its own style.
   const previewStyle = preview && preview.house === house ? preview.style : null;
@@ -52,6 +60,11 @@ export function useStudio(props: WorldProps, ready: boolean, onFamilyStart: () =
   }, [base, previewStyle]);
 
   const orbit = mode === "orbit" && ready;
+  const showSun = orbit && sunOn;
+  const floors = Math.max(...shown.rooms.map((room) => room.floor)) + 1;
+  const floor = Math.min(sunFloor, floors - 1);
+  // Tracing the sun takes a moment, so it runs only while the map is shown, and again only when the plan or day changes.
+  const map = useMemo(() => (showSun ? sunlightMap(shown, neighbours, date) : null), [showSun, shown, neighbours, date]);
   const tools: StudioTool[] = [];
   if (orbit) {
     tools.push({ id: "build", label: building ? "Stop building" : "Watch it built", icon: "🏗", active: Boolean(building),
@@ -68,16 +81,18 @@ export function useStudio(props: WorldProps, ready: boolean, onFamilyStart: () =
     tools.push({ id: "compare", label: compare.showingBefore ? "Show after" : "Show before", icon: "⇄", active: compare.showingBefore,
       onClick: () => compare.setShowingBefore(!compare.showingBefore) });
   }
+  if (orbit) tools.push({ id: "sun", label: "Sun map", icon: "☀", active: sunOn, onClick: () => setSunOn(!sunOn) });
   if (orbit) tools.push({ id: "measure", label: "Measure", icon: "📏", active: measure, onClick: () => setMeasure(!measure) });
 
+  const labels = Object.fromEntries(shown.rooms.map((room) => [room.id, room.label]));
   const panel = ready && stylesOpen
     ? <StylePicker current={house.finishes.style} preview={previewStyle} onPreview={(style) => setPreview(style ? { house, style } : null)} />
-    : null;
+    : map ? <SunLegend map={map} labels={labels} date={date} floors={floors} floor={floor} onFloor={setSunFloor} /> : null;
   const banner = building?.stage ? <BuildBanner stage={building.stage} step={building.step} steps={building.steps} />
     : compare.showingBefore ? <StatusBanner text="Before the fix" detail="Press “Show after” to see the change." />
       : orbit && measure ? <StatusBanner text="Measure" detail="Click two points on the house or ground." />
         : null;
-  return { house: shown, showTest: !compare.showingBefore, build: orbit ? build : null, measuring: orbit && measure, family: orbit && family, tools, panel, banner };
+  return { house: shown, showTest: !compare.showingBefore, build: orbit ? build : null, measuring: orbit && measure, family: orbit && family, sun: map ? { map, floor } : null, tools, panel, banner };
 }
 
 function StatusBanner({ text, detail }: { text: string; detail: string }) {
