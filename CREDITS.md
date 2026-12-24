@@ -25,4 +25,5 @@ Every third-party library, API, dataset, model, texture and AI tool used in Plan
 | Pinyon Script (Google Fonts) | One word on the landing page | SIL Open Font License 1.1 |
 | House at dusk, photo by Lissete Laverde (unsplash.com/photos/7OFTxbGWqwk), colours changed | Landing page | Unsplash License |
 | Living room, photo by Lissete Laverde (unsplash.com/photos/v6QALWIY4o8), colours changed | Landing page and family step | Unsplash License |
+| House on a hill and dark forest, picture supplied by Abeera Amir, words removed from it | "Where will you build?" screen | Source and licence to be confirmed by the team |
 | SunCalc | Sun position for the shadows on the plot | BSD-2-Clause |

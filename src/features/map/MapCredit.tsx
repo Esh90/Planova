@@ -37,23 +37,22 @@ function useCredit(map: MapLibreMap | null, { credit, googleSession }: Basemap):
 interface MapCreditProps {
   map: MapLibreMap | null;
   basemap: Basemap;
-  placed: boolean;
   /** The street map is light, so the words on it are dark. */
   onLight: boolean;
 }
 
 /** The names that must stay on the map. On a phone the long part folds behind an "i" button. */
-export function MapCredit({ map, basemap, placed, onLight }: MapCreditProps) {
+export function MapCredit({ map, basemap, onLight }: MapCreditProps) {
   const credit = useCredit(map, basemap);
   const [open, setOpen] = useState(false);
   const brand = basemap.brand && <p className="shrink-0 font-[Arial,sans-serif] text-[15px] tracking-[-0.02em]">{basemap.brand}</p>;
   return (
     <>
-      <div className={classNames("pointer-events-none absolute bottom-4 right-5 hidden items-end justify-between gap-8 text-[10.5px] leading-snug lg:flex", onLight ? ON_LIGHT : ON_DARK, placed ? "left-83" : "left-1/2 justify-end")}>
-        {placed && <p>{OSM} {LIMIT}</p>}
+      <div className={classNames("pointer-events-none absolute bottom-4 left-83 right-5 hidden items-end justify-between gap-8 text-[10.5px] leading-snug lg:flex", onLight ? ON_LIGHT : ON_DARK)}>
+        <p>{OSM} {LIMIT}</p>
         <div className="flex items-baseline gap-3">{brand}<p className="line-clamp-2 max-w-xl">{credit}</p></div>
       </div>
-      <div className={classNames("absolute left-4 z-20 flex gap-2 lg:hidden", onLight && placed ? ON_LIGHT : ON_DARK, placed ? "top-18.5 flex-col" : "top-4 items-center")}>
+      <div className={classNames("absolute left-4 top-18.5 z-20 flex flex-col gap-2 lg:hidden", onLight ? ON_LIGHT : ON_DARK)}>
         <button type="button" aria-expanded={open} aria-label="About this map" onClick={() => setOpen(!open)}
           className="grid size-8 place-items-center rounded-full bg-navy-50/90 text-navy-900 focus-visible:outline-2 focus-visible:outline-white"><Icon name={open ? "close" : "info"} className="size-4" /></button>
         {brand}

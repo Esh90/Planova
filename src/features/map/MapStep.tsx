@@ -25,10 +25,9 @@ interface MapStepProps {
 }
 
 const [DEFAULT_SIZE] = PLOT_PRESETS;
-const NOTHING_YET = -1;
 const LONGEST_WAIT_MS = 10_000;
 const NO_SATELLITE = "Satellite pictures are off right now, so you see a street map. You can still place your plot.";
-const MAP_FAILED = "Part of the map didn’t load. You can still place your plot.";
+const MAP_FAILED = "Part of the map didn’t load. You can still search for your plot and set its size.";
 
 /** Step 1: find the plot, place it, turn it and set its size. */
 export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
@@ -36,7 +35,7 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
   const [plot, setPlot] = useState<Plot | null>(initialPlot);
   const [opening, setOpening] = useState(!initialPlot);
   const [trip, setTrip] = useState({ key: initialPlot ? 1 : 0, far: true });
-  const [reached, setReached] = useState(NOTHING_YET);
+  const [reached, setReached] = useState(0);
   const [mapFailed, setMapFailed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /** A new plot turns to the nearest road by itself, until the user turns it. */
@@ -93,8 +92,8 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
         <PlotMap basemap={basemap} plot={plot} neighbours={neighbours} roads={plot ? roads : []} shade={sun.shade} opening={opening} selectedId={nextDoor?.id ?? null}
           trip={trip} reached={reached} onReached={setReached} hasTools={hasSearch} onPlace={place} onSelectNeighbour={setSelectedId} onError={() => setMapFailed(true)} />
       )}
-      {reached === NOTHING_YET && <p role="status" className={classNames(RISE, "absolute inset-0 grid place-items-center text-navy-100 delay-700")}>Loading the map…</p>}
-      {opening && reached !== NOTHING_YET && (
+      {!basemap && !opening && <p role="status" className={classNames(RISE, "absolute inset-0 grid place-items-center text-navy-100 delay-700")}>Loading the map…</p>}
+      {opening && (
         <OpeningScreen onExplore={() => setOpening(false)} onDemo={() => { setNeedsTurn(false); goTo(DEMO_PLOT, true); }}>
           <AddressSearch large startWith={find} searchNow onChoose={({ position, label }) => jumpTo(position, label)} />
         </OpeningScreen>

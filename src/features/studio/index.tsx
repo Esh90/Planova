@@ -6,12 +6,12 @@ import { generateHouse } from "@/core/layout/generateHouse";
 import { completeBrief, FamilyStep, settledFacts, useAssistant } from "@/features/chat";
 import { PlanStep } from "@/features/plan2d";
 import { useProject } from "@/store/project";
-import { classNames, Stage } from "@/ui";
+import { classNames } from "@/ui";
 import { HouseStep } from "./HouseStep";
 import type { StepId } from "./steps";
 import { StudioHeader } from "./StudioHeader";
 
-const MapStep = dynamic(() => import("@/features/map").then((module) => module.MapStep), { ssr: false, loading: () => <Stage>{null}</Stage> });
+const MapStep = dynamic(() => import("@/features/map").then((module) => module.MapStep), { ssr: false, loading: () => <div className="fixed inset-0 bg-navy-900" /> });
 
 export function Studio({ startWithSample = false, find }: { startWithSample?: boolean; find?: string }) {
   const { plot, brief, house, loadSample, setPlot, setHouse, updateBrief } = useProject();

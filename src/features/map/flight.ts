@@ -2,11 +2,8 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import type { Plot } from "@/core/contracts";
 import type { Camera } from "./openMap";
 
-/** Faisal Mosque in Islamabad, the first picture of the studio. */
-export const OPENING: Camera = { center: [73.0373, 33.7297], zoom: 17.7 };
-const SMALL_OPENING_ZOOM = 17.3;
-const DRIFT_MS = 45_000, DRIFT_ZOOM = 0.35;
-
+/** Sector F-8 in Islamabad, for people who choose their plot on the map themselves. */
+export const START: Camera = { center: [73.0392, 33.7057], zoom: 15 };
 const PLOT_ZOOM = 18.8, ARRIVE_FROM_ZOOM = 14.6;
 const FADE_MS = 450, LONGEST_WAIT_MS = 2500, ARRIVE_MS = 3000;
 const EXPLORE = { zoom: 15.5, duration: 1500 };
@@ -42,25 +39,13 @@ function whenDrawn(map: MapLibreMap, then: () => void): () => void {
   };
   const timer = setTimeout(finish, LONGEST_WAIT_MS);
   map.once("idle", finish);
+  // A map that was drawn before is already idle, and tells it only after drawing once more.
+  map.triggerRepaint();
   return () => { done = true; clearTimeout(timer); map.off("idle", finish); };
 }
 
-/** Rests on the opening view with the mosque beside the question, and moves in very slowly. */
-export function showOpening(map: MapLibreMap, onShown: () => void): () => void {
-  const { clientWidth, clientHeight } = map.getContainer();
-  const zoom = isWide() ? OPENING.zoom : SMALL_OPENING_ZOOM;
-  const padding = isWide() ? { left: clientWidth * 0.42, right: 0, top: 0, bottom: 0 } : { left: 0, right: 0, top: clientHeight * 0.42, bottom: 0 };
-  map.jumpTo({ ...OPENING, zoom, padding });
-  return whenDrawn(map, () => {
-    show(map);
-    onShown();
-    if (!wantsStillness()) map.easeTo({ zoom: zoom + DRIFT_ZOOM, duration: DRIFT_MS, easing: (share) => share });
-  });
-}
-
-export function lookAround(map: MapLibreMap): void {
-  show(map);
-  map.easeTo({ ...EXPLORE, padding: { left: 0, right: 0, top: 0, bottom: 0 } });
+export function lookAround(map: MapLibreMap): () => void {
+  return whenDrawn(map, () => { show(map); map.easeTo(EXPLORE); });
 }
 
 /**
