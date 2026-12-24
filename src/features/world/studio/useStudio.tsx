@@ -9,6 +9,8 @@ import type { BuildStage } from "../build/buildStages";
 import type { StudioTool } from "./StudioBar";
 import { SunLegend } from "../sunmap/SunLegend";
 import { useCapture } from "./useCapture";
+import { classNames } from "@/ui";
+import { CARD, CARD_NOTE } from "../ui/look";
 import { StylePicker } from "./StylePicker";
 import { DaylightPanel } from "../daylight/DaylightPanel";
 import { type DaylightSettings, hourLabel } from "../daylight/daylight";
@@ -128,10 +130,9 @@ export function useStudio(props: WorldProps, ready: boolean, { onFamilyStart, da
 
 function StatusBanner({ text, detail }: { text: string; detail: string }) {
   return (
-    <div role="status" aria-live="polite"
-      className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-xl bg-navy-900/85 px-4 py-2 text-center text-sand-50 shadow-lg backdrop-blur">
+    <div role="status" aria-live="polite" className={classNames(CARD, "pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 px-5 py-2.5 text-center lg:top-6")}>
       <p className="text-sm font-semibold">{text}</p>
-      <p className="text-[11px] text-sand-200">{detail}</p>
+      <p className={CARD_NOTE}>{detail}</p>
     </div>
   );
 }

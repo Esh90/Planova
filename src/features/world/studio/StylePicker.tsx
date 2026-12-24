@@ -1,5 +1,8 @@
 "use client";
 
+import { Chip, classNames } from "@/ui";
+import { CARD, CARD_NOTE, CARD_TITLE } from "../ui/look";
+
 /** The styles a family can try on, in the words the app uses for them. */
 export const STYLE_CHOICES: { id: string; label: string }[] = [
   { id: "modern", label: "Modern" },
@@ -16,15 +19,15 @@ interface Props { current: string; preview: string | null; onPreview: (style: st
 export function StylePicker({ current, preview, onPreview }: Props) {
   const shown = preview ?? current;
   return (
-    <div role="group" aria-label="Preview a style" className="w-48 rounded-xl bg-navy-900/85 p-2 text-sand-50 shadow-lg backdrop-blur">
-      <p className="px-1 pb-1.5 text-[11px] text-sand-200">Preview only: your plan keeps its own style.</p>
-      <div className="flex flex-col gap-1">
+    <div role="group" aria-label="Preview a style" className={classNames(CARD, "w-60")}>
+      <p className={CARD_TITLE}>Try a style</p>
+      <p className={classNames(CARD_NOTE, "mt-0.5")}>Preview only: your plan keeps its own style.</p>
+      <div className="mt-3 flex flex-col gap-1.5">
         {STYLE_CHOICES.map((style) => (
-          <button key={style.id} type="button" aria-pressed={shown === style.id}
-            onClick={() => onPreview(style.id === current ? null : style.id)}
-            className={`rounded-lg px-2 py-1 text-left text-xs font-semibold ${shown === style.id ? "bg-sand-200 text-navy-900" : "hover:bg-navy-700"}`}>
+          <Chip key={style.id} selected={shown === style.id} className="text-left"
+            onClick={() => onPreview(style.id === current ? null : style.id)}>
             {style.label}{style.id === current ? " (yours)" : ""}
-          </button>
+          </Chip>
         ))}
       </div>
     </div>

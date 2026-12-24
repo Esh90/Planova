@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import type { House } from "@/core/contracts";
 import { Button, classNames, Icon, Panel, Stage } from "@/ui";
 import { formatFeet } from "@/ui/units";
+import { type LayoutChoice, LayoutPicker } from "@/features/world/layouts/LayoutPicker";
 import { isOutdoor, planNotes } from "./drawing";
 import { FloorPlan } from "./FloorPlan";
 
@@ -13,6 +14,8 @@ interface PlanStepProps {
   assumptions: string[];
   onApprove: () => void;
   onBack: () => void;
+  /** Other layouts made for the same plot and family, to choose from before approving. */
+  layouts?: LayoutChoice;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -22,7 +25,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 const LIST = "mt-2 space-y-1.5 text-sm leading-relaxed text-navy-400";
 
 /** Step 3: check the floor plan and approve it. */
-export function PlanStep({ house, assumptions, onApprove, onBack }: PlanStepProps) {
+export function PlanStep({ house, assumptions, onApprove, onBack, layouts }: PlanStepProps) {
   const [focusId, setFocusId] = useState<string | null>(null);
   const notes = planNotes(house);
   const panel = (
@@ -33,6 +36,7 @@ export function PlanStep({ house, assumptions, onApprove, onBack }: PlanStepProp
             <Button variant="quiet" className="w-full" onClick={onBack}>Change my answers</Button>
           </>
         )}>
+        {layouts && layouts.options.length > 1 && <Section title="Layouts for your plot"><LayoutPicker {...layouts} /></Section>}
         <Section title="Rooms">
           <ul className="mt-2 divide-y divide-navy-50 text-sm">
             {house.rooms.filter((room) => !isOutdoor(room)).map(({ id, label, w, d }) => (

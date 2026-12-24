@@ -1,7 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { House } from "@/core/contracts";
+import { layoutOptions } from "@/core/layout/layoutOptions";
 import { generateHouse } from "@/core/layout/generateHouse";
 import { completeBrief, FamilyStep, settledFacts, useAssistant } from "@/features/chat";
 import { PlanStep } from "@/features/plan2d";
@@ -18,6 +20,12 @@ export function Studio({ startWithSample = false, find }: { startWithSample?: bo
   const assistant = useAssistant();
   const [assumptions, setAssumptions] = useState<string[]>([]);
   const [step, setStep] = useState<StepId>(startWithSample ? "house" : "plot");
+  // Other layouts for the same plot and family, shown on the plan step; each page is the next best three.
+  const [layoutPage, setLayoutPage] = useState(0);
+  const [chosenLayout, setChosenLayout] = useState<string | null>(null);
+  const options = useMemo(() => (step === "plan" && plot ? layoutOptions(plot, brief, { page: layoutPage }) : []), [step, plot, brief, layoutPage]);
+  const sameRooms = (a: House, b: House) => JSON.stringify(a.rooms) === JSON.stringify(b.rooms);
+  const shownLayout = chosenLayout ?? (house ? options.find((option) => sameRooms(option.house, house))?.id ?? null : null);
 
   useEffect(() => { if (startWithSample) loadSample(); }, [startWithSample, loadSample]);
 
@@ -27,6 +35,8 @@ export function Studio({ startWithSample = false, find }: { startWithSample?: bo
     setAssumptions(settledFacts(brief).filter(({ assumed }) => assumed).map(({ label, value }) => `${label}: ${value}`));
     updateBrief(full);
     setHouse(generateHouse(plot, full));
+    setLayoutPage(0);
+    setChosenLayout(null);
     setStep("plan");
   }
 
@@ -38,7 +48,12 @@ export function Studio({ startWithSample = false, find }: { startWithSample?: bo
         {step === "plot" && <MapStep initialPlot={plot} find={find} onConfirm={(next, around) => { setPlot(next, around); setStep("family"); }} />}
         {step === "family" && <FamilyStep assistant={assistant} onDraw={draw} />}
         {step === "plan" && house && (
-          <PlanStep house={house} assumptions={assumptions} onApprove={() => setStep("house")} onBack={() => setStep("family")} />
+          <PlanStep house={house} assumptions={assumptions} onApprove={() => setStep("house")} onBack={() => setStep("family")}
+            layouts={{
+              options, chosenId: shownLayout,
+              onChoose: (option) => { setChosenLayout(option.id); setHouse(option.house); },
+              onMore: () => { setLayoutPage((page) => page + 1); setChosenLayout(null); },
+            }} />
         )}
         {step === "house" && house && <HouseStep house={house} assistant={assistant} />}
       </main>

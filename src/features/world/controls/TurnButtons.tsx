@@ -2,10 +2,10 @@
 
 import type { PointerEvent, RefObject } from "react";
 import type { WalkInput } from "./walkInput";
+import { classNames } from "@/ui";
 import { Icon } from "../ui/Icon";
+import { ABOVE_VIEW_SWITCH, PILL_BUTTON as PILL, ROUND_BUTTON as ROUND } from "../ui/look";
 
-const ROUND = "grid size-11 touch-none select-none place-items-center rounded-full bg-navy-500 text-xl font-semibold text-white shadow-lg hover:bg-navy-700";
-const PILL = "h-11 touch-none select-none rounded-full bg-navy-500 px-4 text-sm font-semibold text-white shadow-lg hover:bg-navy-700";
 
 /** On-screen turning and looking up or down, for anyone without a keyboard or who finds dragging awkward. */
 export function TurnButtons({ inputRef }: { inputRef: RefObject<WalkInput> }) {
@@ -22,7 +22,7 @@ export function TurnButtons({ inputRef }: { inputRef: RefObject<WalkInput> }) {
   const level = () => { inputRef.current.levelRequested = true; };
   const hold = { onPointerDown: press, onPointerUp: release, onPointerLeave: release, onPointerCancel: release };
   return (
-    <div className="absolute bottom-6 right-6 flex flex-col items-end gap-2">
+    <div className={classNames("absolute right-3 flex flex-col items-end gap-2 lg:right-6", ABOVE_VIEW_SWITCH)}>
       <div className="flex items-center gap-2">
         <button type="button" data-tilt={1} aria-label="Look up (hold)" title="Look up (hold, scroll up, or press R)" className={ROUND} {...hold}><Icon name="up" className="size-5" /></button>
         <button type="button" title="Look straight ahead" onClick={level} className={PILL}>Straight ahead</button>

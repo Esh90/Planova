@@ -1,10 +1,17 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
+import { classNames } from "@/ui";
+import { BAR, BAR_ITEM, CARD } from "../ui/look";
+
+/** Where the card sits: top right on phones, clear of the tools button; top centre on wide screens. */
+const PLACE = "absolute right-3 top-3 lg:left-1/2 lg:right-auto lg:top-6 lg:-translate-x-1/2";
+/** The same width at which the studio puts its panel beside the view. */
+const WIDE = "(min-width: 64rem)";
 
 function Key({ children }: { children: ReactNode }) {
   return (
-    <kbd className="inline-grid min-w-6 place-items-center rounded-md border border-navy-400 border-b-2 bg-navy-700 px-1.5 py-0.5 font-sans text-[11px] font-semibold text-sand-50">
+    <kbd className="inline-grid min-w-6 place-items-center rounded-md border border-b-2 border-navy-100 bg-sand-50 px-1.5 py-0.5 font-sans text-[11px] font-semibold text-navy-900">
       {children}
     </kbd>
   );
@@ -14,7 +21,7 @@ function Row({ keys, label }: { keys: ReactNode; label: string }) {
   return (
     <div className="flex items-center justify-between gap-4">
       <span className="flex gap-1">{keys}</span>
-      <span className="text-xs text-sand-200">{label}</span>
+      <span className="text-xs text-navy-500">{label}</span>
     </div>
   );
 }
@@ -24,25 +31,26 @@ function Row({ keys, label }: { keys: ReactNode; label: string }) {
  * shows touch instructions instead on phones and tablets.
  */
 function HelpCard({ title, children, touch }: { title: string; children: ReactNode; touch: string }) {
-  const [open, setOpen] = useState(true);
+  // Open on wide screens; on phones it starts folded, so it never covers the view.
+  const [open, setOpen] = useState(() => typeof window === "undefined" || window.matchMedia(WIDE).matches);
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} aria-label={`Show ${title.toLowerCase()}`}
-        className="absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-navy-900/80 px-3 py-1.5 text-xs font-semibold text-sand-50 shadow-lg backdrop-blur hover:bg-navy-700">
+        className={classNames(PLACE, BAR, BAR_ITEM, "text-navy-500 hover:text-navy-900")}>
         {title}
       </button>
     );
   }
   return (
-    <section aria-label={title} className="absolute left-1/2 top-3 w-64 -translate-x-1/2 rounded-xl bg-navy-900/85 p-3 text-sand-50 shadow-lg backdrop-blur">
+    <section aria-label={title} className={classNames(PLACE, CARD, "w-72")}>
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-sand-200">{title}</h2>
-        <button type="button" onClick={() => setOpen(false)} className="rounded-md px-1.5 text-xs font-semibold text-sand-200 hover:bg-navy-700 hover:text-sand-50">
+        <h2 className="text-sm font-semibold text-navy-900">{title}</h2>
+        <button type="button" onClick={() => setOpen(false)} className="rounded-full px-2.5 py-1 text-xs font-medium text-navy-500 transition-colors hover:bg-navy-50">
           Hide
         </button>
       </div>
       <div className="flex flex-col gap-1.5 pointer-coarse:hidden">{children}</div>
-      <p className="hidden text-xs text-sand-100 pointer-coarse:block">{touch}</p>
+      <p className="hidden text-xs text-navy-500 pointer-coarse:block">{touch}</p>
     </section>
   );
 }
