@@ -1,0 +1,21 @@
+node_modules/
+.next/
+out/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+.DS_Store
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local working notes
+PLAN.md
+AGENTS.md
+CLAUDE.md
+.claude/

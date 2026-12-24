@@ -1,0 +1,22 @@
+/* Planova brand: Classic Sandstone. The only place hex colours are defined.
+   Tailwind v4: import after "tailwindcss" to get classes such as bg-navy-500. */
+@theme {
+  --color-navy-50: #E9EBED;
+  --color-navy-100: #C2C8CD;
+  --color-navy-300: #929CA6;
+  --color-navy-400: #5C6B7A;
+  --color-navy-500: #25394D;
+  --color-navy-700: #1B2B3B;
+  --color-navy-900: #121E2B;
+  --color-sand-50: #F9F6EF;
+  --color-sand-100: #EFE5D1;
+  --color-sand-200: #E2D0AD;
+  --color-sand-300: #D4B983;
+  --color-sand-400: #E7CC88;
+  --color-sand-500: #C5A15A;
+  --color-sand-700: #977941;
+  --color-sand-900: #6B5329;
+  --color-page: #F7F4EE;
+  --color-problem: #C62F35;
+  --color-fixed: #18794E;
+}
