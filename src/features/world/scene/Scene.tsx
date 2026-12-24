@@ -19,6 +19,7 @@ import { PresenceContext, usePresenceStore } from "../smart/presence";
 import { BuildSequence } from "../build/BuildSequence";
 import type { BuildStage } from "../build/buildStages";
 import { TapeMeasure } from "../studio/TapeMeasure";
+import { FamilyDay, familyCutHeight } from "../family/FamilyDay";
 import { Effects } from "./Effects";
 import { Ground } from "./Ground";
 import { InteriorLights } from "./InteriorLights";
@@ -48,11 +49,13 @@ interface Props extends WorldProps {
   measuring: boolean;
   /** The test whose view to keep, even while its evidence is hidden, so before and after line up. */
   viewTest: WorldProps["activeTest"];
+  /** The hour of a day in the house, with the family going about it; null when not shown. */
+  familyHour: number | null;
 }
 
 /** Everything inside the canvas. */
 export function Scene(props: Props) {
-  const { house, neighbours, mode, activeTest, walkInputRef, quality, onSlow, satellite, introDone, onIntroDone, viewingNeighbour, light, build, measuring, viewTest } = props;
+  const { house, neighbours, mode, activeTest, walkInputRef, quality, onSlow, satellite, introDone, onIntroDone, viewingNeighbour, light, build, measuring, viewTest, familyHour } = props;
   const rays = activeTest?.evidence.rays;
   const materials = useSurfaceMaterials(house.finishes);
   const riseRef = useRef(introDone ? 1 : 0);
@@ -67,7 +70,8 @@ export function Scene(props: Props) {
   const onRestart = useCallback(() => setReached(new Set()), []);
 
   // From above, the roof would hide a test's evidence, so the house opens like a doll's house.
-  const cut = viewingNeighbour || build ? null
+  const family = familyHour !== null && mode === "orbit" && !viewingNeighbour && !build;
+  const cut = family ? familyCutHeight(house, CUT_ABOVE_FLOOR) : viewingNeighbour || build ? null
     : mode === "orbit" ? cutawayHeight(house, viewTest)
       : mode === "avatar" ? routeCutHeight(house, route, CUT_ABOVE_FLOOR) : null;
   useCutaway(materials, cut);
@@ -93,9 +97,10 @@ export function Scene(props: Props) {
         <Rise riseRef={riseRef}>
           {/* While building, the furniture waits for the last step; a cut below the ground hides it. */}
           <HouseModel house={house} furniture={furniture.items} materials={materials} cutHeight={build && !build.furnished ? -1 : cut} />
-          {cut === null && !build && <InteriorLights house={house} light={light} />}
+          {(cut === null || family) && !build && <InteriorLights house={house} light={light} />}
           {build && <BuildSequence house={house} materials={materials} onStage={build.onStage} />}
         </Rise>
+        {family && <FamilyDay house={house} hour={familyHour} colliders={furniture.colliders} materials={materials} />}
       </TapeMeasure>
       {activeTest && <Evidence house={house} test={activeTest} fromNeighbour={viewingNeighbour} reachedRooms={route ? reached : undefined} />}
       {viewingNeighbour && rays ? <NeighbourCamera rays={rays} /> : (

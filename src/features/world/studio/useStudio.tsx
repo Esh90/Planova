@@ -19,6 +19,8 @@ export interface Studio {
   showTest: boolean;
   build: { onStage: (stage: BuildStage | null, step: number, steps: number) => void; furnished: boolean } | null;
   measuring: boolean;
+  /** The family is shown going about their day. */
+  family: boolean;
   tools: StudioTool[];
   panel: ReactNode;
   banner: ReactNode;
@@ -28,12 +30,13 @@ export interface Studio {
  * The studio tools: watch the house being built, try other styles on it, compare it with how it was
  * before a fix, and measure it. None of them changes the plan.
  */
-export function useStudio(props: WorldProps, ready: boolean): Studio {
+export function useStudio(props: WorldProps, ready: boolean, onFamilyStart: () => void): Studio {
   const { house, mode } = props;
   const [building, setBuilding] = useState<Build | null>(null);
   const [preview, setPreview] = useState<{ house: House; style: string } | null>(null);
   const [stylesOpen, setStylesOpen] = useState(false);
   const [measure, setMeasure] = useState(false);
+  const [family, setFamily] = useState(false);
   const compare = useBeforeAfter(house);
   // A style being tried on belongs to the plan it was tried on; a new plan shows its own style.
   const previewStyle = preview && preview.house === house ? preview.style : null;
@@ -54,6 +57,12 @@ export function useStudio(props: WorldProps, ready: boolean): Studio {
     tools.push({ id: "build", label: building ? "Stop building" : "Watch it built", icon: "🏗", active: Boolean(building),
       onClick: () => setBuilding(building ? null : { stage: null, step: 0, steps: 0 }) });
   }
+  if (orbit) {
+    tools.push({ id: "family", label: "A day at home", icon: "👪", active: family, onClick: () => {
+      if (!family) onFamilyStart();
+      setFamily(!family);
+    } });
+  }
   if (ready) tools.push({ id: "styles", label: "Try styles", icon: "🎨", active: stylesOpen, onClick: () => setStylesOpen(!stylesOpen) });
   if (ready && compare.before) {
     tools.push({ id: "compare", label: compare.showingBefore ? "Show after" : "Show before", icon: "⇄", active: compare.showingBefore,
@@ -68,7 +77,7 @@ export function useStudio(props: WorldProps, ready: boolean): Studio {
     : compare.showingBefore ? <StatusBanner text="Before the fix" detail="Press “Show after” to see the change." />
       : orbit && measure ? <StatusBanner text="Measure" detail="Click two points on the house or ground." />
         : null;
-  return { house: shown, showTest: !compare.showingBefore, build: orbit ? build : null, measuring: orbit && measure, tools, panel, banner };
+  return { house: shown, showTest: !compare.showingBefore, build: orbit ? build : null, measuring: orbit && measure, family: orbit && family, tools, panel, banner };
 }
 
 function StatusBanner({ text, detail }: { text: string; detail: string }) {

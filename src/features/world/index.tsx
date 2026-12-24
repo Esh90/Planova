@@ -20,6 +20,9 @@ import { useStudio } from "./studio/useStudio";
 import { QUALITY_DPR, type Quality, lowerQuality } from "./scene/quality";
 import { pinnedQuality } from "./urlOptions";
 
+/** A day at home starts before the family wakes. */
+const FAMILY_DAY_START = 6;
+
 function NoWebGl() {
   return (
     <div className="grid h-full place-items-center bg-navy-900 p-6 text-center text-sand-200">
@@ -44,7 +47,9 @@ export function World(props: WorldProps) {
   const [viewedTest, setViewedTest] = useState<TestId | null>(null);
   const canViewNeighbour = props.activeTest?.testId === "neighbourView" && Boolean(props.activeTest.evidence.rays?.length);
   const viewingNeighbour = canViewNeighbour && viewedTest === props.activeTest?.testId;
-  const studio = useStudio(props, introDone && !viewingNeighbour);
+  // A day at home plays the clock from early morning, so the family's day unfolds by itself.
+  const startDay = () => daylight.setSettings({ ...daylight.settings, hour: FAMILY_DAY_START, playing: true });
+  const studio = useStudio(props, introDone && !viewingNeighbour, startDay);
   return (
     <div className="relative h-full min-h-96 w-full touch-none select-none bg-navy-900">
       <Canvas
@@ -53,7 +58,7 @@ export function World(props: WorldProps) {
         // Tone mapping runs as a post effect, so the renderer itself must not tone map.
         onCreated={({ gl }) => { gl.toneMapping = NoToneMapping; gl.localClippingEnabled = true; }}
       >
-        <Scene {...props} house={studio.house} activeTest={studio.showTest ? props.activeTest : null} viewTest={props.activeTest} walkInputRef={walkInputRef} quality={quality} onSlow={onSlow}
+        <Scene {...props} house={studio.house} activeTest={studio.showTest ? props.activeTest : null} viewTest={props.activeTest} familyHour={studio.family ? daylight.settings.hour : null} walkInputRef={walkInputRef} quality={quality} onSlow={onSlow}
           light={daylight.light} build={studio.build} measuring={studio.measuring} satellite={satellite} introDone={introDone} onIntroDone={onIntroDone} viewingNeighbour={viewingNeighbour} />
       </Canvas>
       {satellite && (
