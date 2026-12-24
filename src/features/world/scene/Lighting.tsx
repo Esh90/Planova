@@ -13,7 +13,8 @@ const SKY_HDRI = "/hdri/kloofendal_48d_partly_cloudy_puresky.hdr";
 /** A clear sky: little haze, strong blue. */
 const SKY_HAZE = 2.2;
 const SKY_BLUE = 1.8;
-const SKY_DISTANCE = 450;
+/** The sky dome is larger than the farthest the camera can pull back, so it always surrounds the view. */
+const SKY_DISTANCE = 15000;
 /** The sun light stands this far from the plot along the sun's direction. */
 const SUN_DISTANCE = 60;
 const SHADOW_EXTENT = 22;
@@ -42,7 +43,7 @@ export function Lighting({ house, quality, light }: Props) {
   return (
     <>
       <Sky sunPosition={skySun} turbidity={SKY_HAZE} rayleigh={SKY_BLUE} mieCoefficient={0.003} mieDirectionalG={0.8} distance={SKY_DISTANCE} />
-      {light.stars > STARS_FROM && <Stars radius={300} depth={60} count={2500} factor={6} fade speed={0.4} />}
+      {light.stars > STARS_FROM && <Stars radius={3500} depth={500} count={2500} factor={70} fade speed={0.4} />}
       {/* The drawn sky lights the scene at once; the photographed sky takes over when it arrives. */}
       <Fallback fallback={drawnSky}>
         <Suspense fallback={drawnSky}>

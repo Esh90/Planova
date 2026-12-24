@@ -44,7 +44,8 @@ function titleOf(house: House): string {
     : has("side-garden") ? "Corner house" : has("side-passage") ? "Side entrance" : "Central hall";
   const yard = house.rooms.find((r) => r.id === "yard");
   const extra = yard?.label === "Back garden" && !has("garden") ? " and back garden" : has("front-lawn") ? " and front lawn" : "";
-  return `${shape}${extra}${floors > 1 ? ", two floors" : ""}`;
+  const storeys = floors === 1 ? "" : floors === 2 ? ", two floors" : `, ${floors} floors`;
+  return `${shape}${extra}${storeys}`;
 }
 
 /** A plan's fingerprint, so two ideas that come out the same are offered once. */
@@ -60,7 +61,8 @@ export function layoutOptions(plot: Plot, brief: Brief, { count = 3, page = 0, n
   const seen = new Set<string>();
   const options: LayoutOption[] = [];
   for (const idea of IDEAS) {
-    if (idea.floors && brief.floors === 1) continue;
+    // Ideas that change the number of floors are only offered when the family hasn't chosen one.
+    if (idea.floors && brief.floors) continue;
     const house = generatePlan(plot, { ...brief, floors: idea.floors ?? brief.floors, mustHaves: [...brief.mustHaves, ...idea.words] });
     const key = fingerprint(house);
     if (seen.has(key)) continue;

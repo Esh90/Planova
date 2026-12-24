@@ -4,7 +4,9 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useState } from "react";
 import type { ChatEvent, ChatMessage, ChatRequest, Topic } from "@/server/ai/protocol";
+import { generateHouse } from "@/core/layout/generateHouse";
 import { useProject } from "@/store/project";
+import { completeBrief } from "./briefFacts";
 import { messageText } from "./messageText";
 import { nextOpenTopic, QUESTIONS } from "./questions";
 
@@ -57,6 +59,10 @@ export function useAssistant(): Assistant {
     if (event.type === "data-brief") {
       project.updateBrief(event.data.update);
       setTopic(event.data.nextTopic ?? null);
+      // Once there is a house, a change to what shapes it redraws it at once, in the plan and in 3D.
+      const shapesHouse = Object.keys(event.data.update).some((key) => key !== "guestsVisitOften");
+      const { plot, house, brief } = useProject.getState();
+      if (house && plot && shapesHouse) project.setHouse(generateHouse(plot, completeBrief(brief)));
     } else if (event.type === "data-ready") {
       setReady(true);
       setTopic("ready");

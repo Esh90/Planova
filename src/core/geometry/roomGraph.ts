@@ -2,7 +2,7 @@ import type { House, Opening, Vec3 } from "@/core/contracts";
 import { OUTSIDE } from "./constants";
 import { allOpenings, gateOpening } from "./openings";
 import { containsPoint, rectCenter } from "./rect";
-import { findStair } from "./stairs";
+import { stairFlights } from "./stairs";
 
 /** How far either side of a doorway a route passes, so it goes straight through. */
 const DOOR_APPROACH = 0.45;
@@ -44,9 +44,8 @@ export function roomLinks(house: House): Map<string, Link[]> {
     links.set(b, [...(links.get(b) ?? []), { to: a, via }]);
   };
   for (const opening of allOpenings(house).filter((o) => o.kind !== "window")) join(...farSide(house, opening), opening);
-  const stair = findStair(house);
-  if (stair) {
-    const lower = roomAt(house, stair.floor, rectCenter(stair));
+  for (const stair of stairFlights(house)) {
+    const lower = roomAt(house, stair.floor, [stair.x + stair.w / 2, stair.y + STAIR_FIRST_STEP]);
     const upper = roomAt(house, stair.floor + 1, [stair.x + stair.w / 2, stair.y + stair.d + STAIR_LANDING]);
     if (lower && upper) join(lower, upper, "stair");
   }
@@ -111,8 +110,8 @@ function doorPoints(house: House, opening: Opening, from: string, toward: string
   return [at(-DOOR_APPROACH), at(0), at(DOOR_APPROACH)];
 }
 
-function stairPoints(house: House, goingUp: boolean): Vec3[] {
-  const stair = findStair(house)!;
+function stairPoints(house: House, goingUp: boolean, floor: number): Vec3[] {
+  const stair = stairFlights(house).find((s) => s.floor === floor) ?? stairFlights(house)[0];
   const level = stair.floor * house.storeyHeight;
   const middle = stair.x + stair.w / 2;
   const firstStep = stair.y + STAIR_FIRST_STEP;
@@ -136,7 +135,7 @@ export function routeWaypoints(house: House, fromId: string, toId: string): Vec3
     if (link.via === "stair") {
       const fromFloor = house.rooms.find((r) => r.id === from)?.floor ?? 0;
       const toFloor = house.rooms.find((r) => r.id === to)?.floor ?? 0;
-      points.push(...stairPoints(house, toFloor > fromFloor));
+      points.push(...stairPoints(house, toFloor > fromFloor, Math.min(fromFloor, toFloor)));
     } else {
       points.push(...doorPoints(house, link.via, from, to));
     }

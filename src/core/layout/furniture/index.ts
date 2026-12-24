@@ -10,7 +10,7 @@ export { furnitureColliders } from "./colliders";
 export function placeFurniture(house: House): FurnitureItem[] {
   return house.rooms.flatMap((room) => {
     // A stair landing is a terrace by type but indoors and narrow: it stays clear.
-    if (room.id === "landing") return [];
+    if (room.id.startsWith("landing")) return [];
     const rule = room.id === "dining" ? dining : ROOM_RULES[room.type];
     if (!rule) return [];
     const space = roomSpace(house, room);

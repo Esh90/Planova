@@ -1,5 +1,5 @@
 import type { Opening, Room } from "@/core/contracts";
-import { type Interval, alongWall, containsPoint, findStair, near, sharedWall } from "@/core/geometry";
+import { type Interval, type Stair, alongWall, containsPoint, near, sharedWall, stairFlights } from "@/core/geometry";
 import { DOOR_CORNER_GAP, DOOR_WIDTH, INNER_DOOR_WIDTH, KITCHEN_OPENING_MAX, OPEN_PASSAGE_WIDTH, STAIR_ZONE, STOREY_HEIGHT } from "./constants";
 import { ENSUITE_PREFIX } from "./allocate";
 import { openPlanDoors, sideOpenings } from "./extraOpenings";
@@ -60,10 +60,32 @@ function gardenWindows(rooms: Room[], doors: Opening[], windowsSoFar: Opening[])
   }));
 }
 
-/** Where the stair comes up through the terrace, an open passage leads into the room behind it. */
-function stairArrival(rooms: Room[]): Opening | null {
-  const stair = findStair({ rooms, storeyHeight: STOREY_HEIGHT });
-  if (!stair) return null;
+/** Where each flight comes up through the terrace, an open passage leads into the room behind it. */
+function stairArrivals(rooms: Room[]): (Opening | null)[] {
+  const flights = stairFlights({ rooms, storeyHeight: STOREY_HEIGHT });
+  // Where another flight starts, a second passage beside the stair leads back round to its first step.
+  const sides = flights.slice(0, -1).map((stair) => besideStair(rooms, stair));
+  return [...sides, ...flights.map((stair) => stairArrival(rooms, stair))];
+}
+
+/** Clear of the stair's side, so someone walking round it never brushes its rail. */
+const BESIDE = { offset: 0.65, width: 0.8 };
+
+function besideStair(rooms: Room[], stair: Stair): Opening | null {
+  const at: [number, number] = [stair.x - BESIDE.offset, stair.y + stair.d];
+  const upper = rooms.filter((r) => r.floor === stair.floor + 1);
+  const front = upper.find((r) => containsPoint(r, [at[0], at[1] - DOOR_CORNER_GAP]));
+  const back = upper.find((r) => containsPoint(r, [at[0], at[1] + DOOR_CORNER_GAP]));
+  if (!front || !back || front === back) return null;
+  const wall = sharedWall(front, back);
+  if (!wall || wall.axis !== "x" || at[0] - BESIDE.width / 2 < wall.from + DOOR_CORNER_GAP) return null;
+  return {
+    id: `o-stair-side-${stair.floor + 1}`, kind: "open", between: [back.id, front.id], floor: front.floor, center: [at[0], wall.at],
+    width: BESIDE.width, axis: "x", sill: 0, head: STOREY_HEIGHT - 0.4, screen: "none",
+  };
+}
+
+function stairArrival(rooms: Room[], stair: Stair): Opening | null {
   const top: [number, number] = [stair.x + stair.w / 2, stair.y + stair.d];
   const upper = rooms.filter((r) => r.floor === stair.floor + 1);
   const hole = upper.find((r) => containsPoint(r, [top[0], top[1] - DOOR_CORNER_GAP]));
@@ -74,7 +96,7 @@ function stairArrival(rooms: Room[]): Opening | null {
   const width = OPEN_PASSAGE_WIDTH;
   const center = Math.min(Math.max(top[0], wall.from + DOOR_CORNER_GAP + width / 2), wall.to - DOOR_CORNER_GAP - width / 2);
   return {
-    id: "o-stair", kind: "open", between: [hole.id, landing.id], floor: hole.floor, center: [center, wall.at],
+    id: stair.floor === 0 ? "o-stair" : `o-stair-${stair.floor + 1}`, kind: "open", between: [hole.id, landing.id], floor: hole.floor, center: [center, wall.at],
     width, axis: "x", sill: 0, head: STOREY_HEIGHT - 0.4, screen: "none",
   };
 }
@@ -102,7 +124,7 @@ export function planOpenings(rooms: Room[], frame: Frame, openKitchen: boolean):
     }
   }
   const isEnsuite = (room: Room) => room.id.startsWith(ENSUITE_PREFIX);
-  doors.push(...hallDoors(rooms, (room) => isEnsuite(room) || (room.type === "kitchen" && kitchenOffLounge)), stairArrival(rooms));
+  doors.push(...hallDoors(rooms, (room) => isEnsuite(room) || (room.type === "kitchen" && kitchenOffLounge)), ...stairArrivals(rooms));
   // An attached washroom opens only off its own bedroom.
   doors.push(...rooms.filter(isEnsuite).map((wash) => {
     const bed = find(wash.id.slice(ENSUITE_PREFIX.length));

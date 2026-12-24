@@ -28,11 +28,15 @@ export const PersonRole = z.enum(["parent", "elder", "adult", "child", "helper"]
 export const CarModel = z.enum(["hatchback", "sedan", "suv", "pickup", "none"]);
 export type CarModel = z.infer<typeof CarModel>;
 
+/** The most a family can ask for. Raised from 5 bedrooms and 2 floors so larger homes can be planned. */
+export const MAX_ROOMS_ASKED = 10;
+export const MAX_FLOORS = 4;
+
 export const Brief = z.object({
   people: z.array(z.object({ name: z.string(), role: PersonRole })).default([]),
-  bedrooms: z.number().int().min(1).max(5).optional(),
-  washrooms: z.number().int().min(1).max(5).optional(),
-  floors: z.number().int().min(1).max(2).optional(),
+  bedrooms: z.number().int().min(1).max(MAX_ROOMS_ASKED).optional(),
+  washrooms: z.number().int().min(1).max(MAX_ROOMS_ASKED).optional(),
+  floors: z.number().int().min(1).max(MAX_FLOORS).optional(),
   cars: z.array(CarModel).optional(),
   guestsVisitOften: z.boolean().optional(),
   separateGuestLounge: z.boolean().optional(),
@@ -52,7 +56,7 @@ export const Room = z.object({
   id: z.string(),
   type: RoomType,
   label: z.string(),
-  floor: z.number().int().min(0).max(1),
+  floor: z.number().int().min(0).max(MAX_FLOORS - 1),
   x: z.number(),
   y: z.number(),
   w: z.number().positive(),
@@ -98,7 +102,7 @@ export const PatchOp = z.discriminatedUnion("op", [
   /** Positive delta grows the room towards that side; neighbours on that side shrink. */
   z.object({ op: z.literal("resizeRoom"), roomId: z.string(), side: Side, delta: z.number() }),
   z.object({
-    op: z.literal("addRoom"), type: RoomType, floor: z.number().int().min(0).max(1),
+    op: z.literal("addRoom"), type: RoomType, floor: z.number().int().min(0).max(MAX_FLOORS - 1),
     overRoomId: z.string().optional(), label: z.string(),
   }),
   z.object({ op: z.literal("setScreen"), openingId: z.string(), screen: Screen }),

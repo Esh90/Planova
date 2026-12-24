@@ -28,7 +28,7 @@ export function SunLegend({ map, labels, date, floors, floor, onFloor }: Props) 
       {floors > 1 && (
         <div className="mt-3 flex gap-1.5" role="group" aria-label="Floor">
           {Array.from({ length: floors }, (_, f) => (
-            <Chip key={f} selected={floor === f} onClick={() => onFloor(f)}>{f === 0 ? "Ground floor" : "Upstairs"}</Chip>
+            <Chip key={f} selected={floor === f} onClick={() => onFloor(f)}>{f === 0 ? "Ground" : `Floor ${f + 1}`}</Chip>
           ))}
         </div>
       )}

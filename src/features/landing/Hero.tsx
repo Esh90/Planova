@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import { ButtonLink, classNames, Icon } from "@/ui";
 import houseAtDusk from "@/ui/photos/house-dusk.jpg";
 import roof from "./pictures/roof.webp";
@@ -36,11 +35,6 @@ export function Hero() {
           <a href="#top" aria-current="page" className={classNames(PILL, "hidden border-navy-50 bg-navy-50 text-navy-950 sm:block")}>Home</a>
           {PAGES.map(({ href, label }) => <a key={href} href={href} className={classNames(PILL, "border-white/25 transition-colors hover:border-white")}>{label}</a>)}
         </nav>
-        <p className="hidden items-center gap-3 text-[15px] lg:flex">
-          <Link href="/studio" className={classNames("rounded-sm hover:text-sand-500", FOCUS)}>Find my plot</Link>
-          <span aria-hidden="true">·</span>
-          <Link href="/studio?sample=1" className={classNames("flex items-center gap-1 rounded-sm hover:text-sand-500", FOCUS)}>Open a sample home<Icon name="arrowUpRight" className="size-4" /></Link>
-        </p>
       </div>
 
       <div className="absolute inset-x-0 bottom-0 flex flex-col gap-5 px-5 pb-7 sm:px-8 lg:flex-row lg:items-end lg:justify-between lg:px-[6.67vw] lg:pb-16">

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { Brief, CarModel } from "@/core/contracts";
+import { MAX_FLOORS, MAX_ROOMS_ASKED, type Brief, type CarModel } from "@/core/contracts";
 import { Chip } from "@/ui";
 import { CAR_NAMES, KITCHEN_NAMES, STYLE_NAMES } from "./briefFacts";
 import { PeopleField } from "./PeopleField";
@@ -40,9 +40,9 @@ export function GuidedForm({ brief, onChange }: GuidedFormProps) {
   return (
     <div className="space-y-6">
       <PeopleField people={brief.people} onChange={(people) => onChange({ people })} />
-      <Choice label="Bedrooms" value={brief.bedrooms} options={counts(5)} onPick={(bedrooms) => onChange({ bedrooms })} />
-      <Choice label="Washrooms" value={brief.washrooms} options={counts(5)} onPick={(washrooms) => onChange({ washrooms })} />
-      <Choice label="Floors" value={brief.floors} options={counts(2)} onPick={(floors) => onChange({ floors })} />
+      <Choice label="Bedrooms" value={brief.bedrooms} options={counts(MAX_ROOMS_ASKED)} onPick={(bedrooms) => onChange({ bedrooms })} />
+      <Choice label="Washrooms" value={brief.washrooms} options={counts(MAX_ROOMS_ASKED)} onPick={(washrooms) => onChange({ washrooms })} />
+      <Choice label="Floors" value={brief.floors} options={counts(MAX_FLOORS)} onPick={(floors) => onChange({ floors })} />
       <Field label="Cars">
         {cars.map((car, index) => (
           <Chip key={index} selected aria-label={`Remove ${CAR_NAMES[car]}`} onClick={() => setCars(cars.filter((_, i) => i !== index))}>

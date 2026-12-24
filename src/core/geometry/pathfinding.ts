@@ -1,7 +1,7 @@
 import type { House, Vec3 } from "@/core/contracts";
 import { type Collider, HEAD_HEIGHT, STEP_HEIGHT, WALKER_RADIUS } from "./collision";
 import { containsPoint } from "./rect";
-import { findStair } from "./stairs";
+import { stairPosition } from "./stairs";
 
 /** Grid cell size in metres: fine enough that a 0.75 m doorway stays open around a walker. */
 const CELL = 0.08;
@@ -18,7 +18,8 @@ function buildGrid(house: House, colliders: Collider[], level: number): Grid {
   const cols = Math.ceil((house.plot.width + MARGIN.side * 2) / CELL);
   const rows = Math.ceil((house.plot.depth + MARGIN.front + MARGIN.back) / CELL);
   const blocked = new Uint8Array(cols * rows);
-  const stair = findStair(house);
+  // Every flight shares one footprint, so on every floor it is something to walk round.
+  const stair = house.rooms.some((room) => room.floor > 0) ? stairPosition(house) : null;
   const obstacles = colliders.filter((c) => c.bottom < level + HEAD_HEIGHT && c.top > level + STEP_HEIGHT);
   // The stair only works as a ramp between floors; on either floor it is something to walk round.
   if (stair) obstacles.push({ x0: stair.x, y0: stair.y, x1: stair.x + stair.w, y1: stair.y + stair.d, bottom: level, top: level + 1 });

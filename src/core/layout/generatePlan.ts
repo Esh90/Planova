@@ -15,14 +15,15 @@ function isUsable(house: House): boolean {
   return house.rooms.every((room) => room.type === "terrace" || reachable.has(room.id));
 }
 
-function build(plot: Plot, program: Program, frame: Frame, floors: 1 | 2, mustBeUsable = true, bedroomsDownstairs = 1): House | null {
+function build(plot: Plot, program: Program, frame: Frame, floors: number, mustBeUsable = true, bedroomsDownstairs = 1): House | null {
   const items = allocate(program, frame, floors, bedroomsDownstairs);
   const ground = groundFloor(frame, items.ground);
-  const upper = items.upper ? upperFloor(frame, items.upper) : [];
-  if (!ground || !upper) return null;
-  const rooms = [...ground, ...upper];
+  const uppers = items.uppers.map((upper, level) => upperFloor(frame, upper, level + 1));
+  if (!ground || uppers.some((upper) => upper === null)) return null;
+  const rooms = [...ground, ...uppers.flatMap((upper) => upper ?? [])];
   const extras = [frame.openPlan ? "open" : "", frame.side?.kind ?? ""].filter(Boolean);
-  const templateId = [frame.arrangement, ...extras, floors === 1 ? "single" : "double"].join("-");
+  const storeys = floors === 1 ? "single" : floors === 2 ? "double" : `${floors}-storey`;
+  const templateId = [frame.arrangement, ...extras, storeys].join("-");
   const house: House = {
     id: `house-${templateId}`, templateId, plot, storeyHeight: STOREY_HEIGHT,
     rooms, openings: planOpenings(rooms, frame, program.openKitchen), finishes: program.finishes,
@@ -49,7 +50,8 @@ export function generatePlan(plot: Plot, brief: Brief): House {
   const program = programFor(brief);
   // A family that asked for one storey keeps it while any version of the brief fits on one;
   // only then does a second storey beat having no plan at all.
-  const passes: (1 | 2)[][] = program.floors === 2 ? [[2]] : program.floors === 1 ? [[1], [2]] : [[1, 2]];
+  // A family that asked for two or more floors gets exactly that many.
+  const passes: number[][] = program.floors && program.floors >= 2 ? [[program.floors]] : program.floors === 1 ? [[1], [2]] : [[1, 2]];
   let smallest = program;
   for (const floorOptions of passes) {
     for (const option of fallbacks(program)) {
@@ -60,7 +62,7 @@ export function generatePlan(plot: Plot, brief: Brief): House {
         for (const floors of floorOptions) {
           // Two floors: one bedroom downstairs first, then more downstairs if upstairs is too full, then none.
           const house = build(plot, option, frame, floors)
-            ?? (floors === 2 ? [2, 3, 0].reduce<House | null>((found, count) => found ?? build(plot, option, frame, 2, true, count), null) : null);
+            ?? (floors >= 2 ? [2, 3, 0].reduce<House | null>((found, count) => found ?? build(plot, option, frame, floors, true, count), null) : null);
           if (house) return house;
         }
       }

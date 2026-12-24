@@ -13,9 +13,27 @@ export const STAIR_RISER = 0.18;
 /** A straight stair that climbs towards +y, from `floor` to the floor above. */
 export interface Stair extends Rect { floor: number; steps: number }
 
-/** Where the stair is, in a house with an upper floor. */
+/** Where the stair is, in a house with an upper floor: the first flight, from the ground floor. */
 export function findStair(house: Pick<House, "rooms" | "storeyHeight">): Stair | null {
-  return house.rooms.some((room) => room.floor > 0) ? stairPosition(house) : null;
+  return stairFlights(house)[0] ?? null;
+}
+
+/**
+ * One flight for each floor above the ground, stacked in the same footprint: each starts at the front
+ * on its floor and arrives at the back of the next. Being directly above one another, every flight
+ * keeps a full storey of headroom over the one below.
+ */
+export function stairFlights(house: Pick<House, "rooms" | "storeyHeight">): Stair[] {
+  const top = Math.max(0, ...house.rooms.map((room) => room.floor));
+  const base = top > 0 ? stairPosition(house) : null;
+  return base ? Array.from({ length: top }, (_, floor) => ({ ...base, floor })) : [];
+}
+
+/** The flight under a walker at this point, the one whose height there is nearest their feet. */
+export function flightAt(flights: Stair[], [x, y]: readonly [number, number], feet: number, storeyHeight: number): Stair | null {
+  const inside = flights.filter((s) => x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.d);
+  if (inside.length === 0) return null;
+  return inside.reduce((best, s) => (Math.abs(stairHeightAt(s, y, storeyHeight) - feet) < Math.abs(stairHeightAt(best, y, storeyHeight) - feet) ? s : best));
 }
 
 /**

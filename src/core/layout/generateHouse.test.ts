@@ -204,3 +204,31 @@ describe("exactly what the family asked for", () => {
     });
   }
 });
+
+describe("larger homes", () => {
+  for (const floors of [3, 4]) {
+    it(`builds ${floors} floors with a stair you can walk all the way up`, () => {
+      const plot = PLOTS["35 x 65 ft"];
+      const house = generateHouse(plot, { ...sampleBrief, people: [], bedrooms: 7, washrooms: 5, floors, mustHaves: [] });
+      House.parse(house);
+      assert.equal(Math.max(...house.rooms.map((r) => r.floor)) + 1, floors);
+      assert.equal(findLayoutProblem(house), null);
+      assert.equal(new Set(house.rooms.map((r) => r.id)).size, house.rooms.length, "room ids repeat");
+      const reachable = reachableRooms(house);
+      for (const room of house.rooms.filter((r) => r.type !== "terrace")) assert.ok(reachable.has(room.id), `${room.id} has no way in`);
+      const top = house.rooms.filter((r) => r.floor === floors - 1 && r.type === "bedroom")[0];
+      assert.ok(top, "no bedroom on the top floor");
+      const points = routeWaypoints(house, OUTSIDE, top.id);
+      assert.ok(points);
+      const [x, y, z] = simulateWalk(house, points);
+      const [cx, cy] = rectCenter(top);
+      assert.ok(Math.hypot(x - cx, y - cy) < 0.2, `walk stopped at ${x.toFixed(2)}, ${y.toFixed(2)}`);
+      assert.ok(Math.abs(z - top.floor * house.storeyHeight) < 0.1, `ended at height ${z.toFixed(2)}`);
+    });
+  }
+
+  it("fits 7 bedrooms when asked, not just 5", () => {
+    const house = generateHouse(PLOTS["35 x 65 ft"], { ...sampleBrief, people: [], bedrooms: 7, washrooms: 4, floors: 3, mustHaves: [] });
+    assert.equal(house.rooms.filter((r) => r.type === "bedroom").length, 7);
+  });
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Brief, CarModel } from "@/core/contracts";
+import { type Brief, type CarModel, MAX_FLOORS, MAX_ROOMS_ASKED } from "@/core/contracts";
 import { programFor } from "@/core/layout/program";
 import { Chip, classNames, Icon, Segmented } from "@/ui";
 import { SHAPES, setShape, toggleWish, WISHES } from "./planWishes";
@@ -52,11 +52,12 @@ export function PlanSettings({ brief, onChange, shortfalls }: PlanSettingsProps)
         </div>
       )}
       <div className="divide-y divide-navy-50">
-        <Stepper label="Bedrooms" value={brief.bedrooms ?? 2} min={1} max={5} onChange={(bedrooms) => set({ bedrooms })} />
-        <Stepper label="Washrooms" value={brief.washrooms ?? 1} min={1} max={5} onChange={(washrooms) => set({ washrooms })} />
+        <Stepper label="Bedrooms" value={brief.bedrooms ?? 2} min={1} max={MAX_ROOMS_ASKED} onChange={(bedrooms) => set({ bedrooms })} />
+        <Stepper label="Washrooms" value={brief.washrooms ?? 1} min={1} max={MAX_ROOMS_ASKED} onChange={(washrooms) => set({ washrooms })} />
         <div className={ROW}>
           <span className={LABEL}>Floors</span>
-          <Segmented label="Floors" value={brief.floors ?? 1} onChange={(floors) => set({ floors })} options={[{ id: 1, label: "One" }, { id: 2, label: "Two" }]} />
+          <Segmented label="Floors" value={brief.floors ?? 1} onChange={(floors) => set({ floors })}
+            options={Array.from({ length: MAX_FLOORS }, (_, i) => ({ id: i + 1, label: String(i + 1) }))} />
         </div>
         <div className={ROW}>
           <span className={LABEL}>Cars inside the gate</span>

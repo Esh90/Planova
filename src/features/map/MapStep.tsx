@@ -13,6 +13,7 @@ import { landStatus, nearestFreeSpot } from "./landCheck";
 import { PlotBoxes } from "./PlotBoxes";
 import { PlotMap } from "./PlotMap";
 import { PLOT_PRESETS } from "./plotSizes";
+import { majorRoads } from "./roadList";
 import { bearingFromRoad, nearestRoad } from "./roads";
 import { useNeighbours } from "./useNeighbours";
 import { useRoads } from "./useRoads";
@@ -65,7 +66,7 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
   // Done while drawing, so the plot is never shown the wrong way round first.
   if (ready && needsTurn && plot) {
     setNeedsTurn(false);
-    const bearingDeg = bearingFromRoad(roads, plot.center);
+    const bearingDeg = bearingFromRoad(majorRoads(roads), plot.center);
     if (bearingDeg !== null) setPlot({ ...plot, bearingDeg });
   }
 
@@ -114,7 +115,7 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
       {hasBoxes && (
         <>
           <h1 className="sr-only">Your plot</h1>
-          <PlotBoxes plot={plot} sun={sun} road={nearestRoad(roads, plot.center)?.name ?? null} neighbour={nextDoor} neighbourMessage={neighbourMessage} loading={loading}
+          <PlotBoxes plot={plot} sun={sun} road={nearestRoad(majorRoads(roads), plot.center)?.name ?? null} neighbour={nextDoor} neighbourMessage={neighbourMessage} loading={loading}
             onChange={change} onFloors={setFloors} onRemove={remove} onConfirm={() => onConfirm(plot, neighbours)}
             land={land} checking={checking} onMoveToFree={() => {
               const spot = buildings && nearestFreeSpot(plot, buildings, roads);

@@ -4,8 +4,8 @@ import type { LightState } from "../daylight/daylight";
 import { SKY_FILL } from "../materials/palette";
 
 /** Haze starts this far away and hides everything past the far end, in metres, so the photo's edge never shows. */
-const NEAR = 260;
-const FAR = 760;
+const NEAR = 1500;
+const FAR = 9000;
 /** At night the haze darkens with the sky, keeping a little light so the horizon still reads. */
 const NIGHT_SHARE = 0.12;
 

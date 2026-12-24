@@ -1,6 +1,6 @@
 import type { House, Neighbour, Room } from "@/core/contracts";
 import { WALL_THICKNESS } from "./constants";
-import { findStair, stairHeightAt } from "./stairs";
+import { type Stair, flightAt, stairFlights, stairHeightAt } from "./stairs";
 import { buildWallPieces } from "./wallPieces";
 
 /** Walker sizes in metres. */
@@ -19,20 +19,30 @@ const PUSH_PASSES = 3;
 export interface Collider { x0: number; y0: number; x1: number; y1: number; bottom: number; top: number }
 
 function stairColliders(house: House): Collider[] {
-  const stair = findStair(house);
-  if (!stair) return [];
+  const flights = stairFlights(house);
+  return flights.flatMap((stair, i) => flightColliders(house, stair, i === flights.length - 1));
+}
+
+/**
+ * A flight's solid sides. Above a lower flight there is no back rail, since that is where the lower
+ * flight arrives; and only the top flight has a railing round its hole, since every other floor has
+ * the next flight starting there instead.
+ */
+function flightColliders(house: House, stair: Stair, top: boolean): Collider[] {
   const level = stair.floor * house.storeyHeight;
   const upper = level + house.storeyHeight;
   const [x0, y0, x1, y1] = [stair.x, stair.y, stair.x + stair.w, stair.y + stair.d];
   const t = RAIL_THICKNESS / 2;
   return [
-    // Ground level: the stair's open side past the first steps, and its high end.
+    // Its own floor: the stair's open side past the first steps, and its high end.
     { x0: x0 - t, y0: y0 + STAIR_SIDE_ENTRY, x1: x0 + t, y1, bottom: level, top: upper },
-    { x0, y0: y1 - t, x1, y1: y1 + t, bottom: level, top: upper },
-    // Upper level: the railing round the stair hole.
-    { x0: x0 - t, y0, x1: x0 + t, y1, bottom: upper, top: upper + RAILING_HEIGHT },
-    { x0: x1 - t, y0, x1: x1 + t, y1, bottom: upper, top: upper + RAILING_HEIGHT },
-    { x0, y0: y0 - t, x1, y1: y0 + t, bottom: upper, top: upper + RAILING_HEIGHT },
+    ...(stair.floor === 0 ? [{ x0, y0: y1 - t, x1, y1: y1 + t, bottom: level, top: upper }] : []),
+    // The floor above: the railing round the stair hole, on the top floor only.
+    ...(top ? [
+      { x0: x0 - t, y0, x1: x0 + t, y1, bottom: upper, top: upper + RAILING_HEIGHT },
+      { x0: x1 - t, y0, x1: x1 + t, y1, bottom: upper, top: upper + RAILING_HEIGHT },
+      { x0, y0: y0 - t, x1, y1: y0 + t, bottom: upper, top: upper + RAILING_HEIGHT },
+    ] : []),
   ];
 }
 
@@ -84,10 +94,8 @@ export function resolveMove(
 
 /** Height of the floor under a walker: the stair ramp, or the nearest storey to their feet. */
 export function floorHeightAt(house: House, [x, y]: readonly [number, number], feet: number): number {
-  const stair = findStair(house);
-  if (stair && x >= stair.x && x <= stair.x + stair.w && y >= stair.y && y <= stair.y + stair.d) {
-    return stairHeightAt(stair, y, house.storeyHeight);
-  }
+  const stair = flightAt(stairFlights(house), [x, y], feet, house.storeyHeight);
+  if (stair) return stairHeightAt(stair, y, house.storeyHeight);
   const top = Math.max(0, ...house.rooms.map((room) => room.floor));
   const storey = Math.min(top, Math.max(0, Math.round(feet / house.storeyHeight)));
   return storey * house.storeyHeight;

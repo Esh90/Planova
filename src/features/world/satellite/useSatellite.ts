@@ -10,11 +10,12 @@ export const SATELLITE_ATTRIBUTION = "Imagery: Esri, Maxar, Earthstar Geographic
 
 /**
  * Two layers of imagery: a sharp one around the house, at about 25 cm a pixel over half a kilometre,
- * and a coarse one beneath it out to the horizon, so the neighbourhood runs on as far as you can see.
+ * and a coarse one beneath it of the city around, so the neighbourhood runs on as far as you can see.
  */
 const NEAR = { zoom: 19, tiles: 8 };
 const NEAR_FALLBACK = { zoom: 18, tiles: 4 };
-const FAR = { zoom: 16, tiles: 4 };
+/** About 6 km across at 4 m a pixel: the city around the plot, for looking from far away. */
+const FAR = { zoom: 15, tiles: 6 };
 const ANISOTROPY = 16;
 
 /** One stitched picture: its texture, the global pixel of its top-left corner, its size and zoom. */

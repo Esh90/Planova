@@ -48,7 +48,7 @@ function columns(frame: Frame, items: FloorItems, floor: number): Room[] | null 
     if (!shares) return null;
     for (const [i, [from, to]] of segments.entries()) {
       const tag = segments.length > 1 ? `${name}-${i + 1}` : name;
-      const base = shares[i].length > 0 || floor === 0 ? shares[i] : [{ ...UPPER_TERRACE, id: `terrace-${tag}` }];
+      const base = shares[i].length > 0 || floor === 0 ? shares[i] : [{ ...UPPER_TERRACE, id: floor === 1 ? `terrace-${tag}` : `terrace-${tag}-${floor}` }];
       const stack = withFiller(base, w, to - from, tag, floor);
       const depths = stackDepths(stack, w, to - from);
       if (!depths) return null;
@@ -106,16 +106,23 @@ export function groundFloor(frame: Frame, items: FloorItems): Room[] | null {
   ];
 }
 
-/** Upstairs: a hall from front to back, a bedroom over the guest lounge, a terrace over the lounge. */
-export function upperFloor(frame: Frame, items: FloorItems): Room[] | null {
+const STOREY_NAMES = ["Ground floor", "Upstairs", "Second floor", "Third floor"];
+
+/**
+ * An upper floor: a hall from front to back, a bedroom over the front, and a terrace over the lounge
+ * where the stair comes up. Every upper floor is laid out the same way, so the stair stacks.
+ */
+export function upperFloor(frame: Frame, items: FloorItems, floor = 1): Room[] | null {
   const { bodyWidth, porch, backEnd } = frame;
-  const stacks = columns(frame, items, 1);
+  const stacks = columns(frame, items, floor);
   if (!stacks) return null;
+  const suffix = floor === 1 ? "" : `-${floor}`;
   const terraceX = frame.hallX + frame.hallWidth;
-  const front: Room[] = [room("terrace", "terrace", "Terrace", 1, terraceX, porch, bodyWidth - terraceX, FRONT_BAND_DEPTH)];
+  const front: Room[] = [room(`terrace${suffix}`, "terrace", "Terrace", floor, terraceX, porch, bodyWidth - terraceX, FRONT_BAND_DEPTH)];
   if (items.frontLeft && frame.leftWidth > 0) {
     const { id, type, label, ownerName } = items.frontLeft;
-    front.push({ ...room(id, type, label, 1, 0, porch, frame.leftWidth, FRONT_BAND_DEPTH), ...(ownerName ? { ownerName } : {}) });
+    front.push({ ...room(id, type, label, floor, 0, porch, frame.leftWidth, FRONT_BAND_DEPTH), ...(ownerName ? { ownerName } : {}) });
   }
-  return [room("hall-upper", "hall", "Upstairs hall", 1, frame.hallX, porch, frame.hallWidth, backEnd - porch), ...front, ...stacks];
+  const hall = room(`hall-upper${suffix}`, "hall", `${STOREY_NAMES[floor] ?? `Floor ${floor + 1}`} hall`, floor, frame.hallX, porch, frame.hallWidth, backEnd - porch);
+  return [hall, ...front, ...stacks];
 }

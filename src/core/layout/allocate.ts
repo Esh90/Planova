@@ -4,7 +4,8 @@ import type { Program } from "./program";
 
 /** The rooms for one floor, sorted into the left and right columns beside the hall. */
 export interface FloorItems { left: StackItem[]; right: StackItem[]; frontLeft?: StackItem }
-export interface Allocation { ground: FloorItems; upper: FloorItems | null }
+/** The ground floor's rooms, and one set for each floor above it, lowest first. */
+export interface Allocation { ground: FloorItems; uppers: FloorItems[] }
 
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
@@ -43,11 +44,11 @@ function distribute(units: StackItem[][], left: StackItem[], right: StackItem[],
 const each = (items: StackItem[]) => items.map((item) => [item]);
 
 /**
- * Sorts the family's rooms onto one or two floors. The kitchen always stays downstairs, and so do
+ * Sorts the family's rooms onto one or more floors. The kitchen always stays downstairs, and so do
  * elders and one more bedroom unless `bedroomsDownstairs` is 0, for plots too small for that. A larger
  * number keeps that many bedrooms downstairs, when the upper floor can't hold the rest.
  */
-export function allocate(program: Program, frame: Frame, floors: 1 | 2, bedroomsDownstairs = 1): Allocation {
+export function allocate(program: Program, frame: Frame, floors: number, bedroomsDownstairs = 1): Allocation {
   const bedrooms = bedroomItems(program);
   // Attached washrooms come first, one per bedroom in order; any washrooms left over are shared.
   const attached = program.attached ? Math.min(program.washrooms, bedrooms.length) : 0;
@@ -65,7 +66,7 @@ export function allocate(program: Program, frame: Frame, floors: 1 | 2, bedrooms
 
   if (floors === 1) {
     distribute([...bedrooms.map(unitOf), ...each([...washrooms.slice(1), ...extras])], left, right, frame, tail);
-    return { ground: { left, right: [...right, ...tail] }, upper: null };
+    return { ground: { left, right: [...right, ...tail] }, uppers: [] };
   }
 
   const elders = bedrooms.filter((b) => b.elder);
@@ -76,14 +77,23 @@ export function allocate(program: Program, frame: Frame, floors: 1 | 2, bedrooms
   const groundWashrooms = washrooms.slice(1 + upperWashrooms.length);
   distribute([...downstairs.map(unitOf), ...each([...groundWashrooms, ...extras])], left, right, frame, tail);
 
-  const upperLeft: StackItem[] = [];
   // A family lounge upstairs only if the column still has room for a bedroom behind it.
   const sample: StackItem = { id: "sample", type: "bedroom", label: "" };
   const roomy = stackMinimum([FAMILY_LOUNGE, sample], frame.rightWidth) <= frame.backEnd - frame.frontEnd;
-  const upperRight: StackItem[] = [roomy ? FAMILY_LOUNGE : LANDING];
-  const frontLeft = frame.leftWidth > 0 ? upstairs.shift() : undefined;
-  // The bedroom over the guest lounge keeps its washroom directly behind it, first in the left column.
-  if (frontLeft && withBath.has(frontLeft.id)) upperLeft.push(ensuiteFor(frontLeft));
-  distribute([...upstairs.map(unitOf), ...each(upperWashrooms)], upperLeft, upperRight, frame);
-  return { ground: { left, right: [...right, ...tail] }, upper: { left: upperLeft, right: upperRight, frontLeft } };
+  // The bedrooms and washrooms upstairs are shared out evenly between the upper floors, lowest first.
+  const levels = floors - 1;
+  const share = <T,>(list: T[], level: number) => list.filter((_, i) => i % levels === level);
+  const uppers = Array.from({ length: levels }, (_, level): FloorItems => {
+    const suffix = level === 0 ? "" : `-${level + 1}`;
+    const head = roomy ? FAMILY_LOUNGE : LANDING;
+    const upperLeft: StackItem[] = [];
+    const upperRight: StackItem[] = [{ ...head, id: `${head.id}${suffix}` }];
+    const mine = share(upstairs, level);
+    const frontLeft = frame.leftWidth > 0 ? mine.shift() : undefined;
+    // The bedroom over the front keeps its washroom directly behind it, first in the left column.
+    if (frontLeft && withBath.has(frontLeft.id)) upperLeft.push(ensuiteFor(frontLeft));
+    distribute([...mine.map(unitOf), ...each(share(upperWashrooms, level))], upperLeft, upperRight, frame);
+    return { left: upperLeft, right: upperRight, frontLeft };
+  });
+  return { ground: { left, right: [...right, ...tail] }, uppers };
 }

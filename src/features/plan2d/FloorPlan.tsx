@@ -7,7 +7,7 @@ import { Segmented } from "@/ui";
 import { floorsOf } from "./drawing";
 import { PlanDrawing } from "./PlanDrawing";
 
-const FLOOR_NAMES = ["Ground floor", "Upper floor"];
+const FLOOR_NAMES = ["Ground floor", "First floor", "Second floor", "Third floor"];
 
 /** The same width at which the side panel moves next to the plan. */
 const WIDE = "(min-width: 64rem)";

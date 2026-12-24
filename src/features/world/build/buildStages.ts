@@ -6,6 +6,7 @@ export interface BuildStage { label: string; until: number; height: number; furn
 
 /** Seconds each step takes: quick to mark out, slower for the walls so you can watch them rise. */
 const TIMES = { markOut: 1.2, plinth: 1.4, walls: 3.2, slab: 1, roof: 1.6, finish: 1.6 };
+const FLOOR_NAMES = ["Ground floor", "First floor", "Second floor", "Third floor"];
 /** The plinth, the raised base the walls stand on, in metres. */
 const PLINTH = 0.3;
 /** Everything up to here is above the tallest thing on the roof: parapets and the stair tower. */
@@ -24,7 +25,7 @@ export function buildStages(house: House): BuildStage[] {
   add("Marking out the plot", TIMES.markOut, 0);
   add("Foundations and plinth", TIMES.plinth, PLINTH);
   for (let floor = 0; floor < floors; floor++) {
-    const name = floor === 0 ? "Ground floor" : "First floor";
+    const name = FLOOR_NAMES[floor] ?? `Floor ${floor + 1}`;
     add(`${name} walls`, TIMES.walls, (floor + 1) * h - SLAB_THICKNESS);
     add(floor === floors - 1 ? "Roof slab" : `${name} slab`, TIMES.slab, (floor + 1) * h);
   }

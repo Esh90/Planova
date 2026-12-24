@@ -1,5 +1,5 @@
 import type { House, Opening, Room } from "@/core/contracts";
-import { GEOMETRY_TOLERANCE, type Rect, WALL_THICKNESS, findStair, near, overlapArea } from "@/core/geometry";
+import { GEOMETRY_TOLERANCE, type Rect, WALL_THICKNESS, near, overlapArea, stairFlights } from "@/core/geometry";
 import { DOOR_CLEARANCE_DEPTH, DOOR_CLEARANCE_SIDE, FURNITURE, FURNITURE_GAP, type FurnitureKind, WINDOW_CLEARANCE_DEPTH, WINDOW_SAFE_HEIGHT } from "./catalog";
 
 export type Wall = "front" | "back" | "left" | "right";
@@ -64,13 +64,14 @@ export function roomSpace(house: House, room: Room): RoomSpace {
       space.doorZones.push(zoneInFront(room, opening, wall, DOOR_CLEARANCE_DEPTH, DOOR_CLEARANCE_SIDE));
     }
   }
-  const stair = findStair(house);
-  if (stair && stair.floor === room.floor) {
-    space.doorZones.push({ x: stair.x - STAIR_APPROACH, y: stair.y - STAIR_APPROACH, w: stair.w + STAIR_APPROACH, d: stair.d + STAIR_APPROACH });
-  }
-  if (stair && stair.floor + 1 === room.floor) {
-    const m = STAIR_HOLE_MARGIN;
-    space.doorZones.push({ x: stair.x - m, y: stair.y - m, w: stair.w + m * 2, d: stair.d + m * 2 });
+  for (const stair of stairFlights(house)) {
+    if (stair.floor === room.floor) {
+      space.doorZones.push({ x: stair.x - STAIR_APPROACH, y: stair.y - STAIR_APPROACH, w: stair.w + STAIR_APPROACH, d: stair.d + STAIR_APPROACH });
+    }
+    if (stair.floor + 1 === room.floor) {
+      const m = STAIR_HOLE_MARGIN;
+      space.doorZones.push({ x: stair.x - m, y: stair.y - m, w: stair.w + m * 2, d: stair.d + m * 2 });
+    }
   }
   return space;
 }

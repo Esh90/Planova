@@ -1,4 +1,4 @@
-import type { Brief, House, RoomType } from "@/core/contracts";
+import { MAX_ROOMS_ASKED, type Brief, type House, type RoomType } from "@/core/contracts";
 import { STYLE_FINISHES } from "./constants";
 
 export interface BedroomSpec { label: string; ownerName?: string; elder: boolean }
@@ -17,7 +17,7 @@ export interface Program {
   guestLounge: boolean | undefined;
   openKitchen: boolean;
   extras: { type: RoomType; label: string }[];
-  floors: 1 | 2 | undefined;
+  floors: number | undefined;
   hasCar: boolean;
   shape: PlanShape;
   /** A lawn beside the driveway at the front, instead of paving across the whole width. */
@@ -31,7 +31,7 @@ export interface Program {
   finishes: House["finishes"];
 }
 
-const MAX_BEDROOMS = 5;
+const MAX_BEDROOMS = MAX_ROOMS_ASKED;
 const DEFAULT_BEDROOMS = 2;
 
 const possessive = (name: string) => (name.toLowerCase().endsWith("s") ? `${name}' bedroom` : `${name}'s bedroom`);
@@ -103,7 +103,7 @@ export function programFor(brief: Brief): Program {
     guestLounge: brief.separateGuestLounge ?? brief.guestsVisitOften,
     openKitchen: brief.kitchenStyle !== "closed",
     extras: extras(brief),
-    floors: brief.floors === 1 || brief.floors === 2 ? brief.floors : undefined,
+    floors: brief.floors,
     hasCar: cars.length > 0,
     shape: shapeOf(brief),
     frontLawn: new RegExp(FRONT_LAWN.source).test(wishes(brief)),

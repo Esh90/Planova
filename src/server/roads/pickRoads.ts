@@ -15,9 +15,14 @@ const ENGLISH = /^[\p{Script=Latin}\p{N}\p{P}\p{S}\s]+$/u;
 
 const englishName = ({ tags }: Element): string | null => [tags["name:en"], tags.name].find((name) => name && ENGLISH.test(name)) ?? null;
 
+/** Lanes, service roads and tracks: kept for checking the land, but not for turning the plot. */
+const MINOR = new Set(["service", "track", "pedestrian", "busway"]);
+
 export function pickRoads(elements: Element[]): Road[] {
   return elements.flatMap((element) => {
     const line = (element.geometry ?? []).filter((point) => point !== null).map(({ lat, lon }): LngLat => [lon, lat]);
-    return element.tags.highway && line.length > 1 ? [{ name: englishName(element), line }] : [];
+    const kind = element.tags.highway;
+    if (!kind || line.length < 2) return [];
+    return [MINOR.has(kind) ? { name: englishName(element), line, minor: true } : { name: englishName(element), line }];
   });
 }

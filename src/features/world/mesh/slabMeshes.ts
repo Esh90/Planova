@@ -1,6 +1,6 @@
 import type { BufferGeometry } from "three";
 import type { House } from "@/core/contracts";
-import { OUTDOOR_ROOM_TYPES, SLAB_THICKNESS, WALL_THICKNESS, findStair, type Rect, subtractAll } from "@/core/geometry";
+import { OUTDOOR_ROOM_TYPES, SLAB_THICKNESS, WALL_THICKNESS, type Rect, stairFlights, subtractAll } from "@/core/geometry";
 import { QuadBuffer, planBox } from "./quadBuffer";
 
 /** Slabs stop just inside the outer wall face, so the two never share a surface. */
@@ -12,10 +12,10 @@ export interface SlabMeshes { ceiling: BufferGeometry; roof: BufferGeometry }
 export function buildSlabMeshes(house: House): SlabMeshes {
   const ceiling = new QuadBuffer();
   const roof = new QuadBuffer();
-  const stair = findStair(house);
+  const flights = stairFlights(house);
   for (const room of house.rooms.filter((r) => !OUTDOOR_ROOM_TYPES.has(r.type))) {
     const grown: Rect = { x: room.x - SLAB_OVERLAP, y: room.y - SLAB_OVERLAP, w: room.w + SLAB_OVERLAP * 2, d: room.d + SLAB_OVERLAP * 2 };
-    const holes = stair && stair.floor === room.floor ? [stair] : [];
+    const holes = flights.filter((stair) => stair.floor === room.floor);
     const top = (room.floor + 1) * house.storeyHeight;
     for (const part of subtractAll([grown], holes)) {
       const [min, max] = planBox(part.x, part.y, part.x + part.w, part.y + part.d, top - SLAB_THICKNESS, top);

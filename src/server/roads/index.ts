@@ -8,7 +8,8 @@ const TIMEOUT_MS = 8000;
 /** The free service turns away a question that comes together with another one, so it is asked once more. */
 const RETRY_MS = 1500;
 const RADIUS = 130;
-const KINDS = "primary|secondary|tertiary|residential|living_street|unclassified";
+/** Every kind of road and track a plot could be placed across, from motorways to dirt tracks. */
+const KINDS = "motorway|trunk|primary|secondary|tertiary|residential|living_street|unclassified|road|service|track|pedestrian|busway";
 
 const question = ({ lat, lng }: { lat: number; lng: number }) => `[out:json][timeout:8];way[highway~"^(${KINDS})$"](around:${RADIUS},${lat},${lng});out tags geom;`;
 

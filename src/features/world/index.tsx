@@ -58,7 +58,9 @@ export function World(props: WorldProps) {
     <div ref={containerRef} className="relative h-full min-h-96 w-full touch-none select-none bg-navy-900">
       <Canvas
         shadows dpr={QUALITY_DPR[quality]} fallback={<NoWebGl />}
-        camera={{ fov: CAMERA_FOV, near: 0.05, far: 800, position: overviewPosition(props.house) }}
+        // A logarithmic depth buffer keeps near walls and kilometres of ground apart without flicker.
+        camera={{ fov: CAMERA_FOV, near: 0.05, far: 20000, position: overviewPosition(props.house) }}
+        gl={{ logarithmicDepthBuffer: true }}
         // Tone mapping runs as a post effect, so the renderer itself must not tone map.
         onCreated={({ gl }) => { gl.toneMapping = NoToneMapping; gl.localClippingEnabled = true; }}
       >
