@@ -31,7 +31,7 @@ export function addPlotLayers(map: MapLibreMap): void {
     paint: { "line-color": token("navy-50"), "line-width": 1.4, "line-opacity": 0.65, "line-dasharray": [3, 3] },
   });
   map.addLayer({ id: "neighbour-chosen", type: "line", source: "neighbours", filter: ["get", "selected"], paint: { "line-color": token("sand-100"), "line-width": 2.4 } });
-  map.addLayer({ id: PLOT_FILL, type: "fill", source: "plot", paint: { "fill-color": token("plot"), "fill-opacity": 0.5 } });
+  map.addLayer({ id: PLOT_FILL, type: "fill", source: "plot", paint: { "fill-color": ["case", ["get", "blocked"], token("problem"), token("plot")], "fill-opacity": 0.5 } });
   // Very thin blocks instead of flat shapes, because overlapping blocks don't darken each other.
   map.addLayer({ id: SHADOWS, type: "fill-extrusion", source: SHADOWS, paint: { "fill-extrusion-color": token("navy-800"), "fill-extrusion-height": SHADOW_THICKNESS, "fill-extrusion-opacity": 0.45 } });
   map.addLayer({ id: "plot-line", type: "line", source: "plot", layout: { "line-join": "round" }, paint: { "line-color": token("sand-50"), "line-width": 2.6 } });
@@ -40,8 +40,9 @@ export function addPlotLayers(map: MapLibreMap): void {
 
 const setData = (map: MapLibreMap, id: string, data: Collection) => map.getSource<GeoJSONSource>(id)?.setData(data);
 
-export function drawPlot(map: MapLibreMap, plot: Plot | null): void {
-  setData(map, "plot", collection(plot ? [polygon(plot, plotCorners(plot))] : []));
+/** The plot, red when it stands on a building or a road. */
+export function drawPlot(map: MapLibreMap, plot: Plot | null, blocked = false): void {
+  setData(map, "plot", collection(plot ? [polygon(plot, plotCorners(plot), { blocked })] : []));
   setData(map, "road", collection(plot ? [{
     type: "Feature", properties: {},
     geometry: { type: "LineString", coordinates: [planToLngLat(plot, [0, 0]), planToLngLat(plot, [plot.width, 0])] },

@@ -4,8 +4,12 @@ import type { Camera } from "./openMap";
 
 /** Sector F-8 in Islamabad, for people who choose their plot on the map themselves. */
 export const START: Camera = { center: [73.0392, 33.7057], zoom: 15 };
-const PLOT_ZOOM = 18.8, ARRIVE_FROM_ZOOM = 14.6;
-const FADE_MS = 450, LONGEST_WAIT_MS = 2500, ARRIVE_MS = 3000;
+/**
+ * Arriving is quick: the map lands just above the plot and settles onto it in under a second, and
+ * the boxes come as soon as it stops, while the last pictures finish drawing. Nobody waits.
+ */
+const PLOT_ZOOM = 18.8, ARRIVE_FROM_ZOOM = 17.6;
+const FADE_MS = 450, LONGEST_WAIT_MS = 600, ARRIVE_MS = 900;
 const EXPLORE = { zoom: 15.5, duration: 1500 };
 /** Below this width the boxes lie under the map instead of beside it. */
 const WIDE_SCREEN = 1024;
@@ -61,15 +65,11 @@ export function arriveAt(map: MapLibreMap, { center }: Plot, far: boolean, onArr
     map.easeTo({ ...target, duration, easing: easeInOut });
     map.once("moveend", settle);
   };
-  let timer: ReturnType<typeof setTimeout> | undefined;
   if (wantsStillness()) { map.jumpTo(target); show(map); settle(); }
   else if (!far) goDown(ARRIVE_MS / 2);
   else {
-    hide(map);
-    timer = setTimeout(() => {
-      map.jumpTo({ ...target, zoom: ARRIVE_FROM_ZOOM });
-      stop = whenDrawn(map, () => goDown(ARRIVE_MS));
-    }, FADE_MS);
+    map.jumpTo({ ...target, zoom: ARRIVE_FROM_ZOOM });
+    goDown(ARRIVE_MS);
   }
-  return () => { clearTimeout(timer); map.off("moveend", settle); stop(); };
+  return () => { map.off("moveend", settle); stop(); };
 }

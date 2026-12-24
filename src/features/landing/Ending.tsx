@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ButtonLink, classNames, Icon } from "@/ui";
 import houseAtDusk from "@/ui/photos/house-dusk.jpg";
 import { LIMITS, PHOTO_CREDIT } from "./content";
-import { FOCUS, WIDTH } from "./styles";
+import { COLUMNS, FOCUS, WIDTH } from "./styles";
 import { Tag } from "./Tag";
 
 const CROSSES = ["left-[3%] top-14", "left-[14.5%] top-14", "left-[7%] top-42", "left-[18.5%] top-42", "right-[3%] top-14", "right-[14.5%] top-14", "right-[7%] top-42", "right-[18.5%] top-42"];
@@ -16,18 +16,23 @@ const LINKS = [
 export function Ending() {
   return (
     <>
-      <section className="relative isolate overflow-hidden bg-navy-900 px-5 py-28 text-center text-white lg:pb-40 lg:pt-37.5">
+      <section className="relative isolate overflow-hidden bg-navy-900 py-28 text-white lg:pb-40 lg:pt-37.5">
         <Image src={houseAtDusk} alt="" fill sizes="100vw" className="-z-20 object-cover object-[50%_62%]" />
         <div className="absolute inset-0 -z-10 bg-linear-to-b from-navy-900 via-navy-900/60 via-45% to-navy-950" />
         {CROSSES.map((place) => (
           <svg key={place} viewBox="0 0 22 22" aria-hidden="true" className={classNames("absolute hidden size-5.5 stroke-navy-50/70 lg:block", place)}><path d="M11 0v22M0 11h22" /></svg>
         ))}
-        <Tag onDark>Get started</Tag>
-        <h2 className="mx-auto mt-7 text-balance text-[clamp(2.75rem,5.8vw,5.25rem)] leading-[1.04] tracking-[-0.04em]">Ready to see your home?</h2>
+        {/* Lined up with the other sections: the name on the left, the invitation on the right. */}
+        <div className={classNames(WIDTH, COLUMNS)}>
+        <div><Tag onDark>Get started</Tag></div>
+        <div>
+        <h2 className="text-balance text-[clamp(2.75rem,5.8vw,5.25rem)] leading-[1.04] tracking-[-0.04em]">Ready to see your home?</h2>
         <p className="mt-4.5 text-balance text-lg leading-[1.6] text-navy-100 lg:text-xl lg:leading-[1.6]">Bring your plot. Tell us about your family. We’ll draw the rest.</p>
-        <div className="mt-10.5 flex flex-wrap justify-center gap-3">
+        <div className="mt-10.5 flex flex-wrap gap-3">
           <ButtonLink href="/studio" variant="primary" className="min-h-13 px-7 text-[17px] lg:min-h-[3.7rem]">Start with your plot<Icon name="arrowRight" /></ButtonLink>
           <ButtonLink href="/studio?sample=1" variant="onNavy" className="min-h-13 px-7 text-[17px] lg:min-h-[3.7rem]">Open a sample home</ButtonLink>
+        </div>
+        </div>
         </div>
       </section>
       <footer className="bg-navy-950 pb-12 pt-18 text-navy-50">

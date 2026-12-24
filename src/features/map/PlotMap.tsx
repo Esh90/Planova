@@ -36,12 +36,14 @@ interface PlotMapProps {
   onPlace: (position: LngLat) => void;
   onSelectNeighbour: (id: string) => void;
   onError: () => void;
+  /** The plot stands on a building or a road. */
+  blocked?: boolean;
 }
 
 /** The street map already has its street names. */
 const NO_ROADS: Road[] = [];
 
-export function PlotMap({ basemap, plot, neighbours, roads, shade, opening, selectedId, trip, reached, onReached, hasTools, onPlace, onSelectNeighbour, onError }: PlotMapProps) {
+export function PlotMap({ basemap, plot, neighbours, roads, shade, opening, selectedId, trip, reached, onReached, hasTools, onPlace, onSelectNeighbour, onError, blocked = false }: PlotMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [satellite, setSatellite] = useState(basemap.satellite !== null);
@@ -65,7 +67,7 @@ export function PlotMap({ basemap, plot, neighbours, roads, shade, opening, sele
     return () => { setMap(null); instance.remove(); };
   }, [basemap]);
 
-  useEffect(() => { if (map) drawPlot(map, plot); }, [map, plot]);
+  useEffect(() => { if (map) drawPlot(map, plot, blocked); }, [map, plot, blocked]);
   useEffect(() => { if (map) drawNeighbours(map, plot, neighbours, selectedId); }, [map, plot, neighbours, selectedId]);
   useEffect(() => { if (map) drawShade(map, plot, shade); }, [map, plot, shade]);
 

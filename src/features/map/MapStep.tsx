@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Neighbour, Plot } from "@/core/contracts";
 import { classNames, Stage } from "@/ui";
 import { AddressSearch } from "./AddressSearch";
@@ -9,6 +9,7 @@ import { DEMO_PLOT } from "./demoPlot";
 import type { LngLat } from "./geo";
 import { ARRIVE_RIGHT, BOX, RISE } from "./glass";
 import { OpeningScreen } from "./OpeningScreen";
+import { landStatus, nearestFreeSpot } from "./landCheck";
 import { PlotBoxes } from "./PlotBoxes";
 import { PlotMap } from "./PlotMap";
 import { PLOT_PRESETS } from "./plotSizes";
@@ -29,7 +30,7 @@ const LONGEST_WAIT_MS = 10_000;
 const NO_SATELLITE = "Satellite pictures are off right now, so you see a street map. You can still place your plot.";
 const MAP_FAILED = "Part of the map didn’t load. You can still search for your plot and set its size.";
 
-/** Step 1: find the plot, place it, turn it and set its size. */
+/** Step 1: find the plot, place it on open land and set its size. It turns to face its road by itself. */
 export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
   const [basemap, setBasemap] = useState<Basemap | null>(null);
   const [plot, setPlot] = useState<Plot | null>(initialPlot);
@@ -40,8 +41,11 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /** A new plot turns to the nearest road by itself, until the user turns it. */
   const [needsTurn, setNeedsTurn] = useState(false);
-  const { neighbours, origin, loading, failed, setFloors, remove } = useNeighbours(plot);
+  const { neighbours, origin, loading, failed, buildings, setFloors, remove } = useNeighbours(plot);
   const { roads, ready } = useRoads(plot?.center ?? null);
+  // A plot may only stand on open land: never on a mapped building or across a road.
+  const land = useMemo(() => (plot && buildings ? landStatus(plot, buildings, roads) : "unknown"), [plot, buildings, roads]);
+  const checking = plot !== null && !failed && (buildings === null || !ready);
   const sun = useSun(plot, neighbours);
   const nextDoor = neighbours.find(({ id }) => id === selectedId) ?? neighbours[0] ?? null;
 
@@ -69,6 +73,8 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
   const newPlot = ([lng, lat]: LngLat, address?: string): Plot => ({ width: plot?.width ?? DEFAULT_SIZE.width, depth: plot?.depth ?? DEFAULT_SIZE.depth, bearingDeg: 0, center: { lat, lng }, address });
   const jumpTo = (position: LngLat, address: string) => { setNeedsTurn(true); goTo(newPlot(position, address), true); };
   const place = (position: LngLat) => {
+    // Wherever it goes, the plot turns to face its nearest road; there is nothing to turn by hand.
+    setNeedsTurn(true);
     if (plot) return setPlot({ ...plot, center: { lng: position[0], lat: position[1] } });
     setNeedsTurn(true);
     goTo(newPlot(position), false);
@@ -90,7 +96,8 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
     <Stage>
       {basemap && (
         <PlotMap basemap={basemap} plot={plot} neighbours={neighbours} roads={plot ? roads : []} shade={sun.shade} opening={opening} selectedId={nextDoor?.id ?? null}
-          trip={trip} reached={reached} onReached={setReached} hasTools={hasSearch} onPlace={place} onSelectNeighbour={setSelectedId} onError={() => setMapFailed(true)} />
+          trip={trip} reached={reached} onReached={setReached} hasTools={hasSearch} onPlace={place} onSelectNeighbour={setSelectedId} onError={() => setMapFailed(true)}
+          blocked={land === "building" || land === "road"} />
       )}
       {!basemap && !opening && <p role="status" className={classNames(RISE, "absolute inset-0 grid place-items-center text-navy-100 delay-700")}>Loading the map…</p>}
       {opening && (
@@ -100,7 +107,7 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
       )}
       {hasSearch && (
         <div className={classNames("absolute inset-x-2.5 top-2.5 z-20 lg:left-auto lg:right-3 lg:top-3 lg:w-98", ARRIVE_RIGHT)}>
-          <AddressSearch key={plot?.address} startWith={plot?.address} onChoose={({ position, label }) => jumpTo(position, label)} />
+          <AddressSearch key={plot?.address} startWith={plot?.address} near={plot ? [plot.center.lng, plot.center.lat] : undefined} onChoose={({ position, label }) => jumpTo(position, label)} />
         </div>
       )}
       {!opening && !plot && <h1 className={classNames(BOX, RISE, "absolute bottom-16 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full px-6 py-3 font-medium")}>Zoom in and tap your plot</h1>}
@@ -108,7 +115,11 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
         <>
           <h1 className="sr-only">Your plot</h1>
           <PlotBoxes plot={plot} sun={sun} road={nearestRoad(roads, plot.center)?.name ?? null} neighbour={nextDoor} neighbourMessage={neighbourMessage} loading={loading}
-            onChange={change} onFloors={setFloors} onRemove={remove} onConfirm={() => onConfirm(plot, neighbours)} />
+            onChange={change} onFloors={setFloors} onRemove={remove} onConfirm={() => onConfirm(plot, neighbours)}
+            land={land} checking={checking} onMoveToFree={() => {
+              const spot = buildings && nearestFreeSpot(plot, buildings, roads);
+              if (spot) { setNeedsTurn(true); setPlot(spot); }
+            }} />
         </>
       )}
       {notice && hasSearch && <p role="status" className={classNames(BOX, "absolute inset-x-2.5 top-36 z-10 px-4 py-2.5 text-sm lg:left-83 lg:right-auto lg:top-3 lg:max-w-sm")}>{notice}</p>}

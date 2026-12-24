@@ -6,7 +6,17 @@ import { Neighbour, type Plot } from "@/core/contracts";
 import { lngLatToPlan, planToLngLat } from "./geo";
 
 const WAIT_MS = 450;
-const Answer = z.object({ neighbours: z.array(Neighbour), origin: z.enum(["mapped", "typical"]) });
+const NO_BUILDINGS: [number, number][][] = [];
+/** Buildings were fetched around a point; they still describe the ground this far from it, in metres. */
+const STILL_COVERED = 40;
+const METRES_PER_DEGREE = 111_320;
+const metresApart = (a: Plot["center"], b: Plot["center"]) =>
+  Math.hypot((a.lat - b.lat) * METRES_PER_DEGREE, (a.lng - b.lng) * METRES_PER_DEGREE * Math.cos((a.lat * Math.PI) / 180));
+const Answer = z.object({
+  neighbours: z.array(Neighbour), origin: z.enum(["mapped", "typical"]),
+  /** Every mapped building nearby, as longitude and latitude, for checking the plot stands on open land. */
+  buildings: z.array(z.array(z.tuple([z.number(), z.number()]))).default([]),
+});
 type Found = z.infer<typeof Answer> & { plot: Plot };
 
 /** Buildings stay where they are on the ground while the plot moves or turns. */
@@ -47,7 +57,9 @@ export function useNeighbours(plot: Plot | null) {
   }, [plot, found, floors, removed]);
 
   return {
-    neighbours, failed, origin: found?.origin ?? null, loading: plot !== null && !failed && found?.plot !== plot,
+    neighbours, failed, origin: found?.origin ?? null,
+    /** Null until buildings around the plot's current spot are known, so a moved plot is never judged on old ground. */
+    buildings: plot && found && metresApart(found.plot.center, plot.center) <= STILL_COVERED ? found.buildings : null, loading: plot !== null && !failed && found?.plot !== plot,
     setFloors: (id: string, count: number) => setFloors((current) => ({ ...current, [id]: count })),
     remove: (id: string) => setRemoved((current) => [...current, id]),
   };
