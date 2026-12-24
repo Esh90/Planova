@@ -14,7 +14,7 @@ const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 
 /** The seasons people ask about: the highest and the lowest sun of the year. */
 export const SEASONS = [
-  { id: "today", label: "Today" }, { id: "june", label: "21 June" }, { id: "december", label: "21 December" },
+  { id: "today", label: "Today" }, { id: "june", label: "21 June" }, { id: "december", label: "21 Dec" },
 ] as const;
 export type Season = (typeof SEASONS)[number]["id"];
 
@@ -59,6 +59,19 @@ export function shadowOf({ footprint, floors }: Pick<Neighbour, "footprint" | "f
 }
 
 const contains = (convex: Vec2[], point: Vec2) => convex.every((corner, index) => cross(corner, convex[(index + 1) % convex.length], point) >= 0);
+
+/** The part of a shadow that lies on the plot, cut along its four sides. */
+export function shadeOnPlot(shadow: Vec2[], { width, depth }: Pick<Plot, "width" | "depth">): Vec2[] {
+  const sides: ((point: Vec2) => number)[] = [([x]) => x, ([x]) => width - x, ([, y]) => y, ([, y]) => depth - y];
+  return sides.reduce((shape, inside) => shape.flatMap((point, index): Vec2[] => {
+    const before = shape[(index + shape.length - 1) % shape.length];
+    const here = inside(point), there = inside(before);
+    if (here >= 0 === there >= 0) return here >= 0 ? [point] : [];
+    const share = there / (there - here);
+    const crossing: Vec2 = [before[0] + (point[0] - before[0]) * share, before[1] + (point[1] - before[1]) * share];
+    return here >= 0 ? [crossing, point] : [crossing];
+  }), shadow);
+}
 
 /** How much of the plot (0 to 1) lies in the shade. */
 export function shadedShare({ width, depth }: Pick<Plot, "width" | "depth">, shadows: Vec2[][]): number {

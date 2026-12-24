@@ -1,6 +1,7 @@
 import { classNames } from "./classNames";
 
 const PATHS = {
+  arrowLeft: "M19 12H5M11 6l-6 6 6 6",
   arrowRight: "M5 12h14M13 6l6 6-6 6",
   arrowUpRight: "M7 17L17 7M9 7h8v8",
   chevronDown: "M6 9l6 6 6-6",
@@ -19,6 +20,10 @@ const PATHS = {
   turnRight: "M20 5v5h-5M19.4 10A8 8 0 1 0 20 13",
   play: "M8 5.5v13l10-6.5z",
   pause: "M9 6v12M15 6v12",
+  plus: "M6 12h12M12 6v12",
+  home: "M4 11l8-7 8 7M6.5 9.5V20h11V9.5M10.5 20v-5h3v5",
+  building: "M6 20V4h12v16M4 20h16M10 8h.01M14 8h.01M10 12h.01M14 12h.01M11 20v-4h2v4",
+  info: "M12 11v6M12 7.5v.01",
   undo: "M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3",
   stop: "M7 7h10v10H7z",
 } as const;

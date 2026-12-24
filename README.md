@@ -13,7 +13,7 @@ Families spend their savings on a house they have only seen as lines on paper. M
 
 ## What Planova does
 
-1. **Choose your real plot** on a satellite map, between your real neighbours
+1. **Choose your real plot** on a satellite map, and see how much sun your neighbours leave on it
 2. **Describe your family** by voice, chat or a short form
 3. **Approve a floor plan**, with sizes in feet and metres
 4. **Walk through the house** in 3D
@@ -50,7 +50,11 @@ You need Node.js 22.18 or newer.
 | Anthropic | Google, then Groq, answers the chat |
 | All three AI keys | A short form fills the same brief |
 | Deepgram | You type instead of speaking |
-| ArcGIS | A street map replaces satellite images. Enter coordinates or tap the map |
+| Google Maps (`NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`) | Esri's satellite pictures appear on the map |
+| ArcGIS | Address search is off. Enter coordinates or tap the map |
+| Both map keys | A street map replaces the satellite pictures |
+
+The Google key needs a Google Cloud project with billing and the **Map Tiles API**. It is visible in the browser, so limit it to that API and to your own web addresses.
 
 The Deepgram key needs the Member role, because it issues short-lived tokens for the browser.
 
@@ -67,13 +71,14 @@ chat / voice ─► brief ─────────────┴► generate
 
 - `src/core`: pure TypeScript for the house, family tests and fixes. No browser, network or AI
 - `src/features`: one folder for each part of the screen
-- `src/server`: AI providers, neighbour buildings and voice tokens. Secret keys stay here
+- `src/server`: AI providers, neighbour buildings, nearby roads and voice tokens. Secret keys stay here
 - The AI can only act through four checked tools, and every edit goes through the geometry code
 
 ## Limits
 
 - Planova makes concept plans, not construction drawings. It doesn't check land ownership, structural safety or local building rules. Have a licensed engineer or architect review any plan.
 - Neighbour heights, neighbour windows and a 7 ft boundary wall are estimates. Tap a building on the map to correct its floors.
+- Where OpenStreetMap has no houses, Planova shows typical ones and says so.
 - Voice is sent to Deepgram and chat to an AI provider. We don't store either on our own servers.
 
 ## Team

@@ -1,52 +1,30 @@
-import { AttributionControl, Map as MapLibreMap, NavigationControl } from "maplibre-gl";
-import { basemapStyle, ESRI_CREDIT, hasSatellite, STREET_MAP } from "./basemap";
+import { Map as MapLibreMap } from "maplibre-gl";
+import type { Basemap } from "./basemap";
+import type { LngLat } from "./geo";
+import { mapStyle } from "./mapStyle";
 import { addPlotLayers } from "./plotLayers";
-import { type Camera, withScenery } from "./scenery";
+
+export interface Camera { center: LngLat; zoom: number }
 
 interface OpenMapOptions {
   container: HTMLElement;
+  basemap: Basemap;
   camera: Camera;
-  /** Gets the ids of the road and name layers, so they can be hidden during the city tour. */
-  onReady: (map: MapLibreMap, labels: string[]) => void;
+  onReady: (map: MapLibreMap) => void;
   onError: () => void;
-  onSatelliteOff: () => void;
 }
 
-const WIDE_SCREEN = 1024;
+const CLOSEST = 20.5;
 
-/** On a phone the map credit covers half the map, so it starts folded behind its "i" button. */
-function foldCredit(map: MapLibreMap) {
-  const fold = () => {
-    const credit = map.getContainer().querySelector(".maplibregl-compact-show");
-    if (!credit) return;
-    credit.classList.remove("maplibregl-compact-show");
-    credit.removeAttribute("open");
-    map.off("render", fold);
-  };
-  map.on("render", fold);
-}
-
-/** Opens the satellite map, or the street map when satellite pictures are refused. */
-export function openMap({ container, camera, onReady, onError, onSatelliteOff }: OpenMapOptions): MapLibreMap {
-  const map = new MapLibreMap({ container, ...camera, maxPitch: 76, attributionControl: false });
-  map.addControl(new AttributionControl({ customAttribution: hasSatellite ? ESRI_CREDIT : undefined }), "bottom-left");
-  if (innerWidth < WIDE_SCREEN) foldCredit(map);
-  map.addControl(new NavigationControl({ visualizePitch: true }), "top-left");
-  let waitingForSatellite = hasSatellite;
+/** Opens the map, straight down and with north up, because that is how the pictures were taken. */
+export function openMap({ container, basemap, camera, onReady, onError }: OpenMapOptions): MapLibreMap {
+  const map = new MapLibreMap({
+    container, ...camera, style: mapStyle(basemap), maxZoom: CLOSEST, maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false,
+  });
+  map.touchZoomRotate.disableRotation();
+  map.keyboard.disableRotation();
   // Not "load": that waits for every map picture, so one slow picture would block placing a plot.
-  map.once("style.load", () => {
-    waitingForSatellite = false;
-    const labels = map.getStyle().layers.filter(({ type }) => type !== "raster" && type !== "background").map(({ id }) => id);
-    addPlotLayers(map);
-    onReady(map, labels);
-  });
-  map.on("error", () => {
-    if (!waitingForSatellite) return onError();
-    waitingForSatellite = false;
-    onSatelliteOff();
-    // Changing the style on its way in would wait for the refused one, so this one is prepared first.
-    map.setStyle(withScenery(STREET_MAP));
-  });
-  map.setStyle(basemapStyle(), { transformStyle: (_, next) => withScenery(next) });
+  map.once("style.load", () => { addPlotLayers(map); onReady(map); });
+  map.on("error", ({ error }) => { console.warn("Part of the map didn't load", error); onError(); });
   return map;
 }

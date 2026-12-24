@@ -1,21 +1,20 @@
 import type { Map as MapLibreMap, MapMouseEvent, MapTouchEvent } from "maplibre-gl";
 import type { Plot } from "@/core/contracts";
 import type { LngLat } from "./geo";
-import { NEIGHBOUR_BLOCKS, PLOT_FILL } from "./plotLayers";
+import { NEIGHBOUR_FILL, PLOT_FILL } from "./plotLayers";
 
 interface PointerActions {
   getPlot: () => Plot | null;
   onPlace: (position: LngLat) => void;
-  onSelect: (neighbourId: string | null) => void;
+  onSelect: (neighbourId: string) => void;
 }
 
 /** Tap a neighbour to select it, tap the ground to place the plot, drag the plot to move it. */
 export function trackPlotPointer(map: MapLibreMap, { getPlot, onPlace, onSelect }: PointerActions): void {
   map.on("click", (event) => {
-    const [feature] = map.queryRenderedFeatures(event.point, { layers: [NEIGHBOUR_BLOCKS, PLOT_FILL] });
+    const [feature] = map.queryRenderedFeatures(event.point, { layers: [PLOT_FILL, NEIGHBOUR_FILL] });
     if (feature?.layer.id === PLOT_FILL) return;
     if (feature) return onSelect(String(feature.properties.id));
-    onSelect(null);
     if (!getPlot()) onPlace([event.lngLat.lng, event.lngLat.lat]);
   });
 

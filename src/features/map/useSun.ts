@@ -2,21 +2,35 @@
 
 import { useMemo, useState } from "react";
 import type { Neighbour, Plot } from "@/core/contracts";
-import { clockAt, momentOfDay, type Season, seasonDate, shadedShare, shadowOf, sunAt } from "./sun";
+import { clockAt, momentOfDay, type Season, seasonDate, shadedShare, shadeOnPlot, shadowOf, sunAt } from "./sun";
 
-const MORNING = 0.25;
+const MIDDAY = 0.5;
+const SMALLEST_SHAPE = 3;
+/** The day is drawn as this many bars. */
+export const PARTS_OF_DAY = 24;
 
-/** The sun over the plot for the chosen time of day, and the shadows of the neighbours. */
+function shadowsAt(plot: Plot, neighbours: Neighbour[], moment: Date) {
+  const sun = sunAt(moment, plot.center);
+  return neighbours.map((neighbour) => shadowOf(neighbour, sun, plot.bearingDeg)).filter((shadow) => shadow !== null);
+}
+
+/** The sun over the plot: at the chosen time, and through the whole day. */
 export function useSun(plot: Plot | null, neighbours: Neighbour[]) {
   const [season, setSeason] = useState<Season>("today");
-  const [share, setShare] = useState(MORNING);
+  const [share, setShare] = useState(MIDDAY);
   const [today] = useState(() => new Date());
-  const light = useMemo(() => {
-    if (!plot) return { sun: null, shadows: [], clock: "", shaded: 0 };
+  const day = useMemo(() => {
+    if (!plot) return [];
+    const date = seasonDate(season, today);
+    return Array.from({ length: PARTS_OF_DAY }, (_, part) =>
+      1 - shadedShare(plot, shadowsAt(plot, neighbours, momentOfDay(date, plot.center, (part + 0.5) / PARTS_OF_DAY))));
+  }, [plot, neighbours, season, today]);
+  const now = useMemo(() => {
+    if (!plot) return { shade: [], clock: "", sunny: 1 };
     const moment = momentOfDay(seasonDate(season, today), plot.center, share);
-    const sun = sunAt(moment, plot.center);
-    const shadows = neighbours.map((neighbour) => shadowOf(neighbour, sun, plot.bearingDeg)).filter((shadow) => shadow !== null);
-    return { sun, shadows, clock: clockAt(moment, plot.center), shaded: shadedShare(plot, shadows) };
+    const shadows = shadowsAt(plot, neighbours, moment);
+    const shade = shadows.map((shadow) => shadeOnPlot(shadow, plot)).filter(({ length }) => length >= SMALLEST_SHAPE);
+    return { shade, clock: clockAt(moment, plot.center), sunny: 1 - shadedShare(plot, shadows) };
   }, [plot, neighbours, season, share, today]);
-  return { ...light, season, setSeason, share, setShare };
+  return { ...now, day, season, setSeason, share, setShare };
 }

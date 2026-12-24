@@ -10,9 +10,10 @@ Every third-party library, API, dataset, model, texture and AI tool used in Plan
 | Gemini Flash-Lite (Google AI) | Backup chat assistant | Google AI terms |
 | gpt-oss-120b on Groq | Second backup chat assistant | Apache 2.0 model, Groq terms |
 | Deepgram Nova-3 | Speech to text | Deepgram terms |
+| Google Maps Platform (Map Tiles API) | Satellite pictures and street map, when a key is set | Google Maps Platform terms, "Google Maps" |
 | ArcGIS Location Platform (Esri and its data providers) | Satellite images and address search | Esri terms, "Powered by Esri" |
-| OpenStreetMap | Neighbour buildings, the saved demo area and the backup street map | © OpenStreetMap contributors, ODbL |
-| Overpass API | Reading OpenStreetMap buildings | Public service, ODbL data |
+| OpenStreetMap | Neighbour buildings, street names, the saved demo area and the backup street map | © OpenStreetMap contributors, ODbL |
+| Overpass API | Reading OpenStreetMap buildings and roads | Public service, ODbL data |
 | Next.js | App framework | MIT |
 | React | User interface | MIT |
 | Tailwind CSS | Styling | MIT |
@@ -20,7 +21,6 @@ Every third-party library, API, dataset, model, texture and AI tool used in Plan
 | MapLibre GL JS | Map | BSD-3-Clause |
 | Zod | Checking data | MIT |
 | Zustand | App state | MIT |
-| Mapterhorn terrain tiles and their data providers | Hills in the city views | Open data, credited on the map (mapterhorn.com/attribution) |
 | Outfit (Google Fonts) | Typeface | SIL Open Font License 1.1 |
 | Pinyon Script (Google Fonts) | One word on the landing page | SIL Open Font License 1.1 |
 | House at dusk, photo by Lissete Laverde (unsplash.com/photos/7OFTxbGWqwk), colours changed | Landing page | Unsplash License |

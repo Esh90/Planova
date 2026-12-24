@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { Vec2 } from "@/core/contracts";
-import { clockAt, momentOfDay, seasonDate, shadedShare, shadowOf, sunAt } from "./sun";
+import { clockAt, momentOfDay, seasonDate, shadedShare, shadeOnPlot, shadowOf, sunAt } from "./sun";
 
 const ISLAMABAD = { lat: 33.7057, lng: 73.0392 };
 const block: Vec2[] = [[0, 0], [10, 0], [10, 10], [0, 10]];
@@ -35,4 +35,12 @@ it("follows the real day in Islamabad", () => {
   near(noon.azimuth, 180, 3);
   assert.match(clockAt(new Date("2026-12-21T07:00:00Z"), ISLAMABAD), /^12:00/);
   assert.ok(sunAt(momentOfDay(december, ISLAMABAD, 0.02), ISLAMABAD).azimuth < 180);
+});
+
+it("cuts a shadow along the sides of the plot", () => {
+  const plot = { width: 10, depth: 20 };
+  const cut = shadeOnPlot([[-5, 15], [5, 15], [5, 30], [-5, 30]], plot);
+  assert.ok(cut.every(([x, y]) => x >= 0 && x <= 5 && y >= 15 && y <= 20));
+  near(shadedShare(plot, [cut]), 5 / 6 / 8, 0.05);
+  assert.deepEqual(shadeOnPlot([[20, 0], [30, 0], [30, 9]], plot), []);
 });

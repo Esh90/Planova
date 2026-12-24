@@ -1,7 +1,8 @@
 /* Planova brand: Forest and Lime. The only place hex colours are defined.
    The names navy and sand stay from the first palette, so no component has to change: navy is now green, sand is now lime.
+   Static, because the map reads colours by name and Tailwind would leave out the ones no class uses.
    Tailwind v4: import after "tailwindcss" to get classes such as bg-navy-500. */
-@theme {
+@theme static {
   --color-navy-50: #E6EAE8;
   --color-navy-100: #C6CDC1;
   --color-navy-300: #97A599;
@@ -19,6 +20,7 @@
   --color-sand-500: #CCD7AF;
   --color-sand-700: #5F7A2E;
   --color-sand-900: #3A4220;
+  --color-plot: #CDEB5C;
   --color-page: #E9ECE6;
   --color-problem: #C62F35;
   --color-fixed: #18794E;

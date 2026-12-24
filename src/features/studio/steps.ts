@@ -1,8 +1,8 @@
-export const STEPS = [
-  { id: "plot", label: "Plot" },
-  { id: "family", label: "Family" },
-  { id: "plan", label: "Floor plan" },
-  { id: "house", label: "House" },
-] as const;
+export type StepId = "plot" | "family" | "plan" | "house";
 
-export type StepId = (typeof STEPS)[number]["id"];
+/** Where "back" leads from each step after the first. */
+export const BACK: Record<Exclude<StepId, "plot">, { to: StepId; label: string }> = {
+  family: { to: "plot", label: "Plot" },
+  plan: { to: "family", label: "Family" },
+  house: { to: "plan", label: "Floor plan" },
+};

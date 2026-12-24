@@ -6,11 +6,12 @@ import { generateHouse } from "@/core/layout/generateHouse";
 import { completeBrief, FamilyStep, settledFacts, useAssistant } from "@/features/chat";
 import { PlanStep } from "@/features/plan2d";
 import { useProject } from "@/store/project";
+import { classNames, Stage } from "@/ui";
 import { HouseStep } from "./HouseStep";
 import type { StepId } from "./steps";
 import { StudioHeader } from "./StudioHeader";
 
-const MapStep = dynamic(() => import("@/features/map").then((module) => module.MapStep), { ssr: false });
+const MapStep = dynamic(() => import("@/features/map").then((module) => module.MapStep), { ssr: false, loading: () => <Stage>{null}</Stage> });
 
 export function Studio({ startWithSample = false, find }: { startWithSample?: boolean; find?: string }) {
   const { plot, brief, house, loadSample, setPlot, setHouse, updateBrief } = useProject();
@@ -29,12 +30,11 @@ export function Studio({ startWithSample = false, find }: { startWithSample?: bo
     setStep("plan");
   }
 
-  const isAvailable = (id: StepId) => id === "plot" || (id === "family" ? plot !== null : house !== null);
-
   return (
-    <div className="flex h-dvh flex-col bg-navy-900">
-      <StudioHeader step={step} isAvailable={isAvailable} onStep={setStep} />
-      <main className="min-h-0 flex-1">
+    <div className="flex h-dvh flex-col bg-page">
+      {/* The map takes the whole page. */}
+      {step !== "plot" && <StudioHeader step={step} onStep={setStep} />}
+      <main className={classNames("min-h-0 flex-1 px-2 pb-2 lg:px-3.5 lg:pb-3.5", step === "plot" && "pt-2 lg:pt-3.5")}>
         {step === "plot" && <MapStep initialPlot={plot} find={find} onConfirm={(next, around) => { setPlot(next, around); setStep("family"); }} />}
         {step === "family" && <FamilyStep assistant={assistant} onDraw={draw} />}
         {step === "plan" && house && (

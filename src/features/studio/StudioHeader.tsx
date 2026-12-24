@@ -1,44 +1,22 @@
 import Link from "next/link";
-import { classNames, Icon, Logo } from "@/ui";
-import { STEPS, type StepId } from "./steps";
+import { classNames, Icon } from "@/ui";
+import { BACK, type StepId } from "./steps";
 
-interface StudioHeaderProps {
-  step: StepId;
-  isAvailable: (step: StepId) => boolean;
-  onStep: (step: StepId) => void;
-}
+interface StudioHeaderProps { step: keyof typeof BACK; onStep: (step: StepId) => void }
 
-export function StudioHeader({ step, isAvailable, onStep }: StudioHeaderProps) {
-  const current = STEPS.findIndex(({ id }) => id === step);
+const LINK = "flex items-center gap-1.5 rounded-sm hover:text-sand-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current";
+
+/** Plain links, like the top of the landing page. Each step has its own button to go on, so this one only leads back. */
+export function StudioHeader({ step, onStep }: StudioHeaderProps) {
+  const { to, label } = BACK[step];
   return (
-    <header className="flex h-18 shrink-0 items-center justify-between gap-4 bg-navy-900 px-4 text-white lg:px-7">
-      <Link href="/" aria-label="Planova home" className="shrink-0 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sand-500">
-        <span className="hidden md:block"><Logo onNavy height={50} priority /></span>
-        <span className="md:hidden"><Logo variant="mark" onNavy height={38} priority /></span>
-      </Link>
-      <nav aria-label="Steps" className="h-full">
-        <ol className="flex h-full items-stretch gap-1 text-sm sm:gap-5">
-          {STEPS.map(({ id, label }, index) => {
-            const done = index < current && isAvailable(id);
-            return (
-              <li key={id}>
-                <button type="button" disabled={!isAvailable(id)} aria-current={index === current ? "step" : undefined} onClick={() => onStep(id)}
-                  className={classNames(
-                    "flex h-full items-center gap-2 border-b-2 border-t-2 border-t-transparent px-1.5 font-medium transition-colors sm:px-1",
-                    "focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-sand-500 disabled:cursor-not-allowed disabled:text-navy-300",
-                    index === current ? "border-b-sand-500 text-white" : "border-b-transparent text-navy-50 enabled:hover:text-white",
-                  )}>
-                  <span aria-hidden="true" className={classNames("hidden size-6 place-items-center rounded-full text-xs font-semibold sm:grid",
-                    index === current ? "bg-sand-500 text-navy-900" : "border border-navy-400")}>
-                    {done ? <Icon name="check" className="size-3.5" /> : index + 1}
-                  </span>
-                  {label}
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
+    <header className="flex h-13 shrink-0 items-center justify-between gap-4 px-4 text-[15px] font-medium text-navy-950 lg:h-15 lg:px-7">
+      <button type="button" onClick={() => onStep(to)} className={LINK}><Icon name="arrowLeft" className="size-4" />{label}</button>
+      <p className="flex items-center gap-3">
+        <Link href="/" className={LINK}>Home</Link>
+        <span aria-hidden="true" className="max-lg:hidden">·</span>
+        <Link href="/studio?sample=1" className={classNames(LINK, "max-lg:hidden")}>Open a sample home<Icon name="arrowUpRight" className="size-4" /></Link>
+      </p>
     </header>
   );
 }

@@ -52,7 +52,7 @@ export function HouseStep({ house, assistant }: { house: House; assistant: Assis
 
   return (
     <Stage panel={panel}>
-      <div className="absolute inset-0 overflow-hidden lg:m-4 lg:mt-1 lg:rounded-2xl">
+      <div className="absolute inset-0 overflow-hidden">
         {showPlan
           ? <div className="h-full px-3 pb-16 pt-2 lg:pb-20"><FloorPlan house={house} test={activeTest} /></div>
           : <World house={house} neighbours={neighbours} mode={mode} activeTest={activeTest} />}

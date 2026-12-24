@@ -29,11 +29,11 @@ export function FamilyStep({ assistant, onDraw }: { assistant: Assistant; onDraw
 
   return (
     <Stage tall panel={panel}>
-      <div className="absolute inset-0 overflow-hidden lg:m-4 lg:mt-1 lg:rounded-2xl">
+      <div className="absolute inset-0 overflow-hidden">
         <Image src={livingRoom} alt="" fill sizes="(max-width: 1024px) 200vw, 75vw" placeholder="blur" className="object-cover" />
         <div className="absolute inset-0 bg-navy-900/55" />
       </div>
-      <div className="absolute inset-0 flex min-h-0 flex-col lg:m-4 lg:mt-1">
+      <div className="absolute inset-0 flex min-h-0 flex-col">
         <h1 className="sr-only">Tell me about your family</h1>
         {!unavailable && (
           <Button variant="onNavy" size="small" className="mr-3 mt-3 self-end bg-navy-900/60 lg:mr-4 lg:mt-4" onClick={() => setWantsForm(!wantsForm)}>{wantsForm ? "Back to chat" : "Use a form instead"}</Button>
