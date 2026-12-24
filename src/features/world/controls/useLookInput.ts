@@ -2,21 +2,22 @@ import { useThree } from "@react-three/fiber";
 import { type RefObject, useEffect } from "react";
 import { WALK_KEYS, type WalkInput } from "./walkInput";
 
-/** A finger drag turns the view faster per pixel than a locked mouse. */
+/** A finger covers less screen than a mouse for the same intent, so touch drags turn a little faster. */
 const TOUCH_LOOK_SCALE = 1.8;
 
 /**
- * Feeds keys, pointer-lock mouse movement and drag-to-look into the shared input.
- * A click locks the mouse on desktop; touch and pens drag to look instead.
+ * Feeds keys and drag-to-look into the shared input. Press and drag with a mouse, finger or pen to
+ * look around. This needs no mouse lock, which embedded browsers often refuse.
  */
 export function useLookInput(inputRef: RefObject<WalkInput>): void {
-  const canvas = useThree((state) => state.gl.domElement);
+  const get = useThree((state) => state.get);
 
   useEffect(() => {
+    const canvas = get().gl.domElement;
     const input = inputRef.current;
     let dragging: number | null = null;
     let last: [number, number] = [0, 0];
-    const locked = () => document.pointerLockElement === canvas;
+    let scale = 1;
 
     const onKey = (down: boolean) => (event: KeyboardEvent) => {
       if (!WALK_KEYS.has(event.code)) return;
@@ -26,30 +27,28 @@ export function useLookInput(inputRef: RefObject<WalkInput>): void {
     };
     const keyDown = onKey(true);
     const keyUp = onKey(false);
-    const onBlur = () => input.keys.clear();
+    const onBlur = () => { input.keys.clear(); dragging = null; };
 
     const onPointerDown = (event: PointerEvent) => {
-      if (event.pointerType === "mouse") {
-        if (!locked()) canvas.requestPointerLock?.()?.catch?.(() => undefined);
-        return;
-      }
       dragging = event.pointerId;
       last = [event.clientX, event.clientY];
+      scale = event.pointerType === "mouse" ? 1 : TOUCH_LOOK_SCALE;
+      canvas.setPointerCapture?.(event.pointerId);
+      canvas.style.cursor = "grabbing";
     };
     const onPointerMove = (event: PointerEvent) => {
-      if (event.pointerType === "mouse" && locked()) {
-        input.look[0] += event.movementX;
-        input.look[1] += event.movementY;
-      } else if (event.pointerId === dragging) {
-        input.look[0] += (event.clientX - last[0]) * TOUCH_LOOK_SCALE;
-        input.look[1] += (event.clientY - last[1]) * TOUCH_LOOK_SCALE;
-        last = [event.clientX, event.clientY];
-      }
+      if (event.pointerId !== dragging) return;
+      input.look[0] += (event.clientX - last[0]) * scale;
+      input.look[1] += (event.clientY - last[1]) * scale;
+      last = [event.clientX, event.clientY];
     };
     const onPointerUp = (event: PointerEvent) => {
-      if (event.pointerId === dragging) dragging = null;
+      if (event.pointerId !== dragging) return;
+      dragging = null;
+      canvas.style.cursor = "grab";
     };
 
+    canvas.style.cursor = "grab";
     window.addEventListener("keydown", keyDown);
     window.addEventListener("keyup", keyUp);
     window.addEventListener("blur", onBlur);
@@ -58,6 +57,7 @@ export function useLookInput(inputRef: RefObject<WalkInput>): void {
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", onPointerUp);
     return () => {
+      canvas.style.cursor = "";
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("keyup", keyUp);
       window.removeEventListener("blur", onBlur);
@@ -65,8 +65,7 @@ export function useLookInput(inputRef: RefObject<WalkInput>): void {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerUp);
-      if (locked()) document.exitPointerLock();
       input.keys.clear();
     };
-  }, [canvas, inputRef]);
+  }, [get, inputRef]);
 }

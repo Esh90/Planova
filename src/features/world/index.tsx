@@ -6,6 +6,7 @@ import { NoToneMapping } from "three";
 import type { TestId, WorldProps } from "@/core/contracts";
 import { CAMERA_FOV } from "./constants";
 import { Joystick } from "./controls/Joystick";
+import { TurnButtons } from "./controls/TurnButtons";
 import { WalkHelp } from "./controls/WalkHelp";
 import { NeighbourViewButton } from "./evidence/NeighbourViewButton";
 import { overviewPosition } from "./controls/OrbitRig";
@@ -59,6 +60,7 @@ export function World(props: WorldProps) {
         <>
           <WalkHelp />
           <Joystick inputRef={walkInputRef} />
+          <TurnButtons inputRef={walkInputRef} />
         </>
       )}
     </div>
