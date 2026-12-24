@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@import "../ui/tokens.css";
+
+body {
+  background: var(--color-page);
+  color: var(--color-navy-500);
+  font-family: system-ui, sans-serif;
+}
