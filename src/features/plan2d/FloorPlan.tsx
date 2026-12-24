@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { House, TestResult } from "@/core/contracts";
-import { Chip } from "@/ui";
+import { Segmented } from "@/ui";
 import { floorsOf } from "./drawing";
 import { PlanDrawing } from "./PlanDrawing";
 
@@ -18,9 +18,8 @@ export function FloorPlan({ house, test }: { house: House; test?: TestResult | n
   return (
     <div className="flex h-full min-h-0 flex-col">
       {floors.length > 1 && (
-        <div className="flex justify-center gap-2 p-2">
-          {floors.map((id) => <Chip key={id} selected={id === floor} onClick={() => setPicked({ floor: id, test })}>{FLOOR_NAMES[id]}</Chip>)}
-        </div>
+        <Segmented label="Floor" value={floor} onChange={(id) => setPicked({ floor: id, test })} className="mx-auto my-3 w-fit"
+          options={floors.map((id) => ({ id, label: FLOOR_NAMES[id] }))} />
       )}
       <div className="min-h-0 flex-1"><PlanDrawing house={house} floor={floor} test={test} /></div>
     </div>

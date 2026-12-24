@@ -20,3 +20,4 @@ Every third-party library, API, dataset, model, texture and AI tool used in Plan
 | MapLibre GL JS | Map | BSD-3-Clause |
 | Zod | Checking data | MIT |
 | Zustand | App state | MIT |
+| Instrument Sans (Google Fonts) | Typeface | SIL Open Font License 1.1 |

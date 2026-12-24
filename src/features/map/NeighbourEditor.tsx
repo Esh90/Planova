@@ -10,8 +10,8 @@ const SOURCES: Record<Neighbour["floorsSource"], string> = {
 
 export function NeighbourEditor({ neighbour, onFloors, onRemove, onClose }: NeighbourEditorProps) {
   return (
-    <section aria-label="Selected building" className="rounded-xl border border-sand-500 bg-white p-4">
-      <h2 className="font-semibold">How many floors does this building have?</h2>
+    <section aria-label="Selected building" className="rounded-md bg-sand-50 p-4 ring-1 ring-sand-500">
+      <h2 className="font-semibold text-navy-900">How many floors does this building have?</h2>
       <p className="mt-1 text-sm text-navy-400">{SOURCES[neighbour.floorsSource]}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {FLOOR_COUNTS.map((count) => <Chip key={count} selected={count === neighbour.floors} onClick={() => onFloors(count)}>{count}</Chip>)}

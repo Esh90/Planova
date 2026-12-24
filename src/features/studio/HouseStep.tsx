@@ -7,7 +7,7 @@ import { type Assistant, ChatPanel } from "@/features/chat";
 import { FloorPlan } from "@/features/plan2d";
 import { TestsPanel } from "@/features/tests-ui";
 import { useProject } from "@/store/project";
-import { Button, Chip, classNames, Notice } from "@/ui";
+import { Button, classNames, Icon, Notice, Segmented } from "@/ui";
 import { hasWebGl } from "./webGl";
 
 const World = dynamic(() => import("@/features/world").then((module) => module.World), {
@@ -35,30 +35,29 @@ export function HouseStep({ house, assistant }: { house: House; assistant: Assis
   };
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-1">
-      <div className="flex min-h-0 min-w-0 flex-col">
-        <div className="flex gap-2 overflow-x-auto border-b border-navy-50 bg-sand-50 px-3 py-2 *:shrink-0" role="group" aria-label="View">
-          {VIEWS.map(({ id, label }) => (
-            <Chip key={id} selected={id === "plan" ? showPlan : !showPlan && mode === id} disabled={id !== "plan" && !canShow3d} onClick={() => pickView(id)}>{label}</Chip>
-          ))}
+    <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-cols-[minmax(0,1fr)_27rem] lg:grid-rows-1">
+      <div className="flex min-h-0 min-w-0 flex-col bg-white">
+        <div className="overflow-x-auto [scrollbar-width:none] border-b border-navy-50 px-3 py-2 lg:px-7 lg:py-3">
+          <Segmented label="View" value={showPlan ? "plan" : mode} onChange={pickView} className="w-fit"
+            options={VIEWS.map((view) => ({ ...view, disabled: view.id !== "plan" && !canShow3d }))} />
         </div>
         {!canShow3d && <Notice className="m-3">This device can&apos;t show 3D, so here is your floor plan. Every test still works.</Notice>}
-        <div className="min-h-0 flex-1 bg-white">
+        <div className="min-h-0 flex-1">
           {showPlan ? <FloorPlan house={house} test={activeTest} /> : <World house={house} neighbours={neighbours} mode={mode} activeTest={activeTest} />}
         </div>
       </div>
-      <aside className="flex min-h-0 flex-col border-t border-navy-100 bg-page lg:border-l lg:border-t-0">
-        <div className="flex items-center gap-1 border-b border-navy-50 bg-sand-50 px-3" role="group" aria-label="Panel">
+      <aside className="flex min-h-0 flex-col border-t border-navy-100 bg-white lg:border-l lg:border-t-0">
+        <div className="flex items-center gap-5 border-b border-navy-50 px-5 lg:px-7" role="group" aria-label="Panel">
           {TABS.map(({ id, label }) => (
             <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}
-              className={classNames("min-h-11 border-b-2 px-2 text-sm font-semibold", tab === id ? "border-navy-500" : "border-transparent text-navy-400")}>{label}</button>
+              className={classNames("min-h-12 border-b-2 text-sm font-semibold transition-colors lg:min-h-[3.8rem]", tab === id ? "border-navy-900 text-navy-900" : "border-transparent text-navy-400 hover:text-navy-900")}>{label}</button>
           ))}
-          <Button size="small" variant="quiet" className="ml-auto" disabled={!history.length} onClick={undo}>Undo</Button>
+          <Button size="small" variant="quiet" className="-mr-3 ml-auto" disabled={!history.length} onClick={undo}><Icon name="undo" className="size-4" />Undo</Button>
         </div>
         {tab === "tests"
-          ? <div className="min-h-0 flex-1 overflow-y-auto p-4"><TestsPanel /></div>
+          ? <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 lg:px-7"><TestsPanel /></div>
           : <div className="min-h-0 flex-1"><ChatPanel assistant={assistant} suggestions={CHANGE_IDEAS} placeholder="Describe a change" greeting={GREETING} /></div>}
-        <p className="border-t border-navy-50 px-4 py-2 text-xs text-navy-400">Concept plan. Not for construction. Have a licensed engineer or architect check it.</p>
+        <p className="border-t border-navy-50 px-5 py-2.5 text-xs lg:px-7 text-navy-400">Concept plan. Not for construction. Have a licensed engineer or architect check it.</p>
       </aside>
     </div>
   );

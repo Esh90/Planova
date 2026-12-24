@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Neighbour, Plot } from "@/core/contracts";
-import { Button, Notice } from "@/ui";
+import { Button, Icon, Notice, Panel } from "@/ui";
 import { AddressSearch } from "./AddressSearch";
 import { hasSatellite } from "./basemap";
 import { DEMO_PLOT } from "./demoPlot";
@@ -39,11 +39,13 @@ export function MapStep({ initialPlot, onConfirm }: MapStepProps) {
   const place = (position: LngLat) => { if (!plot) setFlyKey((key) => key + 1); moveTo(position); };
 
   return (
-    <div className="grid h-full min-h-0 grid-rows-[minmax(18rem,1fr)_auto] lg:grid-cols-[1fr_24rem] lg:grid-rows-1">
+    <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-cols-[minmax(0,1fr)_27rem] lg:grid-rows-1">
       <PlotMap plot={plot} neighbours={neighbours} selectedId={selectedId} flyKey={flyKey}
         onPlace={place} onSelectNeighbour={setSelectedId} onError={() => setMapFailed(true)} onSatelliteOff={() => setSatelliteOff(true)} />
-      <aside className="space-y-6 overflow-y-auto border-navy-100 bg-sand-50 p-5 lg:border-l">
-        <h1 className="text-2xl font-bold">Choose your plot</h1>
+      <Panel title="Choose your plot" intro={plot ? undefined : "Search for your address, or zoom in and tap your plot on the map."}
+        footer={plot
+          ? <Button variant="primary" className="w-full" disabled={loading} onClick={() => onConfirm(plot, neighbours)}>Use this plot<Icon name="arrowRight" /></Button>
+          : <Button className="w-full" onClick={showDemo}>Show me the demo area</Button>}>
         <AddressSearch onChoose={({ position, label }) => jumpTo(position, label)} />
         {satelliteOff && <Notice>Satellite images are off right now, so you see a street map. You can still place your plot.</Notice>}
         {mapFailed && <Notice>Part of the map didn&apos;t load. You can still place your plot.</Notice>}
@@ -51,25 +53,19 @@ export function MapStep({ initialPlot, onConfirm }: MapStepProps) {
           <NeighbourEditor neighbour={selected} onFloors={(floors) => setFloors(selected.id, floors)}
             onRemove={() => remove(selected.id)} onClose={() => setSelectedId(null)} />
         )}
-        {plot ? (
+        {plot && (
           <>
             <PlotControls plot={plot} onChange={(change) => setPlot({ ...plot, ...change })} />
-            <div className="space-y-1 text-sm text-navy-400" aria-live="polite">
+            <div className="space-y-1 text-sm leading-relaxed text-navy-400" aria-live="polite">
               <p>Drag the plot on the map to move it.</p>
               <p>{loading ? "Looking for your neighbours…" : `${neighbours.length} neighbour buildings. Heights are estimated. Tap a building to correct it.`}</p>
             </div>
             {origin === "typical" && !loading && <Notice>We couldn&apos;t find mapped buildings here, so we added typical houses around you. Tap one to change or remove it.</Notice>}
             {failed && <Notice>We couldn&apos;t load your neighbours. You can continue without them.</Notice>}
-            <Button variant="primary" className="w-full" disabled={loading} onClick={() => onConfirm(plot, neighbours)}>Use this plot</Button>
           </>
-        ) : (
-          <div className="space-y-3">
-            <p className="text-navy-400">Search for your address, or zoom in and tap your plot on the map.</p>
-            <Button onClick={showDemo}>Show me the demo area</Button>
-          </div>
         )}
         <p className="text-xs text-navy-400">Planova doesn&apos;t check who owns the land or your local building rules.</p>
-      </aside>
+      </Panel>
     </div>
   );
 }

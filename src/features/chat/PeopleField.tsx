@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Brief } from "@/core/contracts";
-import { Button, Chip } from "@/ui";
+import { Button, Chip, FIELD } from "@/ui";
 
 type Person = Brief["people"][number];
 const ROLE_NAMES: Record<Person["role"], string> = { parent: "Parent", elder: "Elder", adult: "Adult", child: "Child", helper: "Helper" };
@@ -27,9 +27,9 @@ export function PeopleField({ people, onChange }: { people: Person[]; onChange: 
       )}
       <div className="mt-2 flex flex-wrap gap-2">
         <input value={name} onChange={(event) => setName(event.target.value)} maxLength={40} aria-label="Name" placeholder="Name, such as Mother"
-          className="min-w-0 flex-1 rounded-lg border border-navy-100 bg-white px-3 py-2" />
+          className={`${FIELD} min-w-0 flex-1`} />
         <select value={role} onChange={(event) => setRole(event.target.value as Person["role"])} aria-label="Role"
-          className="rounded-lg border border-navy-100 bg-white px-3 py-2">
+          className={FIELD}>
           {Object.entries(ROLE_NAMES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <Button onClick={add} disabled={people.length >= MAX_PEOPLE}>Add</Button>

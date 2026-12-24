@@ -1,6 +1,7 @@
 import { Studio } from "@/features/studio";
+import { PAGE_FONT } from "@/ui/font";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ sample?: string }> }) {
   const { sample } = await searchParams;
-  return <Studio startWithSample={sample === "1"} />;
+  return <div className={PAGE_FONT}><Studio startWithSample={sample === "1"} /></div>;
 }

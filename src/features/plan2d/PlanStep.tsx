@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
 import type { House } from "@/core/contracts";
-import { Button } from "@/ui";
-import { planNotes } from "./drawing";
+import { Button, Icon, Panel } from "@/ui";
+import { formatFeet } from "@/ui/units";
+import { isOutdoor, planNotes } from "./drawing";
 import { FloorPlan } from "./FloorPlan";
 
 interface PlanStepProps {
@@ -11,33 +13,41 @@ interface PlanStepProps {
   onBack: () => void;
 }
 
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return <section><h2 className="text-sm font-semibold text-navy-900">{title}</h2>{children}</section>;
+}
+
+const LIST = "mt-2 space-y-1.5 text-sm leading-relaxed text-navy-400";
+
 /** Step 3: check the floor plan and approve it. */
 export function PlanStep({ house, assumptions, onApprove, onBack }: PlanStepProps) {
   const notes = planNotes(house);
   return (
-    <div className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)_auto] lg:grid-cols-[1fr_24rem] lg:grid-rows-1">
-      <div className="min-h-0 bg-white p-3"><FloorPlan house={house} /></div>
-      <aside className="max-h-[45dvh] space-y-5 overflow-y-auto border-t border-navy-100 bg-sand-50 p-5 lg:max-h-none lg:border-l lg:border-t-0">
-        <h1 className="text-2xl font-bold">Your floor plan</h1>
-        <p className="text-navy-400">Check the rooms and sizes. You can still change everything after you walk through it.</p>
-        <div className="space-y-2">
-          <Button variant="primary" className="w-full" onClick={onApprove}>Approve and build in 3D</Button>
-          <Button className="w-full" onClick={onBack}>Change my answers</Button>
-        </div>
+    <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_27rem] lg:grid-rows-1">
+      <div className="min-h-0 bg-sand-50 p-3 lg:p-8"><FloorPlan house={house} /></div>
+      <Panel title="Your floor plan" intro="Check the rooms and sizes. You can still change everything after you walk through it."
+        footer={(
+          <>
+            <Button variant="primary" className="w-full" onClick={onApprove}>Approve and build in 3D<Icon name="arrowRight" /></Button>
+            <Button variant="quiet" className="w-full" onClick={onBack}>Change my answers</Button>
+          </>
+        )}>
+        <Section title="Rooms">
+          <ul className="mt-2 divide-y divide-navy-50 text-sm">
+            {house.rooms.filter((room) => !isOutdoor(room)).map(({ id, label, w, d }) => (
+              <li key={id} className="flex justify-between gap-4 py-2">
+                <span className="text-navy-900">{label}</span>
+                <span className="text-right text-navy-400">{formatFeet(w)} × {formatFeet(d)} ({w.toFixed(1)} × {d.toFixed(1)} m)</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
         {assumptions.length > 0 && (
-          <section>
-            <h2 className="font-semibold">Assumed, because you didn&apos;t say</h2>
-            <ul className="mt-1 list-disc pl-5 text-sm text-navy-400">{assumptions.map((item) => <li key={item}>{item}</li>)}</ul>
-          </section>
+          <Section title="Assumed, because you didn’t say"><ul className={LIST}>{assumptions.map((item) => <li key={item}>{item}</li>)}</ul></Section>
         )}
-        {notes.length > 0 && (
-          <section>
-            <h2 className="font-semibold">Notes</h2>
-            <ul className="mt-1 list-disc pl-5 text-sm text-navy-400">{notes.map((note) => <li key={note}>{note}</li>)}</ul>
-          </section>
-        )}
-        <p className="text-xs text-navy-400">Concept plan. Not for construction. Have a licensed engineer or architect check it.</p>
-      </aside>
+        {notes.length > 0 && <Section title="Notes"><ul className={LIST}>{notes.map((note) => <li key={note}>{note}</li>)}</ul></Section>}
+        <p className="text-xs leading-relaxed text-navy-400">Concept plan. Not for construction. Have a licensed engineer or architect check it.</p>
+      </Panel>
     </div>
   );
 }

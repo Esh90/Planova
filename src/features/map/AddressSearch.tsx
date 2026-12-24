@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
-import { Button, Notice } from "@/ui";
+import { Button, FIELD, Icon, Notice } from "@/ui";
 import { ARCGIS_KEY, hasSatellite } from "./basemap";
 import { parseCoordinates, type Place, searchPlaces } from "./geocode";
 
@@ -37,17 +37,17 @@ export function AddressSearch({ onChoose }: { onChoose: (place: Place) => void }
 
   return (
     <form onSubmit={search} className="space-y-2">
-      <label htmlFor="address" className="block font-semibold">Find your plot</label>
+      <label htmlFor="address" className="block text-sm font-semibold text-navy-900">Find your plot</label>
       <div className="flex gap-2">
         <input id="address" value={query} onChange={(event) => setQuery(event.target.value)} maxLength={200} required
-          placeholder="Address, area or city" className="min-w-0 flex-1 rounded-lg border border-navy-100 bg-white px-3 py-2" />
-        <Button type="submit" variant="navy" disabled={searching}>{searching ? "Searching" : "Search"}</Button>
+          placeholder="Address, area or city" className={`${FIELD} min-w-0 flex-1`} />
+        <Button type="submit" variant="navy" disabled={searching}><Icon name="search" className="size-4" />{searching ? "Searching" : "Search"}</Button>
       </div>
       {places.length > 0 && (
-        <ul className="divide-y divide-navy-50 rounded-lg border border-navy-100 bg-white">
+        <ul className="divide-y divide-navy-50 overflow-hidden rounded-md border border-navy-100 bg-white">
           {places.map((place) => (
             <li key={`${place.label}-${place.position}`}>
-              <button type="button" onClick={() => choose(place)} className="w-full px-3 py-2 text-left text-sm hover:bg-sand-50">{place.label}</button>
+              <button type="button" onClick={() => choose(place)} className="w-full px-3 py-2.5 text-left text-sm hover:bg-sand-50">{place.label}</button>
             </li>
           ))}
         </ul>

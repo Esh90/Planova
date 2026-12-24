@@ -10,9 +10,9 @@ export function Chip({ selected, className, type = "button", ...rest }: ChipProp
       type={type}
       aria-pressed={selected}
       className={classNames(
-        "min-h-9 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-700 disabled:opacity-50",
-        selected ? "border-navy-500 bg-navy-500 text-white" : "border-sand-200 bg-sand-100 text-navy-900 enabled:hover:border-sand-700",
+        "min-h-10 min-w-10 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-500 disabled:opacity-50",
+        selected ? "border-navy-500 bg-navy-500 text-white" : "border-transparent bg-sand-100 text-navy-900 enabled:hover:bg-sand-200",
         className,
       )}
       {...rest}

@@ -23,19 +23,19 @@ export function ChatPanel({ assistant, suggestions, placeholder, greeting, onSug
 
   return (
     <section aria-label="Chat with Planova" className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
+      <div className="min-h-0 flex-1 overflow-y-auto"><div className="mx-auto w-full max-w-2xl space-y-5 px-5 py-6" aria-live="polite">
         {lines.map(({ id, role, text }) => (
-          <p key={id} className={classNames("w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5",
-            role === "user" ? "ml-auto bg-navy-500 text-white" : "border border-navy-50 bg-white text-navy-900")}>{id === GREETING_ID ? greeting ?? text : text}</p>
+          <p key={id} className={classNames("w-fit whitespace-pre-wrap leading-relaxed",
+            role === "user" ? "ml-auto max-w-[80%] rounded-lg bg-navy-500 px-4 py-2.5 text-white" : "max-w-[95%] text-navy-900")}>{id === GREETING_ID ? greeting ?? text : text}</p>
         ))}
-        {busy && lines.at(-1)?.role === "user" && <p className="px-1 text-sm text-navy-400">Planova is thinking…</p>}
+        {busy && lines.at(-1)?.role === "user" && <p className="animate-pulse text-navy-400 motion-reduce:animate-none">Planova is thinking…</p>}
         {unavailable && <Notice>The assistant isn&apos;t available right now. The form and buttons still work.</Notice>}
         {failed && <Notice>That message didn&apos;t go through. Please try again, or use the form.</Notice>}
         <div ref={end} />
-      </div>
-      <div className="space-y-2 border-t border-navy-50 bg-sand-50 p-3 sm:space-y-3 sm:p-4">
+      </div></div>
+      <div className="mx-auto w-full max-w-2xl space-y-3 px-5 pb-4 pt-2">
         {!busy && suggestions.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto *:shrink-0 sm:flex-wrap sm:overflow-visible" aria-label="Quick replies" role="group">
+          <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] *:shrink-0 sm:flex-wrap sm:overflow-visible" aria-label="Quick replies" role="group">
             {suggestions.map((text) => <Chip key={text} onClick={() => { if (!onSuggestion?.(text)) send(text); }}>{text}</Chip>)}
           </div>
         )}

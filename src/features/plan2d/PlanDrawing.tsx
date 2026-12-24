@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { House, Opening, Room, TestResult } from "@/core/contracts";
 import { classNames } from "@/ui";
 import { formatFeet, formatMetres } from "@/ui/units";
@@ -16,6 +17,10 @@ interface PlanDrawingProps {
   /** Draws the evidence for this test on the plan. */
   test?: TestResult | null;
   className?: string;
+  /** Shows only part of the plan: x, y, width and height in drawing metres. */
+  crop?: [number, number, number, number];
+  /** Extra drawing on top, in drawing metres. */
+  children?: ReactNode;
 }
 
 const ROOM_FILL: Record<Room["privacy"], string> = { public: "fill-sand-100", family: "fill-white", private: "fill-navy-50" };
@@ -77,7 +82,7 @@ function Evidence({ test, flip }: { test: TestResult; flip: FlipY }) {
 }
 
 /** The floor plan, drawn straight from the house. */
-export function PlanDrawing({ house, floor, test, className }: PlanDrawingProps) {
+export function PlanDrawing({ house, floor, test, className, crop, children }: PlanDrawingProps) {
   const { width, depth } = house.plot;
   const flip = flipFor(depth);
   const rooms = house.rooms.filter((room) => room.floor === floor);
@@ -86,19 +91,20 @@ export function PlanDrawing({ house, floor, test, className }: PlanDrawingProps)
   const tone = test?.status === "fail" ? "problem" : test?.status === "pass" ? "fixed" : null;
   const showEvidence = test && (rooms.some(({ id }) => flagged.has(id)) || (test.evidence.path && floor === 0));
   return (
-    <svg viewBox={`${-MARGIN} ${-MARGIN / 2} ${width + MARGIN * 2} ${depth + MARGIN * 1.7}`} role="img"
+    <svg viewBox={(crop ?? [-MARGIN, -MARGIN / 2, width + MARGIN * 2, depth + MARGIN * 1.7]).join(" ")} role="img"
       aria-label={`${floor === 0 ? "Ground floor" : "Upper floor"} plan with ${rooms.length} spaces`} className={classNames("h-full w-full", className)}>
       <rect x={0} y={0} width={width} height={depth} strokeWidth={0.05} strokeDasharray="0.25 0.15" className="fill-white stroke-navy-300" />
       {[...rooms].sort((a, b) => Number(isOutdoor(b)) - Number(isOutdoor(a))).map((room) => (
         <RoomShape key={room.id} room={room} flip={flip} highlight={flagged.has(room.id) ? tone : null} />
       ))}
       {openings.map((opening) => <OpeningShape key={opening.id} opening={opening} house={house} flip={flip} />)}
-      {rooms.map((room) => <RoomLabel key={room.id} room={room} flip={flip} />)}
       {showEvidence && <Evidence test={test} flip={flip} />}
-      <text x={width / 2} y={depth + 0.45} textAnchor="middle" fontSize={TEXT} fontWeight={600} className="fill-sand-900">Road side</text>
-      <text x={width / 2} y={depth + 0.82} textAnchor="middle" fontSize={SMALL_TEXT} className="fill-navy-400">
+      {rooms.map((room) => <RoomLabel key={room.id} room={room} flip={flip} />)}
+      {children}
+      {!crop && <text x={width / 2} y={depth + 0.45} textAnchor="middle" fontSize={TEXT} fontWeight={600} className="fill-sand-900">Road side</text>}
+      {!crop && <text x={width / 2} y={depth + 0.82} textAnchor="middle" fontSize={SMALL_TEXT} className="fill-navy-400">
         {formatFeet(width)} × {formatFeet(depth)} ({formatMetres(width)} × {formatMetres(depth)})
-      </text>
+      </text>}
     </svg>
   );
 }
