@@ -25,6 +25,7 @@ export function MapStep({ initialPlot, onConfirm }: MapStepProps) {
   const [plot, setPlot] = useState<Plot | null>(initialPlot);
   const [flyKey, setFlyKey] = useState(initialPlot ? 1 : 0);
   const [mapFailed, setMapFailed] = useState(false);
+  const [satelliteOff, setSatelliteOff] = useState(!hasSatellite);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { neighbours, origin, loading, failed, setFloors, remove } = useNeighbours(plot);
   const selected = neighbours.find(({ id }) => id === selectedId);
@@ -40,11 +41,11 @@ export function MapStep({ initialPlot, onConfirm }: MapStepProps) {
   return (
     <div className="grid h-full min-h-0 grid-rows-[minmax(18rem,1fr)_auto] lg:grid-cols-[1fr_24rem] lg:grid-rows-1">
       <PlotMap plot={plot} neighbours={neighbours} selectedId={selectedId} flyKey={flyKey}
-        onPlace={place} onSelectNeighbour={setSelectedId} onError={() => setMapFailed(true)} />
+        onPlace={place} onSelectNeighbour={setSelectedId} onError={() => setMapFailed(true)} onSatelliteOff={() => setSatelliteOff(true)} />
       <aside className="space-y-6 overflow-y-auto border-navy-100 bg-sand-50 p-5 lg:border-l">
         <h1 className="text-2xl font-bold">Choose your plot</h1>
         <AddressSearch onChoose={({ position, label }) => jumpTo(position, label)} />
-        {!hasSatellite && <Notice>Satellite images are off right now, so you see a street map. Everything else works.</Notice>}
+        {satelliteOff && <Notice>Satellite images are off right now, so you see a street map. You can still place your plot.</Notice>}
         {mapFailed && <Notice>Part of the map didn&apos;t load. You can still place your plot.</Notice>}
         {selected && (
           <NeighbourEditor neighbour={selected} onFloors={(floors) => setFloors(selected.id, floors)}

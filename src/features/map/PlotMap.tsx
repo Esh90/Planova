@@ -4,7 +4,7 @@ import { Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from "map
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Neighbour, Plot } from "@/core/contracts";
-import { basemapStyle, ESRI_CREDIT, hasSatellite } from "./basemap";
+import { basemapStyle, ESRI_CREDIT, hasSatellite, STREET_MAP } from "./basemap";
 import { type LngLat, planToLngLat } from "./geo";
 import { trackPlotPointer } from "./plotPointer";
 import { addPlotLayers, drawNeighbours, drawPlot } from "./plotLayers";
@@ -24,14 +24,17 @@ interface PlotMapProps {
   onPlace: (position: LngLat) => void;
   onSelectNeighbour: (id: string | null) => void;
   onError: () => void;
+  /** Satellite images were refused, so the street map is shown instead. */
+  onSatelliteOff: () => void;
 }
 
-export function PlotMap({ plot, neighbours, selectedId, flyKey, onPlace, onSelectNeighbour, onError }: PlotMapProps) {
+export function PlotMap({ plot, neighbours, selectedId, flyKey, onPlace, onSelectNeighbour, onError, onSatelliteOff }: PlotMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const place = useEffectEvent(onPlace);
   const select = useEffectEvent(onSelectNeighbour);
   const reportError = useEffectEvent(onError);
+  const reportSatelliteOff = useEffectEvent(onSatelliteOff);
   const currentPlot = useEffectEvent(() => plot);
 
   useEffect(() => {
@@ -46,7 +49,14 @@ export function PlotMap({ plot, neighbours, selectedId, flyKey, onPlace, onSelec
       trackPlotPointer(instance, { getPlot: () => currentPlot(), onPlace: (p) => place(p), onSelect: (id) => select(id) });
       setMap(instance);
     });
-    instance.on("error", () => reportError());
+    let waitingForSatellite = hasSatellite;
+    instance.once("style.load", () => { waitingForSatellite = false; });
+    instance.on("error", () => {
+      if (!waitingForSatellite) return reportError();
+      waitingForSatellite = false;
+      reportSatelliteOff();
+      instance.setStyle(STREET_MAP);
+    });
     return () => { setMap(null); instance.remove(); };
   }, []);
 

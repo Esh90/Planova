@@ -29,7 +29,7 @@ export function AddressSearch({ onChoose }: { onChoose: (place: Place) => void }
       setMessage(found.length ? null : NOT_FOUND);
     } catch (error) {
       console.warn("Address search failed", error);
-      setMessage(NOT_FOUND);
+      setMessage(NO_SEARCH);
     } finally {
       setSearching(false);
     }

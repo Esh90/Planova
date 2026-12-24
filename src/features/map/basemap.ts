@@ -6,8 +6,8 @@ export const hasSatellite = ARCGIS_KEY !== "";
 const ARCGIS_STYLE = "https://basemapstyles-api.arcgis.com/arcgis/rest/services/styles/v2/styles/arcgis/imagery";
 export const ESRI_CREDIT = "Powered by Esri";
 
-/** Used when there is no ArcGIS key, so placing a plot still works. */
-const STREET_MAP: StyleSpecification = {
+/** Used when there is no ArcGIS key or it is refused, so placing a plot still works. */
+export const STREET_MAP: StyleSpecification = {
   version: 8,
   sources: {
     streets: {

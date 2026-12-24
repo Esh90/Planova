@@ -22,6 +22,7 @@ export function parseCoordinates(text: string): Place | null {
 export async function searchPlaces(query: string, apiKey: string): Promise<Place[]> {
   const params = new URLSearchParams({ f: "json", SingleLine: query, maxLocations: String(MAX_RESULTS), langCode: "en", token: apiKey });
   const response = await fetch(`${GEOCODE_URL}?${params}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  // ArcGIS reports a refused key inside a normal answer, which fails this check.
   const { candidates } = GeocodeResponse.parse(await response.json());
   return candidates.map(({ address, location }) => ({ label: address, position: [location.x, location.y] }));
 }
