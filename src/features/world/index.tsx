@@ -1,14 +1,15 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
+import { useRef } from "react";
 import { AgXToneMapping } from "three";
 import type { WorldProps } from "@/core/contracts";
-import { planToWorld } from "@/core/geometry";
 import { CAMERA_FOV } from "./constants";
+import { Joystick } from "./controls/Joystick";
+import { WalkHelp } from "./controls/WalkHelp";
+import { overviewPosition } from "./controls/OrbitRig";
+import { createWalkInput } from "./controls/walkInput";
 import { Scene } from "./scene/Scene";
-
-/** Where the camera starts, in front of the plot and above the street. */
-const START_OFFSET: [number, number, number] = [14, -16, 13];
 
 function NoWebGl() {
   return (
@@ -20,17 +21,22 @@ function NoWebGl() {
 
 /** The 3D house between its neighbours. */
 export function World(props: WorldProps) {
-  const { width } = props.house.plot;
-  const start = planToWorld([width / 2 + START_OFFSET[0], START_OFFSET[1], START_OFFSET[2]]);
+  const walkInputRef = useRef(createWalkInput());
   return (
-    <div className="relative h-full min-h-96 w-full bg-navy-900">
+    <div className="relative h-full min-h-96 w-full touch-none select-none bg-navy-900">
       <Canvas
         shadows dpr={[1, 2]} fallback={<NoWebGl />}
-        camera={{ fov: CAMERA_FOV, near: 0.05, far: 800, position: start }}
+        camera={{ fov: CAMERA_FOV, near: 0.05, far: 800, position: overviewPosition(props.house) }}
         onCreated={({ gl }) => { gl.toneMapping = AgXToneMapping; }}
       >
-        <Scene {...props} />
+        <Scene {...props} walkInputRef={walkInputRef} />
       </Canvas>
+      {props.mode === "walk" && (
+        <>
+          <WalkHelp />
+          <Joystick inputRef={walkInputRef} />
+        </>
+      )}
     </div>
   );
 }
