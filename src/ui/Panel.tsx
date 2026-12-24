@@ -6,7 +6,7 @@ interface PanelProps { title: string; intro?: ReactNode; children: ReactNode; fo
 /** The side panel of a step. The main action stays in view at the bottom while the rest scrolls. */
 export function Panel({ title, intro, children, footer, className }: PanelProps) {
   return (
-    <aside className={classNames("flex min-h-0 flex-col border-t border-navy-100 bg-white lg:border-l lg:border-t-0", className)}>
+    <aside className={classNames("flex h-full min-h-0 flex-col bg-white", className)}>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 lg:px-7 lg:py-7">
         <h1 className="text-2xl font-semibold leading-tight tracking-[-0.02em] text-navy-900 lg:text-[1.75rem]">{title}</h1>
         {intro && <p className="mt-2 leading-relaxed text-navy-400">{intro}</p>}

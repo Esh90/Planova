@@ -11,36 +11,47 @@ interface ChatPanelProps {
   placeholder: string;
   /** Replaces the first greeting, once the conversation is about something else. */
   greeting?: string;
+  /** The conversation is the whole screen: light words on the dark stage, with the newest question large. */
+  onStage?: boolean;
   /** Handles a suggestion that isn't a message, such as "Draw it now". Return true when handled. */
   onSuggestion?: (text: string) => boolean;
 }
 
-export function ChatPanel({ assistant, suggestions, placeholder, greeting, onSuggestion }: ChatPanelProps) {
+const LONG_ANSWER = 160;
+
+function lineLook(fromUser: boolean, onStage: boolean, newest: boolean, text: string): string {
+  if (!onStage) return classNames("leading-relaxed", fromUser ? "ml-auto max-w-[80%] rounded-lg bg-navy-500 px-4 py-2.5 text-white" : "max-w-[95%] text-navy-900");
+  if (fromUser) return "ml-auto max-w-[80%] rounded-2xl bg-white/15 px-5 py-3 leading-relaxed text-white backdrop-blur-sm";
+  if (!newest) return "max-w-[95%] leading-relaxed text-navy-100";
+  return classNames("text-balance font-medium tracking-[-0.025em] text-white", text.length > LONG_ANSWER ? "text-xl leading-snug lg:text-2xl" : "text-2xl leading-[1.15] lg:text-[2.75rem]");
+}
+
+export function ChatPanel({ assistant, suggestions, placeholder, greeting, onStage = false, onSuggestion }: ChatPanelProps) {
   const { lines, busy, unavailable, failed, send } = assistant;
   const end = useRef<HTMLDivElement>(null);
   const lastText = lines.at(-1)?.text;
+  const wide = onStage ? "max-w-3xl lg:px-10" : "max-w-2xl";
   useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [lastText, busy]);
 
   return (
     <section aria-label="Chat with Planova" className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto"><div className="mx-auto w-full max-w-2xl space-y-5 px-5 py-6" aria-live="polite">
-        {lines.map(({ id, role, text }) => (
-          <p key={id} className={classNames("w-fit whitespace-pre-wrap leading-relaxed",
-            role === "user" ? "ml-auto max-w-[80%] rounded-lg bg-navy-500 px-4 py-2.5 text-white" : "max-w-[95%] text-navy-900")}>{id === GREETING_ID ? greeting ?? text : text}</p>
+      <div className={classNames("min-h-0 flex-1 overflow-y-auto", onStage && "flex flex-col [mask-image:linear-gradient(to_bottom,transparent,black_4rem)] [scrollbar-width:none]")}><div className={classNames("mx-auto w-full space-y-5 px-5 py-6", wide, onStage && "mt-auto pt-10")} aria-live="polite">
+        {lines.map(({ id, role, text }, index) => (
+          <p key={id} className={classNames("w-fit whitespace-pre-wrap transition-all duration-500 starting:translate-y-3 starting:opacity-0 motion-reduce:transition-none", lineLook(role === "user", onStage, index === lines.length - 1, text))}>{id === GREETING_ID ? greeting ?? text : text}</p>
         ))}
-        {busy && lines.at(-1)?.role === "user" && <p className="animate-pulse text-navy-400 motion-reduce:animate-none">Planova is thinking…</p>}
+        {busy && lines.at(-1)?.role === "user" && <p className={classNames("animate-pulse motion-reduce:animate-none", onStage ? "text-xl text-navy-100" : "text-navy-400")}>Planova is thinking…</p>}
         {unavailable && <Notice>The assistant isn&apos;t available right now. The form and buttons still work.</Notice>}
         {failed && <Notice>That message didn&apos;t go through. Please try again, or use the form.</Notice>}
         <div ref={end} />
       </div></div>
-      <div className="mx-auto w-full max-w-2xl space-y-3 px-5 pb-4 pt-2">
+      <div className={classNames("mx-auto w-full space-y-3 px-5 pb-4 pt-2", wide, onStage && "lg:pb-8")}>
         {!busy && suggestions.length > 0 && (
           <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] *:shrink-0 sm:flex-wrap sm:overflow-visible" aria-label="Quick replies" role="group">
-            {suggestions.map((text) => <Chip key={text} onClick={() => { if (!onSuggestion?.(text)) send(text); }}>{text}</Chip>)}
+            {suggestions.map((text) => <Chip key={text} onNavy={onStage} onClick={() => { if (!onSuggestion?.(text)) send(text); }}>{text}</Chip>)}
           </div>
         )}
-        <ChatInput busy={busy} placeholder={placeholder} onSend={send} />
-        <p className="text-xs text-navy-400">
+        <ChatInput large={onStage} busy={busy} placeholder={placeholder} onSend={send} />
+        <p className={classNames("text-xs", onStage ? "text-navy-100" : "text-navy-400")}>
           Voice is sent to Deepgram and chat to an AI provider. We don&apos;t store either on our own servers.
         </p>
       </div>

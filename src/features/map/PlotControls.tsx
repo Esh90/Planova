@@ -55,7 +55,7 @@ export function PlotControls({ plot, onChange }: PlotControlsProps) {
       </fieldset>
       <fieldset>
         <legend className="text-sm font-semibold text-navy-900">Turn the plot to face the road</legend>
-        <p className="mt-1 text-sm text-navy-400">The thick sand-coloured line should lie along your road.</p>
+        <p className="mt-1 text-sm text-navy-400">The thick light green line should lie along your road.</p>
         <label className="mt-3 block text-sm">
           <span className="flex justify-between"><span>Direction</span><span className="font-medium text-navy-900">{plot.bearingDeg}°</span></span>
           <input type="range" min={0} max={359} value={plot.bearingDeg} className="mt-1 w-full accent-navy-500"

@@ -32,7 +32,7 @@ export function Studio({ startWithSample = false, find }: { startWithSample?: bo
   const isAvailable = (id: StepId) => id === "plot" || (id === "family" ? plot !== null : house !== null);
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-dvh flex-col bg-navy-900">
       <StudioHeader step={step} isAvailable={isAvailable} onStep={setStep} />
       <main className="min-h-0 flex-1">
         {step === "plot" && <MapStep initialPlot={plot} find={find} onConfirm={(next, around) => { setPlot(next, around); setStep("family"); }} />}

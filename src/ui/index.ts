@@ -7,3 +7,4 @@ export { Logo } from "./Logo";
 export { Notice } from "./Notice";
 export { Panel } from "./Panel";
 export { Segmented } from "./Segmented";
+export { Stage } from "./Stage";

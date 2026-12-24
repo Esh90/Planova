@@ -7,7 +7,7 @@ import { type Assistant, ChatPanel } from "@/features/chat";
 import { FloorPlan } from "@/features/plan2d";
 import { TestsPanel } from "@/features/tests-ui";
 import { useProject } from "@/store/project";
-import { Button, classNames, Icon, Notice, Segmented } from "@/ui";
+import { Button, classNames, Icon, Notice, Segmented, Stage } from "@/ui";
 import { hasWebGl } from "./webGl";
 
 const World = dynamic(() => import("@/features/world").then((module) => module.World), {
@@ -34,19 +34,8 @@ export function HouseStep({ house, assistant }: { house: House; assistant: Assis
     if (id !== "plan") setMode(id);
   };
 
-  return (
-    <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-cols-[minmax(0,1fr)_27rem] lg:grid-rows-1">
-      <div className="flex min-h-0 min-w-0 flex-col bg-white">
-        <div className="overflow-x-auto [scrollbar-width:none] border-b border-navy-50 px-3 py-2 lg:px-7 lg:py-3">
-          <Segmented label="View" value={showPlan ? "plan" : mode} onChange={pickView} className="w-fit"
-            options={VIEWS.map((view) => ({ ...view, disabled: view.id !== "plan" && !canShow3d }))} />
-        </div>
-        {!canShow3d && <Notice className="m-3">This device can&apos;t show 3D, so here is your floor plan. Every test still works.</Notice>}
-        <div className="min-h-0 flex-1">
-          {showPlan ? <FloorPlan house={house} test={activeTest} /> : <World house={house} neighbours={neighbours} mode={mode} activeTest={activeTest} />}
-        </div>
-      </div>
-      <aside className="flex min-h-0 flex-col border-t border-navy-100 bg-white lg:border-l lg:border-t-0">
+  const panel = (
+    <aside className="flex h-full min-h-0 flex-col">
         <div className="flex items-center gap-5 border-b border-navy-50 px-5 lg:px-7" role="group" aria-label="Panel">
           {TABS.map(({ id, label }) => (
             <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}
@@ -58,7 +47,21 @@ export function HouseStep({ house, assistant }: { house: House; assistant: Assis
           ? <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 lg:px-7"><TestsPanel /></div>
           : <div className="min-h-0 flex-1"><ChatPanel assistant={assistant} suggestions={CHANGE_IDEAS} placeholder="Describe a change" greeting={GREETING} /></div>}
         <p className="border-t border-navy-50 px-5 py-2.5 text-xs lg:px-7 text-navy-400">Concept plan. Not for construction. Have a licensed engineer or architect check it.</p>
-      </aside>
-    </div>
+    </aside>
+  );
+
+  return (
+    <Stage panel={panel}>
+      <div className="absolute inset-0 overflow-hidden lg:m-4 lg:mt-1 lg:rounded-2xl">
+        {showPlan
+          ? <div className="h-full px-3 pb-16 pt-2 lg:pb-20"><FloorPlan house={house} test={activeTest} /></div>
+          : <World house={house} neighbours={neighbours} mode={mode} activeTest={activeTest} />}
+      </div>
+      {!canShow3d && <Notice className="absolute inset-x-3 top-3 lg:inset-x-8 lg:top-6">This device can&apos;t show 3D, so here is your floor plan. Every test still works.</Notice>}
+      <div className="absolute inset-x-0 bottom-3 flex overflow-x-auto px-3 [scrollbar-width:none] lg:bottom-9">
+        <Segmented label="View" value={showPlan ? "plan" : mode} onChange={pickView} className="mx-auto w-fit shadow-2xl"
+          options={VIEWS.map((view) => ({ ...view, disabled: view.id !== "plan" && !canShow3d }))} />
+      </div>
+    </Stage>
   );
 }

@@ -20,5 +20,9 @@ Every third-party library, API, dataset, model, texture and AI tool used in Plan
 | MapLibre GL JS | Map | BSD-3-Clause |
 | Zod | Checking data | MIT |
 | Zustand | App state | MIT |
-| Mapterhorn terrain tiles and their data providers | Hills on the landing page | Open data, credited on the map (mapterhorn.com/attribution) |
-| Hanken Grotesk (Google Fonts) | Typeface | SIL Open Font License 1.1 |
+| Mapterhorn terrain tiles and their data providers | Hills in the city views | Open data, credited on the map (mapterhorn.com/attribution) |
+| Outfit (Google Fonts) | Typeface | SIL Open Font License 1.1 |
+| Pinyon Script (Google Fonts) | One word on the landing page | SIL Open Font License 1.1 |
+| House at dusk, photo by Lissete Laverde (unsplash.com/photos/7OFTxbGWqwk), colours changed | Landing page | Unsplash License |
+| Living room, photo by Lissete Laverde (unsplash.com/photos/v6QALWIY4o8), colours changed | Landing page and family step | Unsplash License |
+| SunCalc | Sun position for the shadows on the plot | BSD-2-Clause |
