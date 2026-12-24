@@ -67,10 +67,12 @@ describe("resizeRoom", () => {
     assert.equal(result.error.code, "too-small");
   });
 
-  it("refuses to move only part of a wider room's wall", () => {
+  it("moves the whole wall, so rooms beside the resized one move with it", () => {
     const result = apply(sampleHouse, { op: "resizeRoom", roomId: "lounge", side: "front", delta: 0.5 });
-    assert.ok(!result.ok);
-    assert.equal(result.error.code, "unsupported");
+    assert.ok(result.ok, !result.ok ? result.error.message : "");
+    assert.ok(Math.abs(roomOf(result.value, "lounge")!.y - 3.4) < EPSILON);
+    assert.ok(Math.abs(roomOf(result.value, "guest-lounge")!.y - 3.4) < EPSILON, "the guest lounge on the same wall grows too");
+    assert.ok(Math.abs(roomOf(result.value, "porch")!.d - 3.4) < EPSILON);
   });
 
   it("refuses to grow past the plot", () => {

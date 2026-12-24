@@ -39,7 +39,7 @@ interface PlotBoxesProps {
   landKind: string | null;
   checking: boolean;
   /** In Islamabad: how many plots of this size the whole city has, or null when the size isn't a standard one. */
-  city: { total: number | null } | null;
+  city: { total: number | null; place?: string } | null;
   /** The sector or society of the chosen plot. */
   area: string | null;
 }

@@ -4,7 +4,8 @@
 export const EXTRACT_BOX = { west: 72.75, east: 73.45, south: 33.45, north: 33.85 } as const;
 
 export {
-  BIG_AREAS_FILE, BOUNDARY_FILE, LAND_FILE, OUT_DIR, PLOTS_FILE, TILE_DEGREES, TILES_DIR, tileName, type CityArea, type CityData, type CityPlotRow, type CityTile,
+  BIG_AREAS_FILE, BOUNDARY_FILE, LAND_FILE, OUT_DIR, PLACES_FILE, PLOTS_FILE, TILE_DEGREES, TILES_DIR, tileName,
+  type CityArea, type CityData, type CityPlace, type CityPlotRow, type CityTile,
 } from "@/features/map/city/cityData";
 
 /** Where the data comes from, shown in the app's credits. */

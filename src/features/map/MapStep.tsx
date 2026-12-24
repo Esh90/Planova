@@ -5,9 +5,9 @@ import type { Neighbour, Plot } from "@/core/contracts";
 import { classNames, Stage } from "@/ui";
 import { AddressSearch } from "./AddressSearch";
 import { type Basemap, loadBasemap } from "./basemap";
-import { type City, CITY_NEAR_METRES, cityPoints, citySpot, citySpotsNear, inCity, isCitySpot, loadCity, presetOf } from "./city/cityData";
+import { type City, CITY_NEAR_METRES, boundsOf, cityPoints, citySpot, citySpotsIn, citySpotsNear, findPlace, inCity, isCitySpot, loadCity, presetOf } from "./city/cityData";
 import { LandLegend } from "./city/LandLegend";
-import { DEMO_PLOT } from "./demoPlot";
+import { DEMO_START } from "./demoPlot";
 import type { LngLat } from "./geo";
 import { ARRIVE_RIGHT, BOX, RISE } from "./glass";
 import { OpeningScreen } from "./OpeningScreen";
@@ -37,7 +37,11 @@ const MOST_CITY_SPOTS = 60;
 const NO_SATELLITE = "Satellite pictures are off right now, so you see a street map. You can still choose a plot.";
 const MAP_FAILED = "Part of the map didn’t load. You can still search for your plot and set its size.";
 
-interface Area { center: LngLat; address?: string }
+/** `name` is what was searched for, such as "F-7", so a whole sector can be shown. */
+interface Area { center: LngLat; address?: string; name?: string }
+const nameOf = (label: string) => label.split(",")[0].trim();
+/** At most this many plots of a searched place are listed and drawn as outlines; the markers show them all. */
+const MOST_PLACE_SPOTS = 200;
 const keyOf = ({ center: [lng, lat] }: Area) => `${lng.toFixed(6)},${lat.toFixed(6)}`;
 
 /**
@@ -81,12 +85,16 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
   const cityPlots = useMemo(() => (city && preset ? cityPoints(city, preset) : null), [city, preset]);
   const cityMode = city !== null && preset !== null && area !== null && !layout && inCity(city, area.center);
   const cityTotal = city && preset ? city.data.sizes[preset]?.length ?? 0 : null;
+  // The sector or society searched for, outlined in red and, until a plot is chosen, framed whole.
+  const place = useMemo(() => (city && area && inCity(city, area.center) ? findPlace(city, area.name, area.center) : null), [city, area]);
+  const frame = useMemo(() => (place?.exact && !chosen ? boundsOf(place.place) : null), [place, chosen]);
   const officialSpots = useMemo(() => (layout ? layout.map((p, i) => layoutSpot(p, i, land?.roads ?? [])) : []), [layout, land]);
   const spots = useMemo((): PlotSpot[] => {
     if (layout) return officialSpots.filter((spot) => !land || !isBuiltOn(spot, land.buildings));
+    if (cityMode && city && preset && place?.exact) return citySpotsIn(city, preset, place.place, MOST_PLACE_SPOTS);
     if (cityMode && city && preset && area) return citySpotsNear(city, preset, area.center, CITY_NEAR_METRES, MOST_CITY_SPOTS);
     return area && land ? findPlots(area.center, size, land) : [];
-  }, [layout, officialSpots, area, land, size, cityMode, city, preset]);
+  }, [layout, officialSpots, area, land, size, cityMode, city, preset, place]);
   const builtOfficial = layout ? officialSpots.length - spots.length : 0;
 
   useEffect(() => {
@@ -103,11 +111,11 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
     return () => clearTimeout(timer);
   }, [reached, trip.key]);
 
-  const lookAt = (center: LngLat, address: string | undefined, far: boolean) => {
+  const lookAt = (center: LngLat, address: string | undefined, far: boolean, name?: string) => {
     setOpening(false);
     setSelectedId(null);
     setChosen(null);
-    setArea({ center, address });
+    setArea({ center, address, name });
     setTrip(({ key }) => ({ key: key + 1, far }));
   };
   const choose = (spot: PlotSpot) => { setSelectedId(null); setChosen(spot); };
@@ -156,17 +164,17 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
         <PlotMap basemap={basemap} plot={plot} neighbours={neighbours} roads={focus ? roads : []} shade={sun.shade} opening={opening} selectedId={nextDoor?.id ?? null}
           trip={trip} reached={reached} onReached={setReached} hasTools={hasSearch} onPlace={(position) => lookAt(position, undefined, false)}
           onSelectNeighbour={setSelectedId} onError={() => setMapFailed(true)} blocked={landState === "building" || landState === "road" || landState === "public"}
-          focus={focus} spots={spots} chosenId={chosen?.id ?? null} onChooseSpot={choose} cityPlots={cityPlots} onChooseCityPlot={chooseCityPlot} landUse={landUse} />
+          focus={focus} spots={spots} chosenId={chosen?.id ?? null} onChooseSpot={choose} cityPlots={cityPlots} onChooseCityPlot={chooseCityPlot} landUse={landUse} searched={place?.place ?? null} frame={frame} />
       )}
       {!basemap && !opening && <p role="status" className={classNames(RISE, "absolute inset-0 grid place-items-center text-navy-100 delay-700")}>Loading the map…</p>}
       {opening && (
-        <OpeningScreen onExplore={() => setOpening(false)} onDemo={() => lookAt([DEMO_PLOT.center.lng, DEMO_PLOT.center.lat], DEMO_PLOT.address, true)}>
-          <AddressSearch large startWith={find} searchNow onChoose={({ position, label }) => lookAt(position, label, true)} />
+        <OpeningScreen onExplore={() => setOpening(false)} onDemo={() => lookAt(DEMO_START.center, DEMO_START.address, true)}>
+          <AddressSearch large startWith={find} searchNow onChoose={({ position, label }) => lookAt(position, label, true, nameOf(label))} />
         </OpeningScreen>
       )}
       {hasSearch && (
         <div className={classNames("absolute inset-x-2.5 top-2.5 z-20 lg:left-auto lg:right-3 lg:top-3 lg:w-98", ARRIVE_RIGHT)}>
-          <AddressSearch key={area?.address} startWith={area?.address} near={area?.center} onChoose={({ position, label }) => lookAt(position, label, true)} />
+          <AddressSearch key={area?.address} startWith={area?.address} near={area?.center} onChoose={({ position, label }) => lookAt(position, label, true, nameOf(label))} />
         </div>
       )}
       {!opening && !focus && <h1 className={classNames(BOX, RISE, "absolute bottom-16 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full px-6 py-3 font-medium")}>Search, or tap the area where you want a plot</h1>}
@@ -174,11 +182,11 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
         <>
           <h1 className="sr-only">Choose your plot</h1>
           <PlotBoxes plot={plot} size={size} spots={spots} finding={finding} couldNotLoad={(failed || roadsFailed) && !land && !cityMode} official={layout !== null}
-            city={cityMode ? { total: cityTotal ?? 0 } : city && area && !preset && inCity(city, area.center) ? { total: null } : null} area={chosen?.area ?? null}
+            city={cityMode ? { total: cityTotal ?? 0, place: place?.exact ? place.place.name : undefined } : city && area && !preset && inCity(city, area.center) ? { total: null } : null} area={chosen?.area ?? null}
             builtOfficial={builtOfficial} onImport={importLayout} onClearLayout={() => { setLayout(null); setChosen(null); }}
             sun={sun} road={plot ? nearestRoad(majorRoads(roads), plot.center)?.name ?? chosen?.road ?? null : null} neighbour={nextDoor} neighbourMessage={neighbourMessage} loading={loading}
             onSize={changeSize} onFloors={setFloors} onRemove={remove} onConfirm={() => plot && onConfirm(plot, neighbours)}
-            onRetry={() => area && lookAt(area.center, area.address, false)} land={landState} landKind={publicKind} checking={checking} />
+            onRetry={() => area && lookAt(area.center, area.address, false, area.name)} land={landState} landKind={publicKind} checking={checking} />
         </>
       )}
       {city && hasSearch && <LandLegend visible={landUse} onToggle={setLandUse} />}

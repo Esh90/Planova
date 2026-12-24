@@ -26,7 +26,7 @@ export interface CityData {
   sources: string[];
 }
 
-export interface City { data: CityData; boundary: LngLat[][] }
+export interface City { data: CityData; boundary: LngLat[][]; places: CityPlace[] }
 
 let loading: Promise<City> | null = null;
 
@@ -35,7 +35,8 @@ export function loadCity(): Promise<City> {
   loading ??= Promise.all([
     fetch(`${URL_BASE}/${PLOTS_FILE}`).then((response) => { if (!response.ok) throw new Error(`Islamabad plots: ${response.status}`); return response.json() as Promise<CityData>; }),
     fetch(`${URL_BASE}/${BOUNDARY_FILE}`).then((response) => { if (!response.ok) throw new Error(`Islamabad boundary: ${response.status}`); return response.json() as Promise<GeoJSON.Feature<GeoJSON.MultiPolygon>>; }),
-  ]).then(([data, boundary]) => ({ data, boundary: boundary.geometry.coordinates.map(([ring]) => ring as LngLat[]) }));
+    fetch(`${URL_BASE}/${PLACES_FILE}`).then((response) => { if (!response.ok) throw new Error(`Islamabad places: ${response.status}`); return response.json() as Promise<CityPlace[]>; }),
+  ]).then(([data, boundary, places]) => ({ data, boundary: boundary.geometry.coordinates.map(([ring]) => ring as LngLat[]), places }));
   // A failed load may be tried again later, such as after the connection comes back.
   loading.catch(() => { loading = null; });
   return loading;
@@ -108,4 +109,42 @@ export interface CityTile {
   buildings: { outline: LngLat[]; floors?: number }[];
   roads: { name: string | null; line: LngLat[]; halfWidth?: number; minor?: boolean }[];
   areas: CityArea[];
+}
+
+/** Named sectors, sub-sectors and societies with their outlines, for the boundary of a searched place. */
+export const PLACES_FILE = "places.json";
+export interface CityPlace { name: string; outlines: LngLat[][] }
+
+/** "Sector F 7", "f-7" and "F7" all read as "f7". */
+const normal = (name: string) => name.toLowerCase().replace(/^sector\s+/, "").replace(/[\s‐-―-]/g, "");
+const boxArea = (outlines: LngLat[][]) => {
+  const points = outlines.flat();
+  return (Math.max(...points.map(([x]) => x)) - Math.min(...points.map(([x]) => x))) * (Math.max(...points.map(([, y]) => y)) - Math.min(...points.map(([, y]) => y)));
+};
+
+/**
+ * The sector, sub-sector or society someone searched for. `exact` when the name matches, so the map
+ * shows all of it; otherwise the smallest one the place lies in, outlined for context only.
+ */
+export function findPlace(city: City, name: string | undefined, point: LngLat): { place: CityPlace; exact: boolean } | null {
+  const wanted = name ? normal(name) : "";
+  const named = wanted ? city.places.find((place) => normal(place.name) === wanted) : undefined;
+  if (named) return { place: named, exact: true };
+  const around = city.places.filter((place) => place.outlines.some((ring) => inside(ring, point)));
+  around.sort((a, b) => boxArea(a.outlines) - boxArea(b.outlines));
+  return around[0] ? { place: around[0], exact: false } : null;
+}
+
+/** The corners of the box around a place: west, south, east, north. */
+export function boundsOf(place: CityPlace): [number, number, number, number] {
+  const points = place.outlines.flat();
+  return [Math.min(...points.map(([x]) => x)), Math.min(...points.map(([, y]) => y)), Math.max(...points.map(([x]) => x)), Math.max(...points.map(([, y]) => y))];
+}
+
+/** Every plot of one size inside a place, as plots on offer, up to a number. */
+export function citySpotsIn(city: City, preset: PresetId, place: CityPlace, most: number): PlotSpot[] {
+  const [west, south, east, north] = boundsOf(place);
+  return (city.data.sizes[preset] ?? []).flatMap(([lng, lat], index) => (lng >= west && lng <= east && lat >= south && lat <= north
+    && place.outlines.some((ring) => inside(ring, [lng, lat])) ? [index] : []))
+    .slice(0, most).flatMap((index) => citySpot(city, preset, index) ?? []);
 }

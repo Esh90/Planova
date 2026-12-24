@@ -1,6 +1,6 @@
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { type RefObject, useEffect, useMemo, useRef } from "react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { type AnimationAction, AnimationMixer, type Group, Vector3 } from "three";
 import type { House, Vec3 } from "@/core/contracts";
 import { planToWorld } from "@/core/geometry";
@@ -42,6 +42,8 @@ export function Avatar({ house, kind, path, label, materials, walkerRef, onRoom,
   const route = useMemo(() => measurePath(path), [path]);
   const progress = useRef({ distance: 0, paused: 0, room: null as string | null, yaw: 0 });
   const actions = useRef<{ mixer: AnimationMixer; idle?: AnimationAction; walk?: AnimationAction } | null>(null);
+  // The room they are in, named over their head, so the walk says where it is going.
+  const [roomName, setRoomName] = useState<string | null>(null);
 
   const restartRef = useRef(onRestart);
   useEffect(() => { restartRef.current = onRestart; }, [onRestart]);
@@ -92,6 +94,7 @@ export function Avatar({ house, kind, path, label, materials, walkerRef, onRoom,
     if (room !== state.room) {
       state.room = room;
       onRoom(room);
+      setRoomName(house.rooms.find((r) => r.id === room)?.label ?? null);
     }
 
     const anim = actions.current;
@@ -109,7 +112,7 @@ export function Avatar({ house, kind, path, label, materials, walkerRef, onRoom,
     <group ref={group}>
       {typeof model === "string" ? <SimpleFigure materials={materials} /> : <primitive object={model.scene} />}
       <Html position={[0, LABEL_HEIGHT, 0]} center zIndexRange={[20, 0]}>
-        <div className="whitespace-nowrap rounded-full bg-navy-500 px-2.5 py-0.5 text-xs font-semibold text-white shadow">{label}</div>
+        <div className="whitespace-nowrap rounded-full bg-navy-500 px-2.5 py-0.5 text-xs font-semibold text-white shadow">{label}{roomName ? ` · ${roomName}` : ""}</div>
       </Html>
     </group>
   );

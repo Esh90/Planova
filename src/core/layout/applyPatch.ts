@@ -1,9 +1,11 @@
 import type { House, HousePatch, PatchError, PatchOp, Result } from "@/core/contracts";
 import { addRoom } from "./ops/addRoom";
+import { changeRoom } from "./ops/changeRoom";
 import { moveDoor } from "./ops/moveDoor";
 import { moveWindow } from "./ops/moveWindow";
 import { resizeRoom } from "./ops/resizeRoom";
 import { type OpResult, done, fail } from "./ops/result";
+import { splitRoom } from "./ops/splitRoom";
 import { findLayoutProblem, reachableRooms } from "./validate";
 
 function applyOp(house: House, op: PatchOp): OpResult {
@@ -14,6 +16,10 @@ function applyOp(house: House, op: PatchOp): OpResult {
       return resizeRoom(house, op);
     case "addRoom":
       return addRoom(house, op);
+    case "changeRoom":
+      return changeRoom(house, op);
+    case "splitRoom":
+      return splitRoom(house, op);
     case "moveWindow":
       return moveWindow(house, op);
     case "setScreen":

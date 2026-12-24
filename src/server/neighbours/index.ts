@@ -29,7 +29,8 @@ export async function findNeighbours(plot: Plot, source: NeighbourSource = overp
     if (local) {
       const neighbours = toNeighbours(local.buildings, plot);
       const land = { buildings: local.buildings.map(({ outline }) => outline), publicLand: local.publicLand, residential: local.residential, reach: RADIUS_METRES };
-      return neighbours.length ? { neighbours, origin: "mapped", ...land } : { neighbours: typicalBlocks(plot), origin: "typical", ...land };
+      // Every building here is known, so open land around the plot stays open: no stand-in houses.
+      return { neighbours, origin: "mapped", ...land };
     }
   }
   let buildings: LngLat[][] = [];

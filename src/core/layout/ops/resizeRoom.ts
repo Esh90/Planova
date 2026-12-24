@@ -26,26 +26,39 @@ function moveEdge(room: Room, alongX: boolean, oldLine: number, newLine: number)
 }
 
 /**
- * Grows a room towards one side (or shrinks it, with a negative delta). Rooms on that side give up
- * or take the same depth; doors and windows in the moved wall move with it.
+ * Grows a room towards one side (or shrinks it, with a negative delta) by moving the whole wall it
+ * stands on, the way a plan is redrawn: every room along that wall line, on either side, moves with it.
+ * Rooms on the far side give up the same depth; doors and windows in the wall move with it.
  */
 export function resizeRoom(house: House, op: Extract<PatchOp, { op: "resizeRoom" }>): OpResult {
   const room = house.rooms.find((r) => r.id === op.roomId);
   if (!room) return fail("not-found", "That room does not exist.");
   const { alongX, line, from, to, outward } = edge(room, op.side);
   const newLine = line + outward * op.delta;
-  const span = (r: Room) => (alongX ? [r.x, r.x + r.w] : [r.y, r.y + r.d]);
-  const opposite = (r: Room) => near(alongX ? (outward < 0 ? r.y + r.d : r.y) : (outward < 0 ? r.x + r.w : r.x), line);
-  const neighbours = house.rooms.filter((r) => r !== room && r.floor === room.floor && opposite(r)
-    && Math.min(span(r)[1], to) - Math.max(span(r)[0], from) > GEOMETRY_TOLERANCE);
-  const wider = neighbours.find((r) => span(r)[0] < from - GEOMETRY_TOLERANCE || span(r)[1] > to + GEOMETRY_TOLERANCE);
-  if (wider) return fail("unsupported", `${wider.label} is wider than ${room.label}, so only part of their wall could move.`);
+  const span = (r: Room): [number, number] => (alongX ? [r.x, r.x + r.w] : [r.y, r.y + r.d]);
+  // An edge on the line facing the same way as the moved one, or facing it from the far side.
+  const nearSide = (r: Room) => near(alongX ? (outward < 0 ? r.y : r.y + r.d) : (outward < 0 ? r.x : r.x + r.w), line);
+  const farSide = (r: Room) => near(alongX ? (outward < 0 ? r.y + r.d : r.y) : (outward < 0 ? r.x + r.w : r.x), line);
+  const onLine = house.rooms.filter((r) => r.floor === room.floor && (nearSide(r) || farSide(r)));
 
-  const changed = new Set([room.id, ...neighbours.map((r) => r.id)]);
-  const rooms = house.rooms.map((r) => (changed.has(r.id) ? moveEdge(r, alongX, line, newLine) : r));
+  // The wall runs on while rooms on either side keep touching it.
+  const wall = new Set([room.id]);
+  let [start, end] = [from, to];
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const r of onLine) {
+      const [a, b] = span(r);
+      if (wall.has(r.id) || Math.min(b, end) - Math.max(a, start) <= GEOMETRY_TOLERANCE) continue;
+      wall.add(r.id);
+      [start, end] = [Math.min(start, a), Math.max(end, b)];
+      grew = true;
+    }
+  }
+
+  const rooms = house.rooms.map((r) => (wall.has(r.id) ? moveEdge(r, alongX, line, newLine) : r));
   const movesWithWall = (o: Opening) => o.floor === room.floor && o.axis === (alongX ? "x" : "y")
-    && near(alongX ? o.center[1] : o.center[0], line) && o.between.some((id) => changed.has(id))
-    && (alongX ? o.center[0] : o.center[1]) > from - GEOMETRY_TOLERANCE && (alongX ? o.center[0] : o.center[1]) < to + GEOMETRY_TOLERANCE;
+    && near(alongX ? o.center[1] : o.center[0], line) && o.between.some((id) => wall.has(id))
+    && (alongX ? o.center[0] : o.center[1]) > start - GEOMETRY_TOLERANCE && (alongX ? o.center[0] : o.center[1]) < end + GEOMETRY_TOLERANCE;
   const openings = house.openings.map((o): Opening => (movesWithWall(o)
     ? { ...o, center: alongX ? [o.center[0], newLine] : [newLine, o.center[1]] }
     : o));

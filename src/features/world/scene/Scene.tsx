@@ -4,6 +4,7 @@ import type { WorldProps } from "@/core/contracts";
 import { AvatarMode } from "../avatar/AvatarMode";
 import { avatarRoute, routeCutHeight } from "../avatar/route";
 import { OrbitRig } from "../controls/OrbitRig";
+import { HouseBeacon } from "./HouseBeacon";
 import { WalkControls } from "../controls/WalkControls";
 import type { WalkInput } from "../controls/walkInput";
 import { Evidence } from "../evidence/Evidence";
@@ -75,9 +76,13 @@ export function Scene(props: Props) {
   useGlow(materials, light.glow);
   const route = useMemo(() => (mode === "avatar" ? avatarRoute(house, activeTest) : null), [mode, house, activeTest]);
   const [reached, setReached] = useState<ReadonlySet<string>>(new Set());
+  // The floor the walker is on, so the house is cut just above it and the camera can see in.
+  const [walkFloor, setWalkFloor] = useState(0);
   const onRoom = useCallback((id: string | null) => {
     if (id) setReached((rooms) => (rooms.has(id) ? rooms : new Set(rooms).add(id)));
-  }, []);
+    const floor = house.rooms.find((room) => room.id === id)?.floor;
+    if (floor !== undefined) setWalkFloor(floor);
+  }, [house]);
   const onRestart = useCallback(() => setReached(new Set()), []);
 
   // From above, the roof would hide a test's evidence, so the house opens like a doll's house.
@@ -85,7 +90,7 @@ export function Scene(props: Props) {
   const sun = sunMap !== null && mode === "orbit" && !viewingNeighbour && !build ? sunMap : null;
   const cut = sun ? sun.floor * house.storeyHeight + CUT_ABOVE_FLOOR : family ? familyCutHeight(house, CUT_ABOVE_FLOOR) : viewingNeighbour || build ? null
     : mode === "orbit" ? cutawayHeight(house, viewTest)
-      : mode === "avatar" ? routeCutHeight(house, route, CUT_ABOVE_FLOOR) : null;
+      : mode === "avatar" ? (route && !activeTest ? walkFloor * house.storeyHeight + CUT_ABOVE_FLOOR : routeCutHeight(house, route, CUT_ABOVE_FLOOR)) : null;
   useCutaway(materials, cut);
   const topFloor = Math.max(...house.rooms.map((room) => room.floor));
   const focus = sun ? houseFocus(house, sun.floor, "sun") : family ? houseFocus(house, topFloor, "family")
@@ -131,6 +136,7 @@ export function Scene(props: Props) {
             : <Intro house={house} riseRef={riseRef} onDone={onIntroDone} />)}
         </>
       )}
+      {mode === "orbit" && <HouseBeacon house={house} />}
       <PhotoCapture request={photo.request} onPhoto={photo.onPhoto} />
       <Effects quality={quality} />
     </PresenceContext>

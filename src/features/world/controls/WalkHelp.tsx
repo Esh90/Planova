@@ -4,8 +4,8 @@ import { type ReactNode, useState } from "react";
 import { classNames } from "@/ui";
 import { BAR, BAR_ITEM, CARD } from "../ui/look";
 
-/** Where the card sits: top right on phones, clear of the tools button; top centre on wide screens. */
-const PLACE = "absolute right-3 top-3 lg:left-1/2 lg:right-auto lg:top-6 lg:-translate-x-1/2";
+/** Where the card sits: top right on phones, clear of the tools button; top left on wide screens, above the studio tools and clear of the turn bar. */
+const PLACE = "absolute right-3 top-3 lg:left-6 lg:right-auto lg:top-5";
 /** The same width at which the studio puts its panel beside the view. */
 const WIDE = "(min-width: 64rem)";
 
@@ -17,9 +17,12 @@ function Key({ children }: { children: ReactNode }) {
   );
 }
 
+/** Two keys that do the same thing, such as W and the up arrow. */
+const Or = () => <span aria-hidden className="self-center text-[11px] text-navy-300">/</span>;
+
 function Row({ keys, label }: { keys: ReactNode; label: string }) {
   return (
-    <div className="flex items-center justify-between gap-4">
+    <div className="flex items-center justify-between gap-3">
       <span className="flex gap-1">{keys}</span>
       <span className="text-xs text-navy-500">{label}</span>
     </div>
@@ -42,14 +45,14 @@ function HelpCard({ title, children, touch }: { title: string; children: ReactNo
     );
   }
   return (
-    <section aria-label={title} className={classNames(PLACE, CARD, "w-72")}>
+    <section aria-label={title} className={classNames(PLACE, CARD, "max-w-[calc(100%-1.5rem)] p-3 lg:w-auto")}>
       <div className="mb-2 flex items-center justify-between">
         <h2 className="text-sm font-semibold text-navy-900">{title}</h2>
         <button type="button" onClick={() => setOpen(false)} className="rounded-full px-2.5 py-1 text-xs font-medium text-navy-500 transition-colors hover:bg-navy-50">
           Hide
         </button>
       </div>
-      <div className="flex flex-col gap-1.5 pointer-coarse:hidden">{children}</div>
+      <div className="grid gap-x-5 gap-y-1.5 pointer-coarse:hidden lg:grid-cols-2">{children}</div>
       <p className="hidden text-xs text-navy-500 pointer-coarse:block">{touch}</p>
     </section>
   );
@@ -59,10 +62,11 @@ function HelpCard({ title, children, touch }: { title: string; children: ReactNo
 export function WalkHelp() {
   return (
     <HelpCard title="Walking controls" touch="Drag to look around. Use the circle to walk and the buttons to turn or look up and down.">
-      <Row keys={<><Key>W</Key><Key>S</Key></>} label="Walk forward and back" />
-      <Row keys={<><Key>A</Key><Key>D</Key></>} label="Step sideways" />
-      <Row keys={<><Key>←</Key><Key>→</Key></>} label="Turn" />
-      <Row keys={<><Key>R</Key><Key>F</Key></>} label="Look up and down" />
+      <Row keys={<><Key>W</Key><Or /><Key>↑</Key></>} label="Walk forward" />
+      <Row keys={<><Key>S</Key><Or /><Key>↓</Key></>} label="Walk back" />
+      <Row keys={<><Key>A</Key><Or /><Key>D</Key></>} label="Step left or right" />
+      <Row keys={<><Key>←</Key><Or /><Key>Q</Key><Key>→</Key><Or /><Key>E</Key></>} label="Turn" />
+      <Row keys={<><Key>R</Key><Or /><Key>F</Key></>} label="Look up or down" />
       <Row keys={<Key>Shift</Key>} label="Hurry" />
       <Row keys={<Key>Drag</Key>} label="Look around" />
     </HelpCard>

@@ -105,6 +105,10 @@ export const PatchOp = z.discriminatedUnion("op", [
     op: z.literal("addRoom"), type: RoomType, floor: z.number().int().min(0).max(MAX_FLOORS - 1),
     overRoomId: z.string().optional(), label: z.string(),
   }),
+  /** Turns a room into another kind or name in place, keeping its walls, doors and windows: a store into a dirty kitchen. */
+  z.object({ op: z.literal("changeRoom"), roomId: z.string(), type: RoomType.optional(), label: z.string() }),
+  /** Takes a strip "size" metres deep off one side of a room for a new room, with a door between the two. */
+  z.object({ op: z.literal("splitRoom"), roomId: z.string(), side: Side, size: z.number().positive(), type: RoomType, label: z.string() }),
   z.object({ op: z.literal("setScreen"), openingId: z.string(), screen: Screen }),
   z.object({ op: z.literal("moveWindow"), openingId: z.string(), toSide: Side }),
   z.object({ op: z.literal("setFinish"), key: z.enum(["wall", "floor", "accent"]), value: z.string() }),

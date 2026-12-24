@@ -14,7 +14,8 @@ import { showSatellite } from "./mapStyle";
 import { MapTools } from "./MapTools";
 import { openMap } from "./openMap";
 import { CityCounts } from "./city/CityCounts";
-import { drawCityPlots, showLandUse } from "./city/cityLayers";
+import type { CityPlace } from "./city/cityData";
+import { drawCityPlots, drawPlace, showLandUse } from "./city/cityLayers";
 import { drawNeighbours, drawPlot, drawShade, drawSpots } from "./plotLayers";
 import type { PlotSpot } from "./plotFinder";
 import { SpotMarkers } from "./SpotMarkers";
@@ -53,12 +54,15 @@ interface PlotMapProps {
   onChooseCityPlot: (index: number) => void;
   /** Colour the map by what the land is used for. */
   landUse: boolean;
+  /** The sector or society searched for, outlined in red; framed whole when `frame` is set. */
+  searched: CityPlace | null;
+  frame: [number, number, number, number] | null;
 }
 
 /** The street map already has its street names. */
 const NO_ROADS: Road[] = [];
 
-export function PlotMap({ basemap, plot, neighbours, roads, shade, opening, selectedId, trip, reached, onReached, hasTools, onPlace, onSelectNeighbour, onError, blocked = false, focus, spots, chosenId, onChooseSpot, cityPlots, onChooseCityPlot, landUse }: PlotMapProps) {
+export function PlotMap({ basemap, plot, neighbours, roads, shade, opening, selectedId, trip, reached, onReached, hasTools, onPlace, onSelectNeighbour, onError, blocked = false, focus, spots, chosenId, onChooseSpot, cityPlots, onChooseCityPlot, landUse, searched, frame }: PlotMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [satellite, setSatellite] = useState(basemap.satellite !== null);
@@ -89,6 +93,7 @@ export function PlotMap({ basemap, plot, neighbours, roads, shade, opening, sele
   useEffect(() => { if (map) drawSpots(map, spots, chosenId); }, [map, spots, chosenId]);
   useEffect(() => { if (map) drawCityPlots(map, cityPlots ?? { type: "FeatureCollection", features: [] }); }, [map, cityPlots]);
   useEffect(() => { if (map) showLandUse(map, landUse); }, [map, landUse]);
+  useEffect(() => { if (map) drawPlace(map, searched); }, [map, searched]);
 
   useEffect(() => {
     if (map && basemap.satellite) showSatellite(map, satellite);
@@ -97,7 +102,7 @@ export function PlotMap({ basemap, plot, neighbours, roads, shade, opening, sele
   const explore = useEffectEvent(() => (map && !focus ? lookAround(map) : undefined));
   useEffect(() => (opening ? undefined : explore()), [map, opening]);
 
-  const go = useEffectEvent(() => (map && focus ? arriveAt(map, focus, trip.far, () => reach(trip.key)) : undefined));
+  const go = useEffectEvent(() => (map && focus ? arriveAt(map, focus, trip.far, () => reach(trip.key), frame ?? undefined) : undefined));
   useEffect(() => (trip.key > 0 ? go() : undefined), [map, trip.key]);
 
   return (

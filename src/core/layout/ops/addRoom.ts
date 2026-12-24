@@ -41,7 +41,7 @@ function spareRoom(upper: Room[], op: AddRoom, keep: [number, number][]): Room |
 
 /** Adds a room upstairs: over a ground room, carved from the terrace, or in place of a spare room. */
 export function addRoom(house: House, op: AddRoom): OpResult {
-  if (op.floor === 0) return fail("unsupported", "There is no free space on the ground floor. Try adding the room upstairs.");
+  if (op.floor === 0) return fail("unsupported", "The ground floor has no empty space. Take a strip off a roomy room for it, or turn a room such as the store into it.");
   const below = house.rooms.filter((r) => r.floor === op.floor - 1 && !OUTDOOR_ROOM_TYPES.has(r.type));
   const upper = house.rooms.filter((r) => r.floor === op.floor);
   if (below.length === 0) return fail("unsupported", "There is nothing below to build on.");

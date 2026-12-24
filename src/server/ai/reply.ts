@@ -5,8 +5,9 @@ import type { AiProvider } from "./providers";
 import { createTools, needsAnswer, testsFor } from "./tools";
 
 const FIRST_WORDS_TIMEOUT_MS = 4000;
-const TOTAL_TIMEOUT_MS = 30_000;
-const MAX_STEPS = 4;
+const TOTAL_TIMEOUT_MS = 45_000;
+/** Room for several tries at a change the plan first refuses, and the answer after them. */
+const MAX_STEPS = 8;
 const MAX_OUTPUT_TOKENS = 700;
 const RECENT_MESSAGES = 24;
 
@@ -57,6 +58,31 @@ async function waitForContent(stream: ReadableStream<Part>, onFailure: (error: u
   });
 }
 
+const TEXT_PARTS = new Set<Part["type"]>(["text-start", "text-delta", "text-end"]);
+
+/**
+ * Words written in the same step as an edit come before its result, such as "Done, I've added it",
+ * and may be wrong once the result is in. They are held back and dropped; only words written after
+ * the last result reach the family, so the assistant never says one thing and then the opposite.
+ */
+function afterResultsOnly(stream: ReadableStream<Part>): ReadableStream<Part> {
+  let held: Part[] = [];
+  let acted = false;
+  return stream.pipeThrough(new TransformStream<Part, Part>({
+    transform(part, controller) {
+      if (part.type === "start-step") { held = []; acted = false; }
+      if (part.type === "tool-call" && needsAnswer(part.toolName)) acted = true;
+      if (TEXT_PARTS.has(part.type)) { held.push(part); return; }
+      if (part.type === "finish-step") {
+        if (!acted) held.forEach((text) => controller.enqueue(text));
+        held = [];
+      }
+      controller.enqueue(part);
+    },
+    flush(controller) { held.forEach((text) => controller.enqueue(text)); },
+  }));
+}
+
 /** Tries each provider in turn. Returns null when none of them answers. */
 export async function streamReply(
   request: ChatRequest, providers: AiProvider[], emit: (event: ChatEvent) => void, abortSignal?: AbortSignal,
@@ -80,7 +106,7 @@ export async function streamReply(
         onError: () => undefined, // Logged once in waitForContent, or shown by the chat if it happens mid-reply.
       });
       const stream = await waitForContent(result.stream, (error) => logFailure(provider, error));
-      if (stream) return stream;
+      if (stream) return afterResultsOnly(stream);
     } catch (error) {
       logFailure(provider, error);
     }

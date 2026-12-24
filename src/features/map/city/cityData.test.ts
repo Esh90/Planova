@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import { categoryOf, kindOf } from "../landKinds";
 import { PLOT_PRESETS } from "../plotSizes";
-import { type City, citySpot, citySpotsNear, inCity, isCitySpot, presetOf } from "./cityData";
+import { type City, citySpot, citySpotsIn, citySpotsNear, findPlace, inCity, isCitySpot, presetOf } from "./cityData";
 
 const [small, medium] = PLOT_PRESETS;
 // A square "city" about 1 km across with three medium plots: two close together, one 600 m away.
@@ -12,6 +12,10 @@ const city: City = {
     sizes: { medium: [[73.002, 33.702, 90, 0, 0], [73.0021, 33.702, 90, 0, -1], [73.008, 33.706, 180, -1, 0]] },
     roads: ["Street 12"], areas: ["G-11/2"], sources: [],
   },
+  places: [
+    { name: "G-11", outlines: [[[73, 33.7], [73.01, 33.7], [73.01, 33.71], [73, 33.71]]] },
+    { name: "G-11/2", outlines: [[[73, 33.7], [73.005, 33.7], [73.005, 33.705], [73, 33.705]]] },
+  ],
 };
 
 it("knows which places are inside the city", () => {
@@ -50,4 +54,18 @@ it("sorts land into map groups and plain words", () => {
   assert.equal(categoryOf({ highway: "residential" }), null);
   assert.equal(kindOf({ landuse: "construction" }), "construction site");
   assert.equal(kindOf({ landuse: "residential" }), null, "homes are not blocked land");
+});
+
+it("finds the place searched for by name, however it is written", () => {
+  assert.deepEqual(findPlace(city, "Sector G 11", [73.009, 33.709]), { place: city.places[0], exact: true });
+  assert.equal(findPlace(city, "g-11/2", [73.009, 33.709])?.place.name, "G-11/2");
+});
+
+it("otherwise outlines the smallest place the spot lies in", () => {
+  assert.deepEqual(findPlace(city, "Street 12", [73.002, 33.702]), { place: city.places[1], exact: false });
+  assert.equal(findPlace(city, "Street 12", [73.5, 33.5]), null);
+});
+
+it("lists the plots inside a place", () => {
+  assert.deepEqual(citySpotsIn(city, "medium", city.places[1], 10).map(({ id }) => id), ["city-medium-0", "city-medium-1"]);
 });
