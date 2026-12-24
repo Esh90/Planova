@@ -44,7 +44,8 @@ export function PlotMap({ plot, neighbours, selectedId, flyKey, onPlace, onSelec
       attributionControl: { compact: false, customAttribution: hasSatellite ? ESRI_CREDIT : undefined },
     });
     instance.addControl(new NavigationControl({ visualizePitch: true }), "top-right");
-    instance.on("load", () => {
+    // Not "load": that waits for every map picture, so one slow picture would block placing a plot.
+    instance.once("style.load", () => {
       addPlotLayers(instance);
       trackPlotPointer(instance, { getPlot: () => currentPlot(), onPlace: (p) => place(p), onSelect: (id) => select(id) });
       setMap(instance);
