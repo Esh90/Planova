@@ -51,14 +51,14 @@ export function HouseStep({ house, assistant }: { house: House; assistant: Assis
   );
 
   return (
-    <Stage panel={panel}>
+    <Stage panel={panel} tall={showPlan}>
       <div className="absolute inset-0 overflow-hidden">
         {showPlan
-          ? <div className="h-full px-3 pb-16 pt-2 lg:pb-20"><FloorPlan house={house} test={activeTest} /></div>
+          ? <div className="h-full px-2 pb-[4.25rem] pt-2 lg:px-3 lg:pb-[5.75rem] lg:pt-3"><FloorPlan house={house} test={activeTest} /></div>
           : <World house={house} neighbours={neighbours} mode={mode} activeTest={activeTest} />}
       </div>
       {!canShow3d && <Notice className="absolute inset-x-3 top-3 lg:inset-x-8 lg:top-6">This device can&apos;t show 3D, so here is your floor plan. Every test still works.</Notice>}
-      <div className="absolute inset-x-0 bottom-3 flex overflow-x-auto px-3 [scrollbar-width:none] lg:bottom-9">
+      <div className="absolute inset-x-0 bottom-3 flex overflow-x-auto px-3 [scrollbar-width:none] lg:bottom-6">
         <Segmented label="View" value={showPlan ? "plan" : mode} onChange={pickView} className="mx-auto w-fit shadow-2xl"
           options={VIEWS.map((view) => ({ ...view, disabled: view.id !== "plan" && !canShow3d }))} />
       </div>

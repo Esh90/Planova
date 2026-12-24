@@ -53,7 +53,7 @@ export function PlanStep({ house, assumptions, onApprove, onBack }: PlanStepProp
   );
   return (
     <Stage tall panel={panel}>
-      <div className="absolute inset-0 p-3 lg:p-6"><FloorPlan house={house} drawn focusId={focusId} onFocus={setFocusId} /></div>
+      <div className="absolute inset-0 p-2 lg:p-3"><FloorPlan house={house} drawn focusId={focusId} onFocus={setFocusId} /></div>
     </Stage>
   );
 }

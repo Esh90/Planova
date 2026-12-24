@@ -1,4 +1,4 @@
-import type { House, Opening, Room, Vec2, Vec3 } from "@/core/contracts";
+import type { House, Room, Vec2, Vec3 } from "@/core/contracts";
 
 /** Pure helpers that turn plan metres into SVG coordinates. SVG y grows downwards, so the road is at the bottom. */
 export type FlipY = (y: number) => number;
@@ -10,22 +10,6 @@ export const isOutdoor = (room: Room): boolean => OUTDOOR.has(room.type);
 export const floorsOf = (house: House): number[] => [...new Set(house.rooms.map(({ floor }) => floor))].sort();
 
 const EDGE_TOLERANCE = 0.02;
-
-/** Line from one side of an opening to the other. */
-export function openingEnds({ center: [x, y], width, axis }: Opening): [Vec2, Vec2] {
-  const half = width / 2;
-  return axis === "x" ? [[x - half, y], [x + half, y]] : [[x, y - half], [x, y + half]];
-}
-
-/** A door leaf standing open into the room it serves, with the quarter circle it sweeps. */
-export function doorSwing(door: Opening, served: Room | undefined, flip: FlipY): string {
-  const [[hx, hy], [ex, ey]] = openingEnds(door);
-  const middle: Vec2 = served ? [served.x + served.w / 2, served.y + served.d / 2] : [hx, hy];
-  const inward = door.axis === "x" ? Math.sign(middle[1] - hy) || 1 : Math.sign(middle[0] - hx) || 1;
-  const tip: Vec2 = door.axis === "x" ? [hx, hy + inward * door.width] : [hx + inward * door.width, hy];
-  const cross = (tip[0] - hx) * (ey - hy) - (tip[1] - hy) * (ex - hx);
-  return `M ${hx} ${flip(hy)} L ${tip[0]} ${flip(tip[1])} A ${door.width} ${door.width} 0 0 ${cross > 0 ? 0 : 1} ${ex} ${flip(ey)}`;
-}
 
 export const toPoints = (path: (Vec2 | Vec3)[], flip: FlipY): string => path.map(([x, y]) => `${x},${flip(y)}`).join(" ");
 
