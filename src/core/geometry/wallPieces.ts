@@ -1,5 +1,5 @@
 import type { House, Opening } from "@/core/contracts";
-import { BOUNDARY_WALL_HEIGHT, GEOMETRY_TOLERANCE, PARAPET_HEIGHT, WALL_THICKNESS } from "./constants";
+import { BOUNDARY_WALL_HEIGHT, GEOMETRY_TOLERANCE, OUTDOOR_ROOM_TYPES, PARAPET_HEIGHT, WALL_THICKNESS } from "./constants";
 import { acrossWall, allOpenings, alongWall } from "./openings";
 import { near } from "./rect";
 import { buildWalls, type Wall, type WallKind } from "./walls";
@@ -15,6 +15,8 @@ export interface WallPiece {
   to: number;
   bottom: number;
   top: number;
+  /** Whether an indoor room touches the [negative, positive] face, which decides its finish. */
+  indoorSides: [boolean, boolean];
 }
 
 export function wallHeight(kind: WallKind, storeyHeight: number): number {
@@ -36,8 +38,10 @@ export function openingsInWall(wall: Wall, openings: Opening[]): (Opening & { fr
 export function splitWall(wall: Wall, openings: Opening[], storeyHeight: number): WallPiece[] {
   const bottom = wall.floor * storeyHeight;
   const top = bottom + wallHeight(wall.kind, storeyHeight);
-  const piece = (from: number, to: number, low = bottom, high = top): WallPiece =>
-    ({ wallId: wall.id, kind: wall.kind, floor: wall.floor, axis: wall.axis, at: wall.at, from, to, bottom: low, top: high });
+  const piece = (from: number, to: number, low = bottom, high = top): WallPiece => ({
+    wallId: wall.id, kind: wall.kind, floor: wall.floor, axis: wall.axis, at: wall.at, from, to,
+    bottom: low, top: high, indoorSides: [false, false],
+  });
   const pieces: WallPiece[] = [];
   let cursor = wall.from;
   for (const opening of openingsInWall(wall, openings)) {
@@ -64,15 +68,22 @@ function endAdjustment(wall: Wall, end: number, walls: Wall[], storeyHeight: num
   return owner ? -half : half;
 }
 
+function indoorSides(wall: Wall, piece: WallPiece, indoor: ReadonlySet<string>): [boolean, boolean] {
+  const spans = wall.spans.filter((span) => span.to > piece.from + GEOMETRY_TOLERANCE && span.from < piece.to - GEOMETRY_TOLERANCE);
+  return [spans.some((span) => indoor.has(span.sides[0])), spans.some((span) => indoor.has(span.sides[1]))];
+}
+
 /** Every solid piece of wall in the house, with corners closed. */
 export function buildWallPieces(house: House): WallPiece[] {
   const walls = buildWalls(house);
   const openings = allOpenings(house);
+  const indoor = new Set(house.rooms.filter((room) => !OUTDOOR_ROOM_TYPES.has(room.type)).map((room) => room.id));
   return walls.flatMap((wall) => {
     const startShift = endAdjustment(wall, wall.from, walls, house.storeyHeight);
     const endShift = endAdjustment(wall, wall.to, walls, house.storeyHeight);
     return splitWall(wall, openings, house.storeyHeight).map((piece) => ({
       ...piece,
+      indoorSides: indoorSides(wall, piece, indoor),
       from: near(piece.from, wall.from) ? piece.from - startShift : piece.from,
       to: near(piece.to, wall.to) ? piece.to + endShift : piece.to,
     }));

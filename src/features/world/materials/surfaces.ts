@@ -1,0 +1,42 @@
+import type { House, Room } from "@/core/contracts";
+
+/** Every kind of surface the house is drawn with. One material each. */
+export type Surface =
+  | "wallInterior" | "wallExterior" | "ceiling" | "roof" | "boundary"
+  | "marble" | "wood" | "tile" | "terrazzo" | "concrete" | "pavers" | "terraceTile"
+  | "accent" | "frame" | "metal" | "glass" | "frostedGlass" | "slats"
+  | "ground" | "street" | "kerb" | "neighbour" | "neighbourRoof";
+
+export type FloorSurface = Extract<Surface, "marble" | "wood" | "tile" | "terrazzo" | "concrete" | "pavers" | "terraceTile">;
+
+const FLOOR_FINISHES: Record<string, FloorSurface> = {
+  marble: "marble", wood: "wood", oak: "wood", walnut: "wood", tile: "tile", tiles: "tile",
+  terrazzo: "terrazzo", concrete: "concrete", cement: "concrete",
+};
+
+/** The floor the user chose, for the main living rooms. Unknown names fall back to marble. */
+export function chosenFloor(house: House): FloorSurface {
+  const name = house.finishes.floor.toLowerCase();
+  const match = Object.keys(FLOOR_FINISHES).find((key) => name.includes(key));
+  return match ? FLOOR_FINISHES[match] : "marble";
+}
+
+/** Wet and outdoor rooms keep a practical floor whatever finish is chosen. */
+export function floorSurfaceFor(room: Room, house: House): FloorSurface {
+  switch (room.type) {
+    case "porch":
+    case "yard":
+      return "pavers";
+    case "terrace":
+      return "terraceTile";
+    case "washroom":
+    case "kitchen":
+      return "tile";
+    case "bedroom":
+      return chosenFloor(house) === "marble" ? "wood" : chosenFloor(house);
+    case "store":
+      return "concrete";
+    default:
+      return chosenFloor(house);
+  }
+}
