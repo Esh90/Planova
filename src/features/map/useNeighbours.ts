@@ -6,7 +6,6 @@ import { Neighbour, type Plot } from "@/core/contracts";
 import { lngLatToPlan, planToLngLat } from "./geo";
 
 const WAIT_MS = 450;
-const NO_BUILDINGS: [number, number][][] = [];
 /** Buildings were fetched around a point; they still describe the ground this far from it, in metres. */
 const STILL_COVERED = 40;
 const METRES_PER_DEGREE = 111_320;
