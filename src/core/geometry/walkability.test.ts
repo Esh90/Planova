@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { sampleHouse, sampleHouseUpstairs, sampleNeighbours } from "@/core/fixtures";
-import { OUTSIDE, buildColliders, rectCenter, resolveMove, routeWaypoints, simulateWalk } from "@/core/geometry";
+import { OUTSIDE, buildColliders, isWalkableRoom, rectCenter, resolveMove, routeWaypoints, simulateWalk } from "@/core/geometry";
 
 const ARRIVED = 0.15;
 
 for (const house of [sampleHouse, sampleHouseUpstairs]) {
   describe(`walking ${house.id}`, () => {
-    // The sample's back yard is a 0.5 m strip with no door, so nobody can walk there.
-    for (const room of house.rooms.filter((r) => r.type !== "yard")) {
+    // The sample's 0.5 m back yard is a light-and-air gap too narrow to stand in, so it has no way in.
+    for (const room of house.rooms.filter(isWalkableRoom)) {
       it(`reaches ${room.id} from the street gate`, () => {
         const points = routeWaypoints(house, OUTSIDE, room.id);
         assert.ok(points, "no route");
@@ -20,6 +20,11 @@ for (const house of [sampleHouse, sampleHouseUpstairs]) {
     }
   });
 }
+
+it("treats the sample's narrow back yard as a light gap, not a room", () => {
+  const yard = sampleHouse.rooms.find((r) => r.id === "yard");
+  assert.ok(yard && !isWalkableRoom(yard));
+});
 
 it("stops a walker at a wall", () => {
   const colliders = buildColliders(sampleHouse);

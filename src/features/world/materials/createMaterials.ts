@@ -2,6 +2,7 @@ import { Color, DoubleSide, type Material, MeshPhysicalMaterial, MeshStandardMat
 import type { House } from "@/core/contracts";
 import { ACCENTS, SURFACE_LOOKS, type SurfaceLook, WALL_PAINTS, findNamed } from "./palette";
 import { patternTextures } from "./proceduralTextures";
+import { SCANS, type Scan, loadScan } from "./scans";
 import type { Surface } from "./surfaces";
 
 export type SurfaceMaterials = Record<Surface, Material>;
@@ -20,6 +21,25 @@ function standard(look: SurfaceLook): MeshStandardMaterial {
     }
   }
   return material;
+}
+
+/**
+ * Swaps the drawn texture for the photo scan once it has loaded. Until then, or if it never loads,
+ * the drawn one stays, so the first view never waits for a download.
+ */
+function upgradeToScan(material: MeshStandardMaterial, scan: Scan, look: SurfaceLook): void {
+  loadScan(scan).then((textures) => {
+    if (!textures) return;
+    const [r, g, b] = scan.lookTint ? look.tint.map((c) => Math.min(1, c * (scan.lookTint ?? 1))) : scan.tint ?? [1, 1, 1];
+    material.map = scan.reliefOnly ? null : textures.map;
+    material.normalMap = textures.normal;
+    material.roughnessMap = textures.rough;
+    material.bumpMap = null;
+    // The roughness photo decides how glossy each spot is.
+    material.roughness = 1;
+    material.color.setRGB(r, g, b, SRGBColorSpace);
+    material.needsUpdate = true;
+  });
 }
 
 function glass(look: SurfaceLook): MeshPhysicalMaterial {
@@ -47,7 +67,14 @@ export function createMaterials(finishes: House["finishes"]): SurfaceMaterials {
   const materials = {} as SurfaceMaterials;
   for (const surface of Object.keys(looks) as Surface[]) {
     const look = looks[surface];
-    materials[surface] = look.opacity !== undefined ? glass(look) : standard(look);
+    if (look.opacity !== undefined) {
+      materials[surface] = glass(look);
+      continue;
+    }
+    const material = standard(look);
+    const scan = SCANS[surface];
+    if (scan) upgradeToScan(material, scan, look);
+    materials[surface] = material;
   }
   return materials;
 }

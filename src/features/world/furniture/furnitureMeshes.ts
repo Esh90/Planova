@@ -1,10 +1,11 @@
 import type { BufferGeometry } from "three";
 import type { House } from "@/core/contracts";
-import { type FurnitureItem, placeFurniture } from "@/core/layout/furniture";
+import type { FurnitureItem, FurnitureKind } from "@/core/layout/furniture";
 import { GROUND_FLOOR_LIFT, UPPER_FLOOR_LIFT } from "../constants";
 import type { Surface } from "../materials/surfaces";
 import { QuadBuffer, planBox } from "../mesh/quadBuffer";
-import { partsOf } from "./parts";
+import { type FurnitureModel, fitScale } from "./models";
+import { partsOf, tvScreen } from "./parts";
 
 /** Plan directions of a piece's front and its right-hand side. */
 const AXES: Record<FurnitureItem["facing"], { front: [number, number]; right: [number, number] }> = {
@@ -14,16 +15,24 @@ const AXES: Record<FurnitureItem["facing"], { front: [number, number]; right: [n
   right: { front: [1, 0], right: [0, 1] },
 };
 
-/** Every piece of furniture, merged into one geometry per surface so the whole house is a few draw calls. */
-export function buildFurnitureMeshes(house: House): Partial<Record<Surface, BufferGeometry>> {
+/**
+ * Built furniture, merged into one geometry per surface so the whole house is a few draw calls.
+ * Pieces with a scanned model are skipped, except the TV that stands on a scanned unit.
+ */
+export function buildFurnitureMeshes(
+  house: House, items: FurnitureItem[], models: Partial<Record<FurnitureKind, FurnitureModel>> = {},
+): Partial<Record<Surface, BufferGeometry>> {
   const buffers = new Map<Surface, QuadBuffer>();
-  for (const item of placeFurniture(house)) {
+  for (const item of items) {
     const { front, right } = AXES[item.facing];
     const sideways = item.facing === "left" || item.facing === "right";
     const [cx, cy] = [item.x + item.w / 2, item.y + item.d / 2];
     const level = item.floor * house.storeyHeight + (item.floor === 0 ? GROUND_FLOOR_LIFT : UPPER_FLOOR_LIFT);
     const toPlan = (lx: number, lz: number): [number, number] => [cx + right[0] * lx + front[0] * lz, cy + right[1] * lx + front[1] * lz];
-    for (const part of partsOf(item.kind, sideways ? item.d : item.w)) {
+    const model = models[item.kind];
+    const parts = !model ? partsOf(item.kind, sideways ? item.d : item.w)
+      : item.kind === "tvUnit" ? tvScreen(model.size.y * fitScale(item, model)) : [];
+    for (const part of parts) {
       // Turns are in quarter turns, so every box stays square to the plan.
       const [ax, ay] = toPlan(part.min[0], part.min[2]);
       const [bx, by] = toPlan(part.max[0], part.max[2]);

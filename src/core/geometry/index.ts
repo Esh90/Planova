@@ -1,6 +1,7 @@
 export * from "./collision";
 export * from "./constants";
 export * from "./openings";
+export * from "./pathfinding";
 export * from "./planToWorld";
 export * from "./rect";
 export * from "./roomGraph";

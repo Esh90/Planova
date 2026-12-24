@@ -62,11 +62,7 @@ function washroom(space: RoomSpace) {
 }
 
 function terrace(space: RoomSpace) {
-  const table = againstAnyWall(space, "outdoorTable", wallsByPreference(space));
-  if (table) {
-    beside(space, "outdoorChair", table, -1);
-    beside(space, "outdoorChair", table, 1);
-  }
+  againstAnyWall(space, "outdoorSet", wallsByPreference(space));
   againstAnyWall(space, "plant", wallsByPreference(space));
 }
 

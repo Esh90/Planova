@@ -1,4 +1,4 @@
-import { FURNITURE, type FurnitureKind } from "@/core/layout/furniture";
+import { FURNITURE, type FurnitureKind, TV_CABINET_HEIGHT } from "@/core/layout/furniture";
 import type { Surface } from "../materials/surfaces";
 
 /**
@@ -12,6 +12,14 @@ const box = (surface: Surface, x0: number, y0: number, z0: number, x1: number, y
 
 /** A full-size block, for cabinets and other plain pieces. */
 const block = (surface: Surface, w: number, h: number, d: number) => [box(surface, -w / 2, 0, -d / 2, w / 2, h, d / 2)];
+
+/** A wall-hung-style TV on a short stand, sitting on whatever unit is below it. */
+export function tvScreen(unitHeight: number): Part[] {
+  return [
+    box("metal", -0.12, unitHeight - 0.02, -0.12, 0.12, unitHeight + 0.1, 0),
+    box("frame", -0.62, unitHeight + 0.1, -0.08, 0.62, unitHeight + 0.82, -0.04),
+  ];
+}
 
 function bed(w: number, d: number): Part[] {
   const pillow = (side: number) => box("linen", side * w * 0.05, 0.52, -d / 2 + 0.12, side * w * 0.45, 0.64, -d / 2 + 0.5);
@@ -48,14 +56,13 @@ export function partsOf(kind: FurnitureKind, width?: number): Part[] {
     case "desk":
     case "coffeeTable":
     case "diningTable":
-    case "outdoorTable":
       return [
-        box(kind === "outdoorTable" ? "metal" : "accent", -w / 2, h - 0.04, -d / 2, w / 2, h, d / 2),
-        box(kind === "outdoorTable" ? "metal" : "accent", -w / 2 + 0.04, 0, -d / 2 + 0.04, w / 2 - 0.04, h - 0.04, -d / 2 + 0.08),
-        box(kind === "outdoorTable" ? "metal" : "accent", -w / 2 + 0.04, 0, d / 2 - 0.08, w / 2 - 0.04, h - 0.04, d / 2 - 0.04),
+        box("accent", -w / 2, h - 0.04, -d / 2, w / 2, h, d / 2),
+        box("accent", -w / 2 + 0.04, 0, -d / 2 + 0.04, w / 2 - 0.04, h - 0.04, -d / 2 + 0.08),
+        box("accent", -w / 2 + 0.04, 0, d / 2 - 0.08, w / 2 - 0.04, h - 0.04, d / 2 - 0.04),
       ];
     case "tvUnit":
-      return [...block("accent", w, h, d), box("frame", -0.6, h + 0.12, -0.04, 0.6, h + 0.8, 0.01)];
+      return [...block("accent", w, TV_CABINET_HEIGHT, d), ...tvScreen(TV_CABINET_HEIGHT)];
     case "counter":
       return [box("ceramic", -w / 2, 0, -d / 2, w / 2, h - 0.04, d / 2 - 0.02), box("marble", -w / 2, h - 0.04, -d / 2, w / 2, h, d / 2)];
     case "fridge":
@@ -70,8 +77,15 @@ export function partsOf(kind: FurnitureKind, width?: number): Part[] {
       return block(kind === "shower" ? "ceramic" : "rug", w, Math.max(h, 0.012), d);
     case "plant":
       return [box("terrazzo", -0.16, 0, -0.16, 0.16, 0.38, 0.16), box("plant", -w / 2, 0.38, -d / 2, w / 2, h, d / 2)];
-    case "outdoorChair":
-      return [box("metal", -w / 2, 0.42, -d / 2, w / 2, 0.46, d / 2), box("metal", -w / 2, 0.46, -d / 2, w / 2, h, -d / 2 + 0.04)];
+    case "outdoorSet":
+      return [
+        box("metal", -0.35, 0.7, -0.35, 0.35, 0.74, 0.35),
+        box("metal", -0.04, 0, -0.04, 0.04, 0.7, 0.04),
+        ...[-1, 1].flatMap((side) => [
+          box("metal", side * 0.6 - 0.25, 0.42, -0.25, side * 0.6 + 0.25, 0.46, 0.25),
+          box("metal", side * 0.6 - 0.25, 0.46, -0.27, side * 0.6 + 0.25, h, -0.23),
+        ]),
+      ];
     case "sideTable":
     case "wardrobe":
     case "smallWardrobe":

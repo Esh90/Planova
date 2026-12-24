@@ -13,7 +13,8 @@ export const FURNITURE = {
   loveseat: { w: 1.5, d: 0.85, h: 0.85 },
   armchair: { w: 0.85, d: 0.85, h: 0.85 },
   coffeeTable: { w: 1.0, d: 0.55, h: 0.42 },
-  tvUnit: { w: 1.6, d: 0.4, h: 0.5 },
+  /** Height includes the TV on top, so the unit keeps clear of windows. */
+  tvUnit: { w: 1.6, d: 0.4, h: 1.35 },
   diningTable: { w: 1.4, d: 0.85, h: 0.75 },
   counter: { w: 1.8, d: 0.6, h: 0.9 },
   fridge: { w: 0.7, d: 0.7, h: 1.8 },
@@ -23,12 +24,15 @@ export const FURNITURE = {
   plant: { w: 0.45, d: 0.45, h: 1.1 },
   prayerRug: { w: 0.7, d: 1.2, h: 0.01 },
   shelf: { w: 1.0, d: 0.4, h: 1.8 },
-  outdoorTable: { w: 0.7, d: 0.7, h: 0.72 },
-  outdoorChair: { w: 0.55, d: 0.55, h: 0.85 },
+  /** A small table with two folding chairs, as one piece. */
+  outdoorSet: { w: 1.85, d: 0.8, h: 0.86 },
   rug: { w: 2.0, d: 1.4, h: 0.01 },
 } as const;
 
 export type FurnitureKind = keyof typeof FURNITURE;
+
+/** The low cabinet under the TV. */
+export const TV_CABINET_HEIGHT = 0.5;
 
 /** Space kept clear in front of every doorway, and how deep into the room it reaches. */
 export const DOOR_CLEARANCE_DEPTH = 1.0;

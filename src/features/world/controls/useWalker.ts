@@ -2,7 +2,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { type RefObject, useEffect, useMemo, useRef } from "react";
 import { PerspectiveCamera } from "three";
 import type { House, Neighbour } from "@/core/contracts";
-import { buildColliders, floorHeightAt, planToWorld, rectCenter, resolveMove, streetStart } from "@/core/geometry";
+import { type Collider, buildColliders, floorHeightAt, planToWorld, rectCenter, resolveMove, streetStart } from "@/core/geometry";
 import { CAMERA_FOV, EYE_HEIGHT } from "../constants";
 import { startRoomId } from "../urlOptions";
 import { type WalkInput, wantedMove } from "./walkInput";
@@ -23,9 +23,9 @@ const MAX_FRAME = 0.05;
 interface Walker { x: number; y: number; feet: number; yaw: number; pitch: number }
 
 /** First-person movement with collisions. Starts in the street, facing the gate. */
-export function useWalker(house: House, neighbours: Neighbour[], inputRef: RefObject<WalkInput>): void {
+export function useWalker(house: House, neighbours: Neighbour[], furniture: Collider[], inputRef: RefObject<WalkInput>): void {
   const get = useThree((state) => state.get);
-  const colliders = useMemo(() => buildColliders(house, neighbours), [house, neighbours]);
+  const colliders = useMemo(() => buildColliders(house, neighbours, furniture), [house, neighbours, furniture]);
   const houseRef = useRef(house);
   const walker = useRef<Walker | null>(null);
 

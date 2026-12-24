@@ -1,4 +1,4 @@
-import type { House, Neighbour } from "@/core/contracts";
+import type { House, Neighbour, Room } from "@/core/contracts";
 import { WALL_THICKNESS } from "./constants";
 import { findStair, stairHeightAt } from "./stairs";
 import { buildWallPieces } from "./wallPieces";
@@ -36,8 +36,11 @@ function stairColliders(house: House): Collider[] {
   ];
 }
 
-/** Everything a walker can bump into: walls, sills, the stair sides and neighbouring buildings. */
-export function buildColliders(house: House, neighbours: Neighbour[] = []): Collider[] {
+/**
+ * Everything a walker can bump into: walls, sills, the stair sides and neighbouring buildings, plus
+ * any `extra` solids such as furniture.
+ */
+export function buildColliders(house: House, neighbours: Neighbour[] = [], extra: Collider[] = []): Collider[] {
   const half = WALL_THICKNESS / 2;
   const walls = buildWallPieces(house).map((p): Collider => (p.axis === "x"
     ? { x0: p.from, y0: p.at - half, x1: p.to, y1: p.at + half, bottom: p.bottom, top: p.top }
@@ -47,7 +50,7 @@ export function buildColliders(house: House, neighbours: Neighbour[] = []): Coll
     const ys = n.footprint.map(([, y]) => y);
     return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys), bottom: 0, top: NEIGHBOUR_HEIGHT };
   });
-  return [...walls, ...stairColliders(house), ...blocks];
+  return [...walls, ...stairColliders(house), ...blocks, ...extra];
 }
 
 /** Moves a walker towards a point, sliding along anything in the way. Returns the new position. */
@@ -89,3 +92,11 @@ export function floorHeightAt(house: House, [x, y]: readonly [number, number], f
   const storey = Math.min(top, Math.max(0, Math.round(feet / house.storeyHeight)));
   return storey * house.storeyHeight;
 }
+
+/**
+ * Narrowest room a person can stand in between its walls. Narrower open strips, such as a 0.5 m gap
+ * left at the back of a plot for light and air, are not walkable spaces at all.
+ */
+export const MIN_WALKABLE_WIDTH = WALL_THICKNESS + WALKER_RADIUS * 2 + 0.05;
+
+export const isWalkableRoom = (room: Pick<Room, "w" | "d">) => Math.min(room.w, room.d) >= MIN_WALKABLE_WIDTH;

@@ -1,4 +1,5 @@
 import type { House } from "@/core/contracts";
+import type { FurnitureItem } from "@/core/layout/furniture";
 import { useHouseMeshes } from "../hooks/useHouseMeshes";
 import type { SurfaceMaterials } from "../materials/createMaterials";
 import type { FloorSurface } from "../materials/surfaces";
@@ -6,10 +7,10 @@ import { Furniture } from "../furniture/Furniture";
 import { Doors } from "./Doors";
 import { Windows } from "./Windows";
 
-interface Props { house: House; materials: SurfaceMaterials }
+interface Props { house: House; furniture: FurnitureItem[]; materials: SurfaceMaterials; cutHeight: number | null }
 
 /** The whole house, drawn from the plan. Every surface comes from `house`; nothing keeps its own copy. */
-export function HouseModel({ house, materials }: Props) {
+export function HouseModel({ house, furniture, materials, cutHeight }: Props) {
   const { walls, slabs, floors, stairs } = useHouseMeshes(house);
   return (
     <group name="house">
@@ -29,7 +30,7 @@ export function HouseModel({ house, materials }: Props) {
       )}
       <Windows house={house} materials={materials} />
       <Doors house={house} materials={materials} />
-      <Furniture house={house} materials={materials} />
+      <Furniture house={house} items={furniture} materials={materials} cutHeight={cutHeight} />
     </group>
   );
 }

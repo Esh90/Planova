@@ -51,6 +51,7 @@ export const SURFACE_LOOKS: Record<Surface, SurfaceLook> = {
   ceramic: { tint: [0.95, 0.95, 0.94], roughness: 0.15, sky: 0.6 },
   appliance: { tint: [0.76, 0.77, 0.78], roughness: 0.35, metalness: 0.7, sky: 0.6 },
   plant: { tint: [0.27, 0.42, 0.22], roughness: 0.8 },
+  planting: { tint: [0.34, 0.4, 0.24], roughness: 1, pattern: "grass", bump: 2.5 },
   rug: { tint: [0.62, 0.47, 0.36], roughness: 1, sky: 0.5 },
   neighbourRoof: { tint: [0.62, 0.6, 0.57], roughness: 0.95, pattern: "concrete", bump: 1 },
 };

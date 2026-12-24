@@ -1,4 +1,5 @@
 import type { House, Room } from "@/core/contracts";
+import { isWalkableRoom } from "@/core/geometry";
 
 /** Every kind of surface the house is drawn with. One material each. */
 export type Surface =
@@ -6,9 +7,9 @@ export type Surface =
   | "marble" | "wood" | "tile" | "terrazzo" | "concrete" | "pavers" | "terraceTile"
   | "accent" | "frame" | "metal" | "glass" | "frostedGlass" | "slats"
   | "ground" | "street" | "kerb" | "neighbour" | "neighbourRoof"
-  | "fabric" | "linen" | "ceramic" | "appliance" | "plant" | "rug";
+  | "fabric" | "linen" | "ceramic" | "appliance" | "plant" | "rug" | "planting";
 
-export type FloorSurface = Extract<Surface, "marble" | "wood" | "tile" | "terrazzo" | "concrete" | "pavers" | "terraceTile">;
+export type FloorSurface = Extract<Surface, "marble" | "wood" | "tile" | "terrazzo" | "concrete" | "pavers" | "terraceTile" | "planting">;
 
 const FLOOR_FINISHES: Record<string, FloorSurface> = {
   marble: "marble", wood: "wood", oak: "wood", walnut: "wood", tile: "tile", tiles: "tile",
@@ -26,8 +27,10 @@ export function chosenFloor(house: House): FloorSurface {
 export function floorSurfaceFor(room: Room, house: House): FloorSurface {
   switch (room.type) {
     case "porch":
-    case "yard":
       return "pavers";
+    case "yard":
+      // A strip too narrow to stand in is a planted gap for light and air, not a paved yard.
+      return isWalkableRoom(room) ? "pavers" : "planting";
     case "terrace":
       return "terraceTile";
     case "washroom":

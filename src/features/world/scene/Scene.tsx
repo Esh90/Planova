@@ -11,6 +11,7 @@ import { evidenceFocus } from "../evidence/focus";
 import { NeighbourCamera } from "../evidence/NeighbourCamera";
 import { HouseModel } from "../house/HouseModel";
 import { CUT_ABOVE_FLOOR, cutawayHeight, useCutaway } from "../hooks/useCutaway";
+import { useFurniture } from "../hooks/useFurniture";
 import { useSurfaceMaterials } from "../hooks/useSurfaceMaterials";
 import type { Satellite } from "../satellite/useSatellite";
 import { Effects } from "./Effects";
@@ -40,6 +41,7 @@ export function Scene(props: Props) {
   const rays = activeTest?.evidence.rays;
   const materials = useSurfaceMaterials(house.finishes);
   const riseRef = useRef(introDone ? 1 : 0);
+  const furniture = useFurniture(house);
   const route = useMemo(() => (mode === "avatar" ? avatarRoute(house, activeTest) : null), [mode, house, activeTest]);
   const [reached, setReached] = useState<ReadonlySet<string>>(new Set());
   const onRoom = useCallback((id: string | null) => {
@@ -70,15 +72,15 @@ export function Scene(props: Props) {
       {!satellite && <Street house={house} materials={materials} />}
       <Neighbours neighbours={neighbours} materials={materials} />
       <Rise riseRef={riseRef}>
-        <HouseModel house={house} materials={materials} />
+        <HouseModel house={house} furniture={furniture.items} materials={materials} cutHeight={cut} />
         {cut === null && <InteriorLights house={house} />}
       </Rise>
       {activeTest && <Evidence house={house} test={activeTest} fromNeighbour={viewingNeighbour} reachedRooms={route ? reached : undefined} />}
       {viewingNeighbour && rays ? <NeighbourCamera rays={rays} /> : (
         <>
-          {mode === "walk" && <WalkControls house={house} neighbours={neighbours} inputRef={walkInputRef} />}
+          {mode === "walk" && <WalkControls house={house} neighbours={neighbours} furniture={furniture.colliders} inputRef={walkInputRef} />}
           {mode === "avatar" && route && (
-            <AvatarMode house={house} route={route} materials={materials} onRoom={onRoom} onRestart={onRestart} />
+            <AvatarMode house={house} route={route} neighbours={neighbours} furniture={furniture.colliders} materials={materials} onRoom={onRoom} onRestart={onRestart} />
           )}
           {(mode === "orbit" || (mode === "avatar" && !route)) && (introDone
             ? <OrbitRig house={house} focus={focus} />

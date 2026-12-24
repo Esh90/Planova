@@ -3,7 +3,8 @@ import { ROOM_RULES } from "./rules";
 import { type FurnitureItem, roomSpace } from "./space";
 
 export type { FurnitureItem } from "./space";
-export { FURNITURE, type FurnitureKind } from "./catalog";
+export { FURNITURE, type FurnitureKind, TV_CABINET_HEIGHT } from "./catalog";
+export { furnitureColliders } from "./colliders";
 
 /** Furniture for every room, placed by rules so nothing blocks a doorway, the stair or a window. */
 export function placeFurniture(house: House): FurnitureItem[] {
