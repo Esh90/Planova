@@ -20,3 +20,5 @@ AGENTS.md
 CLAUDE.md
 .claude/
 public/models/avatars/
+# Raw Mixamo downloads: used in the app only as converted, git-ignored GLBs
+avatar/
