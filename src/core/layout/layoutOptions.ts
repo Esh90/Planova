@@ -1,6 +1,6 @@
 import type { Brief, House, Neighbour, Plot } from "@/core/contracts";
 import { OUTDOOR_ROOM_TYPES, isWalkableRoom, sunlightMap } from "@/core/geometry";
-import { generateHouse } from "./generateHouse";
+import { generatePlan } from "./generatePlan";
 import { programFor } from "./program";
 
 /** One plan the family can choose, with a name, a one-line summary and why it suits this plot. */
@@ -21,10 +21,17 @@ const IDEAS: { id: string; words: string[]; floors?: 2 }[] = [
 ];
 
 /** How much each quality counts when ranking plans: our own judgement, shown to the family as reasons. */
-const WEIGHT = { missingBedroom: 40, missingWashroom: 12, gardenPerSqm: 0.6, gardenMax: 18, sunHour: 4, roomySqm: 0.8, oneFloor: 6 };
+const WEIGHT = { leftoverSqm: 0.6, missingBedroom: 40, missingWashroom: 12, gardenPerSqm: 0.6, gardenMax: 18, sunHour: 4, roomySqm: 0.8, oneFloor: 6 };
 /** The first winter day of the year the plan is judged on, when sun matters most in Pakistan. */
 const WINTER: [number, number] = [11, 21];
 const GARDEN_MIN_SIDE = 2;
+/** Plans are judged on one fixed year, so the same plot and brief always rank the same way. */
+const JUDGED_YEAR = 2026;
+
+/** Space no one asked for: the sitting rooms and stores that fill a column when the rooms run out. */
+export const leftoverArea = (house: House) => house.rooms
+  .filter((r) => /^(lounge|store)-(left|right|row)/.test(r.id))
+  .reduce((sum, r) => sum + r.w * r.d, 0);
 
 const outdoorArea = (house: House) => house.rooms
   .filter((r) => OUTDOOR_ROOM_TYPES.has(r.type) && r.type !== "porch" && r.floor === 0 && isWalkableRoom(r) && Math.min(r.w, r.d) >= GARDEN_MIN_SIDE)
@@ -48,13 +55,13 @@ const fingerprint = (house: House) => house.rooms.map((r) => `${r.id}:${r.floor}
  * whether it keeps the rooms asked for, how much garden it leaves, winter sun in the living rooms,
  * room sizes and staying on one floor. `page` steps through the next best when none of these suit.
  */
-export function layoutOptions(plot: Plot, brief: Brief, { count = 3, page = 0, neighbours = [] as Neighbour[], year = new Date().getFullYear() } = {}): LayoutOption[] {
+export function layoutOptions(plot: Plot, brief: Brief, { count = 3, page = 0, neighbours = [] as Neighbour[], year = JUDGED_YEAR } = {}): LayoutOption[] {
   const wanted = programFor(brief);
   const seen = new Set<string>();
   const options: LayoutOption[] = [];
   for (const idea of IDEAS) {
     if (idea.floors && brief.floors === 1) continue;
-    const house = generateHouse(plot, { ...brief, floors: idea.floors ?? brief.floors, mustHaves: [...brief.mustHaves, ...idea.words] });
+    const house = generatePlan(plot, { ...brief, floors: idea.floors ?? brief.floors, mustHaves: [...brief.mustHaves, ...idea.words] });
     const key = fingerprint(house);
     if (seen.has(key)) continue;
     seen.add(key);
@@ -67,9 +74,10 @@ export function layoutOptions(plot: Plot, brief: Brief, { count = 3, page = 0, n
     const indoor = house.rooms.filter((r) => !OUTDOOR_ROOM_TYPES.has(r.type) && r.type !== "hall");
     const roomy = indoor.reduce((sum, r) => sum + r.w * r.d, 0) / Math.max(1, indoor.length);
     const oneFloor = house.rooms.every((r) => r.floor === 0);
+    const leftover = leftoverArea(house);
     const missingBedrooms = Math.max(0, wanted.bedrooms.length - bedrooms);
     const missingWashrooms = Math.max(0, wanted.washrooms - washrooms);
-    const score = -missingBedrooms * WEIGHT.missingBedroom - missingWashrooms * WEIGHT.missingWashroom
+    const score = -leftover * WEIGHT.leftoverSqm - missingBedrooms * WEIGHT.missingBedroom - missingWashrooms * WEIGHT.missingWashroom
       + Math.min(WEIGHT.gardenMax, garden * WEIGHT.gardenPerSqm) + livingSun * WEIGHT.sunHour + roomy * WEIGHT.roomySqm
       + (oneFloor && brief.floors !== 2 ? WEIGHT.oneFloor : 0);
     const reasons = [

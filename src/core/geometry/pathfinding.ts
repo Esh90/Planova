@@ -1,5 +1,6 @@
 import type { House, Vec3 } from "@/core/contracts";
 import { type Collider, HEAD_HEIGHT, STEP_HEIGHT, WALKER_RADIUS } from "./collision";
+import { containsPoint } from "./rect";
 import { findStair } from "./stairs";
 
 /** Grid cell size in metres: fine enough that a 0.75 m doorway stays open around a walker. */
@@ -55,6 +56,28 @@ function nearestOpen(g: Grid, start: number): number {
     }
   }
   return start;
+}
+
+/**
+ * The open cell closest to `goal` that can be walked to from `start`, for a goal that sits on the far
+ * side of furniture, such as beyond the foot of a bed pushed close to a wall. Only cells `allowed`
+ * count, so the walk ends in the room it was going to, not the one behind the wall.
+ */
+function nearestReachable(g: Grid, start: number, goal: number, allowed: (x: number, y: number) => boolean): number {
+  const [gx, gy] = [goal % g.cols, Math.floor(goal / g.cols)];
+  const seen = new Uint8Array(g.blocked.length);
+  seen[start] = 1;
+  const queue = [start];
+  let best = start, bestDistance = Infinity;
+  for (let i = 0; i < queue.length; i++) {
+    const cell = queue[i];
+    const distance = Math.hypot((cell % g.cols) - gx, Math.floor(cell / g.cols) - gy);
+    if (distance < bestDistance && allowed(...centreOf(g, cell))) { best = cell; bestDistance = distance; }
+    for (const next of [cell - 1, cell + 1, cell - g.cols, cell + g.cols]) {
+      if (next >= 0 && next < g.blocked.length && !seen[next] && !g.blocked[next]) { seen[next] = 1; queue.push(next); }
+    }
+  }
+  return best;
 }
 
 /** A* over open cells, eight ways, without cutting blocked corners. Null if there is no way. */
@@ -162,7 +185,12 @@ export function planRoute(house: House, points: Vec3[], colliders: Collider[]): 
       continue;
     }
     const g = gridAt(b[2]);
-    const cells = search(g, nearestOpen(g, cellOf(g, a[0], a[1])), nearestOpen(g, cellOf(g, b[0], b[1])));
+    const from = nearestOpen(g, cellOf(g, a[0], a[1]));
+    const to = nearestOpen(g, cellOf(g, b[0], b[1]));
+    // When the open spot nearest the goal is cut off, walk to the closest spot that isn't.
+    const room = house.rooms.find((r) => r.floor === Math.round(b[2] / house.storeyHeight) && containsPoint(r, [b[0], b[1]]));
+    const inRoom = (x: number, y: number) => !room || containsPoint(room, [x, y]);
+    const cells = search(g, from, to) ?? search(g, from, nearestReachable(g, from, to, inRoom));
     if (!cells) {
       route.push(b);
       continue;
