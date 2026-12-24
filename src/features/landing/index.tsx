@@ -4,11 +4,14 @@ import { Ending } from "./Ending";
 import { Hero } from "./Hero";
 import { HowItWorks } from "./HowItWorks";
 import { Questions } from "./Questions";
+import { SmoothScroll } from "./SmoothScroll";
 import { WhyItMatters } from "./WhyItMatters";
+import "./motion.css";
 
 export function Landing() {
   return (
-    <div id="top" className="bg-page text-navy-950">
+    <div id="top" className="lp-page bg-page text-navy-950">
+      <SmoothScroll />
       <Hero />
       <main>
         <About />

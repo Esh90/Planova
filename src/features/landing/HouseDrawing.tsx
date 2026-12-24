@@ -45,7 +45,7 @@ export function HouseDrawing({ check, withNotes = false, className }: { check: C
       <Image src={check === "parking" ? houseParking : houseLines} alt="Line drawing of a small house between its neighbours, seen from above without its roof" fill sizes="(max-width: 640px) 200vw, 100vw" />
       <svg key={check} viewBox={`0 0 ${WIDE} ${HIGH}`} aria-hidden="true" className="absolute inset-0 size-full fill-none stroke-sand-700 transition-opacity duration-500 starting:opacity-0">
         {shape && <path d={shape} className="fill-sand-500/60" strokeWidth={2} strokeLinejoin="round" />}
-        {route && <path d={route} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="0.1 12" />}
+        {route && <path d={route} className="lp-march" strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="0.1 12" />}
         {route && <circle cx={589} cy={289} r={9} className="fill-sand-700 stroke-none" />}
         {withNotes && notes.map(({ text, line }) => <path key={text} d={line} className="stroke-navy-700" strokeWidth={1.2} />)}
       </svg>
