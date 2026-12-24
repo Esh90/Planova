@@ -7,7 +7,7 @@ import type { TestId, WorldProps } from "@/core/contracts";
 import { CAMERA_FOV } from "./constants";
 import { Joystick } from "./controls/Joystick";
 import { TurnButtons } from "./controls/TurnButtons";
-import { WalkHelp } from "./controls/WalkHelp";
+import { AvatarHelp, WalkHelp } from "./controls/WalkHelp";
 import { NeighbourViewButton } from "./evidence/NeighbourViewButton";
 import { overviewPosition } from "./controls/OrbitRig";
 import { createWalkInput } from "./controls/walkInput";
@@ -56,6 +56,7 @@ export function World(props: WorldProps) {
       {canViewNeighbour && (
         <NeighbourViewButton viewing={viewingNeighbour} onToggle={() => setViewedTest(viewingNeighbour ? null : "neighbourView")} />
       )}
+      {props.mode === "avatar" && !viewingNeighbour && <AvatarHelp />}
       {props.mode === "walk" && !viewingNeighbour && (
         <>
           <WalkHelp />

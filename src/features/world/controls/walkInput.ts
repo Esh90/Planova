@@ -10,9 +10,17 @@ export interface WalkInput {
   turnHeld: number;
   /** A one-off turn still to make, in radians, such as "turn around". Positive turns left. */
   pendingTurn: number;
+  /** On-screen look button held: +1 tilts the view up, -1 down. */
+  tiltHeld: number;
+  /** A one-off tilt still to make, in radians. Positive looks up. */
+  pendingTilt: number;
+  /** Set to bring the view back to straight ahead. */
+  levelRequested: boolean;
 }
 
-export const createWalkInput = (): WalkInput => ({ stick: [0, 0], keys: new Set(), look: [0, 0], turnHeld: 0, pendingTurn: 0 });
+export const createWalkInput = (): WalkInput => ({
+  stick: [0, 0], keys: new Set(), look: [0, 0], turnHeld: 0, pendingTurn: 0, tiltHeld: 0, pendingTilt: 0, levelRequested: false,
+});
 
 const FORWARD = ["KeyW", "ArrowUp"];
 const BACK = ["KeyS", "ArrowDown"];
@@ -21,16 +29,19 @@ const STEP_RIGHT = ["KeyD"];
 const TURN_LEFT = ["ArrowLeft", "KeyQ"];
 const TURN_RIGHT = ["ArrowRight", "KeyE"];
 const RUN = ["ShiftLeft", "ShiftRight"];
+const LOOK_UP = ["KeyR", "PageUp"];
+const LOOK_DOWN = ["KeyF", "PageDown"];
 
-export const WALK_KEYS = new Set([...FORWARD, ...BACK, ...STEP_LEFT, ...STEP_RIGHT, ...TURN_LEFT, ...TURN_RIGHT, ...RUN]);
+export const WALK_KEYS = new Set([...FORWARD, ...BACK, ...STEP_LEFT, ...STEP_RIGHT, ...TURN_LEFT, ...TURN_RIGHT, ...RUN, ...LOOK_UP, ...LOOK_DOWN]);
 
-/** Movement and turning wanted this frame, combining keys, joystick and buttons. Movement length is at most 1. */
-export function wantedMove(input: WalkInput): { right: number; forward: number; turn: number; running: boolean } {
+/** Movement, turning and tilting wanted this frame, from keys, joystick and buttons. Movement length is at most 1. */
+export function wantedMove(input: WalkInput): { right: number; forward: number; turn: number; tilt: number; running: boolean } {
   const held = (codes: string[]) => (codes.some((code) => input.keys.has(code)) ? 1 : 0);
   let right = held(STEP_RIGHT) - held(STEP_LEFT) + input.stick[0];
   let forward = held(FORWARD) - held(BACK) + input.stick[1];
   const length = Math.hypot(right, forward);
   if (length > 1) [right, forward] = [right / length, forward / length];
   const turn = Math.max(-1, Math.min(1, held(TURN_LEFT) - held(TURN_RIGHT) + input.turnHeld));
-  return { right, forward, turn, running: held(RUN) === 1 };
+  const tilt = Math.max(-1, Math.min(1, held(LOOK_UP) - held(LOOK_DOWN) + input.tiltHeld));
+  return { right, forward, turn, tilt, running: held(RUN) === 1 };
 }
