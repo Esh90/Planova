@@ -35,7 +35,12 @@ export function hasOutsideWall(room: Room, house: House): boolean {
 }
 
 export function planNotes(house: House): string[] {
-  return house.rooms
-    .filter((room) => room.type === "washroom" && !hasOutsideWall(room, house))
-    .map((room) => `${room.label} has no outside wall, so it needs a ventilation duct.`);
+  // Rooms with the same name, such as several attached washrooms, share one note that counts them.
+  const labels = house.rooms.filter((room) => room.type === "washroom" && !hasOutsideWall(room, house)).map((room) => room.label);
+  return [...new Set(labels)].map((label) => {
+    const count = labels.filter((other) => other === label).length;
+    return count > 1
+      ? `${count} rooms called "${label}" have no outside wall, so each needs a ventilation duct.`
+      : `${label} has no outside wall, so it needs a ventilation duct.`;
+  });
 }

@@ -9,7 +9,7 @@ import { DEMO_PLOT } from "./demoPlot";
 import type { LngLat } from "./geo";
 import { ARRIVE_RIGHT, BOX, RISE } from "./glass";
 import { OpeningScreen } from "./OpeningScreen";
-import { landStatus, nearestFreeSpot } from "./landCheck";
+import { type LandStatus, landStatus, nearestFreeSpot, publicLandAt } from "./landCheck";
 import { PlotBoxes } from "./PlotBoxes";
 import { PlotMap } from "./PlotMap";
 import { PLOT_PRESETS } from "./plotSizes";
@@ -31,7 +31,7 @@ const LONGEST_WAIT_MS = 10_000;
 const NO_SATELLITE = "Satellite pictures are off right now, so you see a street map. You can still place your plot.";
 const MAP_FAILED = "Part of the map didn’t load. You can still search for your plot and set its size.";
 
-/** Step 1: find the plot, place it on open land and set its size. It turns to face its road by itself. */
+/** Step 1: find the plot, place it on open land and set its size. It turns to face its road by itself, and can be turned by hand. */
 export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
   const [basemap, setBasemap] = useState<Basemap | null>(null);
   const [plot, setPlot] = useState<Plot | null>(initialPlot);
@@ -42,10 +42,13 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /** A new plot turns to the nearest road by itself, until the user turns it. */
   const [needsTurn, setNeedsTurn] = useState(false);
-  const { neighbours, origin, loading, failed, buildings, setFloors, remove } = useNeighbours(plot);
-  const { roads, ready } = useRoads(plot?.center ?? null);
+  const { neighbours, origin, loading, failed, buildings, publicLand, setFloors, remove } = useNeighbours(plot);
+  const { roads, ready, failed: roadsFailed } = useRoads(plot?.center ?? null);
   // A plot may only stand on open land: never on a mapped building or across a road.
-  const land = useMemo(() => (plot && buildings ? landStatus(plot, buildings, roads) : "unknown"), [plot, buildings, roads]);
+  const publicKind = useMemo(() => (plot && publicLand ? publicLandAt(plot, publicLand) : null), [plot, publicLand]);
+  // When the map data didn't load, the land is reported as unchecked rather than passed as free.
+  const land: LandStatus = useMemo(() => (roadsFailed || failed ? "unchecked"
+    : plot && buildings ? (publicKind ? "public" : landStatus(plot, buildings, roads)) : "unknown"), [plot, buildings, roads, publicKind, roadsFailed, failed]);
   const checking = plot !== null && !failed && (buildings === null || !ready);
   const sun = useSun(plot, neighbours);
   const nextDoor = neighbours.find(({ id }) => id === selectedId) ?? neighbours[0] ?? null;
@@ -74,7 +77,7 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
   const newPlot = ([lng, lat]: LngLat, address?: string): Plot => ({ width: plot?.width ?? DEFAULT_SIZE.width, depth: plot?.depth ?? DEFAULT_SIZE.depth, bearingDeg: 0, center: { lat, lng }, address });
   const jumpTo = (position: LngLat, address: string) => { setNeedsTurn(true); goTo(newPlot(position, address), true); };
   const place = (position: LngLat) => {
-    // Wherever it goes, the plot turns to face its nearest road; there is nothing to turn by hand.
+    // Wherever it goes, the plot first turns to face its nearest road; it can then be turned by hand.
     setNeedsTurn(true);
     if (plot) return setPlot({ ...plot, center: { lng: position[0], lat: position[1] } });
     setNeedsTurn(true);
@@ -98,7 +101,7 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
       {basemap && (
         <PlotMap basemap={basemap} plot={plot} neighbours={neighbours} roads={plot ? roads : []} shade={sun.shade} opening={opening} selectedId={nextDoor?.id ?? null}
           trip={trip} reached={reached} onReached={setReached} hasTools={hasSearch} onPlace={place} onSelectNeighbour={setSelectedId} onError={() => setMapFailed(true)}
-          blocked={land === "building" || land === "road"} />
+          blocked={land === "building" || land === "road" || land === "public"} />
       )}
       {!basemap && !opening && <p role="status" className={classNames(RISE, "absolute inset-0 grid place-items-center text-navy-100 delay-700")}>Loading the map…</p>}
       {opening && (
@@ -117,8 +120,8 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
           <h1 className="sr-only">Your plot</h1>
           <PlotBoxes plot={plot} sun={sun} road={nearestRoad(majorRoads(roads), plot.center)?.name ?? null} neighbour={nextDoor} neighbourMessage={neighbourMessage} loading={loading}
             onChange={change} onFloors={setFloors} onRemove={remove} onConfirm={() => onConfirm(plot, neighbours)}
-            land={land} checking={checking} onMoveToFree={() => {
-              const spot = buildings && nearestFreeSpot(plot, buildings, roads);
+            land={land} landKind={publicKind} checking={checking} onMoveToFree={() => {
+              const spot = buildings && nearestFreeSpot(plot, buildings, roads, publicLand ?? []);
               if (spot) { setNeedsTurn(true); setPlot(spot); }
             }} />
         </>

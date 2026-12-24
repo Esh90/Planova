@@ -4,13 +4,17 @@ import type { LayoutOption } from "@/core/layout/layoutOptions";
 import { Button, classNames } from "@/ui";
 import { PlanThumbnail } from "./PlanThumbnail";
 
-export interface LayoutChoice { options: LayoutOption[]; chosenId: string | null; onChoose: (option: LayoutOption) => void; onMore: () => void }
+export interface LayoutChoice {
+  options: LayoutOption[]; chosenId: string | null; onChoose: (option: LayoutOption) => void; onMore: () => void;
+  /** False on the last page: the button then goes back to the best layouts. */
+  hasMore?: boolean;
+}
 
 /**
  * Plans made for this plot and family, best first, each with why it suits them. Choosing one shows
  * it; if none feels right, "Show other layouts" brings the next best. Styled with the studio's kit.
  */
-export function LayoutPicker({ options, chosenId, onChoose, onMore }: LayoutChoice) {
+export function LayoutPicker({ options, chosenId, onChoose, onMore, hasMore = true }: LayoutChoice) {
   return (
     <div className="mt-2 flex flex-col gap-2">
       {options.map((option, i) => (
@@ -29,7 +33,7 @@ export function LayoutPicker({ options, chosenId, onChoose, onMore }: LayoutChoi
           </span>
         </button>
       ))}
-      <Button size="small" variant="outline" className="self-start" onClick={onMore}>Show other layouts</Button>
+      <Button size="small" variant="outline" className="self-start" onClick={onMore}>{hasMore ? "Show other layouts" : "That’s every layout here. Back to the best"}</Button>
     </div>
   );
 }

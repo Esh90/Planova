@@ -18,7 +18,8 @@ const SOURCES: Record<Neighbour["floorsSource"], string> = { user: "Set by you",
 export function NeighbourBox({ neighbour, message, onFloors, onRemove, className }: NeighbourBoxProps) {
   return (
     <section aria-label="House next door" className={classNames(BOX, ARRIVE, "p-4 pt-3.5 delay-300", className)}>
-      <h2 className="flex items-baseline justify-between gap-3 text-[15px] font-medium">House next door{neighbour && <span className="text-[13px] font-normal text-navy-400">{SOURCES[neighbour.floorsSource]}</span>}</h2>
+      <h2 className="flex items-baseline justify-between gap-3 text-[15px] font-medium">How tall is next door?{neighbour && <span className="text-[13px] font-normal text-navy-400">{SOURCES[neighbour.floorsSource]}</span>}</h2>
+      <p className="mt-1 text-[12.5px] leading-snug text-navy-500">Its floors decide how much sun your plot gets and whether its windows can see into yours. Tap a house on the map, then set its floors.</p>
       {neighbour && (
         <div role="group" aria-label="Number of floors" className="mt-2.5 grid grid-cols-5 gap-1.25">
           {FLOOR_COUNTS.map((count) => (
@@ -28,7 +29,7 @@ export function NeighbourBox({ neighbour, message, onFloors, onRemove, className
         </div>
       )}
       <p aria-live="polite" className="mt-2 text-[12.5px] leading-snug text-navy-400">
-        {message ?? "Tap any house to set its floors."}
+        {message ?? null}
         {neighbour && <> <button type="button" onClick={onRemove} className={classNames("rounded-sm underline underline-offset-2 hover:text-navy-900", FOCUS)}>Not there? Remove it</button></>}
       </p>
     </section>

@@ -45,6 +45,8 @@ export function mapStyle({ satellite, streets }: Basemap): StyleSpecification {
 
 /** Switches between the satellite pictures and the street map. */
 export function showSatellite(map: MapLibreMap, satellite: boolean): void {
+  // A map that was just removed, as React does twice in development, has no style left to change.
+  if (!map.getCanvasContainer().isConnected) return;
   SATELLITE.forEach((id) => map.setLayoutProperty(id, "visibility", satellite ? "visible" : "none"));
   map.setLayoutProperty(STREETS, "visibility", satellite ? "none" : "visible");
   map.setPaintProperty(GROUND, "background-color", groundColour(satellite));

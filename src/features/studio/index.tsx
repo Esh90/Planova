@@ -16,6 +16,8 @@ import { StudioHeader } from "./StudioHeader";
 
 const MapStep = dynamic(() => import("@/features/map").then((module) => module.MapStep), { ssr: false, loading: () => <div className="fixed inset-0 bg-navy-900" /> });
 
+const LAYOUTS_PER_PAGE = 3;
+
 export function Studio({ startWithSample = false, find }: { startWithSample?: boolean; find?: string }) {
   const { plot, brief, house, loadSample, setPlot, setHouse, updateBrief } = useProject();
   const assistant = useAssistant();
@@ -24,11 +26,19 @@ export function Studio({ startWithSample = false, find }: { startWithSample?: bo
   // Other layouts for the same plot and family, shown on the plan step; each page is the next best three.
   const [layoutPage, setLayoutPage] = useState(0);
   const [chosenLayout, setChosenLayout] = useState<string | null>(null);
-  const options = useMemo(() => (step === "plan" && plot ? layoutOptions(plot, brief, { page: layoutPage }) : []), [step, plot, brief, layoutPage]);
+  // Every layout for the plot, best first, shown three at a time.
+  const allOptions = useMemo(() => (step === "plan" && plot ? layoutOptions(plot, brief, { count: LAYOUTS_PER_PAGE * 10 }) : []), [step, plot, brief]);
+  const pages = Math.max(1, Math.ceil(allOptions.length / LAYOUTS_PER_PAGE));
+  const options = allOptions.slice((layoutPage % pages) * LAYOUTS_PER_PAGE, (layoutPage % pages + 1) * LAYOUTS_PER_PAGE);
   const sameRooms = (a: House, b: House) => JSON.stringify(a.rooms) === JSON.stringify(b.rooms);
   const shownLayout = chosenLayout ?? (house ? options.find((option) => sameRooms(option.house, house))?.id ?? null : null);
 
   useEffect(() => { if (startWithSample) loadSample(); }, [startWithSample, loadSample]);
+  // The street's satellite pictures start downloading while the family looks at the floor plan, so the 3D view opens on them.
+  useEffect(() => {
+    if (!plot || step === "plot") return;
+    void import("@/features/world/satellite/useSatellite").then(({ prefetchSatellite }) => prefetchSatellite(plot));
+  }, [plot, step]);
 
   function draw() {
     if (!plot) return;
@@ -53,7 +63,8 @@ export function Studio({ startWithSample = false, find }: { startWithSample?: bo
             layouts={{
               options, chosenId: shownLayout,
               onChoose: (option) => { setChosenLayout(option.id); setHouse(option.house); },
-              onMore: () => { setLayoutPage((page) => page + 1); setChosenLayout(null); },
+              hasMore: (layoutPage % pages) + 1 < pages,
+              onMore: () => { setLayoutPage((page) => ((page % pages) + 1 < pages ? page + 1 : 0)); setChosenLayout(null); },
             }}
             settings={plot ? {
               brief: completeBrief(brief), shortfalls: shortfalls(completeBrief(brief), house),

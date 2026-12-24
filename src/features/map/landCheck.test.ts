@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { Plot, Vec2 } from "@/core/contracts";
 import { type LngLat, planToLngLat } from "./geo";
-import { landStatus, nearestFreeSpot } from "./landCheck";
+import { landStatus, nearestFreeSpot, publicLandAt } from "./landCheck";
 
 const plot: Plot = { center: { lat: 33.7, lng: 73.05 }, width: 8, depth: 14, bearingDeg: 20 };
 const square = (x: number, y: number, size: number): LngLat[] =>
@@ -21,4 +21,12 @@ it("finds the nearest open spot next to the building in the way", () => {
   const spot = nearestFreeSpot(plot, [square(0, 0, 8)], []);
   assert.ok(spot);
   assert.equal(landStatus(spot, [square(0, 0, 8)], []), "free");
+});
+
+it("refuses public land such as a sports ground, and says what it is", () => {
+  const ground = { kind: "sports ground", outline: square(-5, -5, 30) };
+  assert.equal(publicLandAt(plot, [ground]), "sports ground");
+  assert.equal(publicLandAt(plot, [{ kind: "park", outline: square(40, 40, 10) }]), null);
+  const spot = nearestFreeSpot(plot, [square(60, 60, 4)], [], [ground]);
+  assert.ok(spot && publicLandAt(spot, [ground]) === null, "the free spot is off the ground");
 });

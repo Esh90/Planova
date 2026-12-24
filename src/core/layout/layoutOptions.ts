@@ -16,6 +16,13 @@ const IDEAS: { id: string; words: string[]; floors?: 2 }[] = [
   { id: "open-garden", words: ["open plan", "big back garden"] },
   { id: "front-lawn", words: ["front lawn"] },
   { id: "side-entrance", words: ["side entrance"] },
+  { id: "open-lawn", words: ["open plan", "front lawn"] },
+  { id: "open-side", words: ["open plan", "side entrance"] },
+  { id: "courtyard-lawn", words: ["courtyard", "front lawn"] },
+  { id: "courtyard-side", words: ["courtyard", "side entrance"] },
+  { id: "l-shaped-lawn", words: ["L-shaped with a garden", "front lawn"] },
+  { id: "garden-lawn", words: ["big back garden", "front lawn"] },
+  { id: "garden-side", words: ["big back garden", "side entrance"] },
   { id: "two-floors", words: [], floors: 2 },
   { id: "two-floors-garden", words: ["big back garden"], floors: 2 },
 ];
@@ -40,12 +47,18 @@ const outdoorArea = (house: House) => house.rooms
 function titleOf(house: House): string {
   const has = (id: string) => house.rooms.some((r) => r.id === id);
   const floors = Math.max(...house.rooms.map((r) => r.floor)) + 1;
-  const shape = has("dining") ? "Open plan" : has("garden") ? "L-shaped with a garden" : has("courtyard") ? "Courtyard house"
-    : has("side-garden") ? "Corner house" : has("side-passage") ? "Side entrance" : "Central hall";
+  const shape = has("dining") ? "Open plan" : has("garden") ? "L-shaped" : has("courtyard") ? "Courtyard house" : "Central hall";
   const yard = house.rooms.find((r) => r.id === "yard");
-  const extra = yard?.label === "Back garden" && !has("garden") ? " and back garden" : has("front-lawn") ? " and front lawn" : "";
+  // Every feature is named, so no two layouts on offer share a name.
+  const features = [
+    has("garden") ? "garden beside it" : null,
+    yard?.label === "Back garden" && !has("garden") ? "back garden" : null,
+    has("front-lawn") ? "front lawn" : null,
+    has("side-garden") ? "corner garden" : has("side-passage") ? "side entrance" : null,
+  ].filter(Boolean);
   const storeys = floors === 1 ? "" : floors === 2 ? ", two floors" : `, ${floors} floors`;
-  return `${shape}${extra}${storeys}`;
+  const joined = features.length > 1 ? `${features.slice(0, -1).join(", ")} and ${features.at(-1)}` : features[0];
+  return `${shape}${joined ? ` with ${joined}` : ""}${storeys}`;
 }
 
 /** A plan's fingerprint, so two ideas that come out the same are offered once. */
@@ -91,6 +104,9 @@ export function layoutOptions(plot: Plot, brief: Brief, { count = 3, page = 0, n
     options.push({ id: idea.id, title: titleOf(house), summary: `${bedrooms} bed, ${washrooms} bath, about ${Math.round(roomy)} m² per room`, reasons, score, house });
   }
   options.sort((a, b) => b.score - a.score);
+  // Two plans that come out with the same name and sizes look the same to a family; the better one stays.
+  const distinct = options.filter((o, i) => options.findIndex((other) => other.title === o.title && other.summary === o.summary) === i);
+  options.splice(0, options.length, ...distinct);
   const start = (page * count) % Math.max(1, options.length);
   return [...options, ...options].slice(start, start + Math.min(count, options.length));
 }

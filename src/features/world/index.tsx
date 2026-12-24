@@ -37,7 +37,7 @@ export function World(props: WorldProps) {
   const [pinned] = useState(pinnedQuality);
   const [quality, setQuality] = useState<Quality>(pinned ?? "high");
   const onSlow = () => { if (!pinned) setQuality(lowerQuality); };
-  const satellite = useSatellite(props.house.plot);
+  const { satellite, pending: satellitePending } = useSatellite(props.house.plot);
   const daylight = useDaylight(props.house.plot);
   // The flight from the sky plays once per world, not again on every mode change.
   const [introDone, setIntroDone] = useState(false);
@@ -67,6 +67,12 @@ export function World(props: WorldProps) {
         <Scene {...props} house={studio.house} activeTest={studio.showTest ? props.activeTest : null} viewTest={props.activeTest} familyHour={studio.family ? daylight.settings.hour : null} sunMap={studio.sun} photo={studio.photo} onTourDone={studio.onTourDone} walkInputRef={walkInputRef} quality={quality} onSlow={onSlow}
           light={daylight.light} build={studio.build} measuring={studio.measuring} satellite={satellite} introDone={introDone} onIntroDone={onIntroDone} viewingNeighbour={viewingNeighbour} />
       </Canvas>
+      {/* A real plot opens on its own street: until its pictures arrive, nothing fake is shown. */}
+      {satellitePending && (
+        <div role="status" className="absolute inset-0 z-10 grid place-items-center bg-navy-900 text-sand-100">
+          <span className="flex items-center gap-3 text-sm"><span aria-hidden className="size-5 animate-spin rounded-full border-2 border-navy-500 border-t-sand-300" />Loading your street from the satellite…</span>
+        </div>
+      )}
       {satellite && (
         <p className="pointer-events-none absolute bottom-1 right-2 text-[11px] text-sand-50 drop-shadow">{SATELLITE_ATTRIBUTION}</p>
       )}

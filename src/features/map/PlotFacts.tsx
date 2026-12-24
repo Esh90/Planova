@@ -9,14 +9,16 @@ import type { LandStatus } from "./landCheck";
 import { areaLabel, bedroomsThatFit, shadeWords } from "./plotNumbers";
 import { windName } from "./roads";
 
-interface PlotFactsProps { plot: Plot; road: string | null; land: LandStatus; checking: boolean; day: number[]; className?: string }
+interface PlotFactsProps { plot: Plot; road: string | null; land: LandStatus; landKind: string | null; checking: boolean; day: number[]; className?: string }
 
 const HALF_TURN = 180;
 const LAND: Record<LandStatus, { icon: IconName; text: string; tone: string }> = {
   free: { icon: "check", text: "Open land: no building or road on it", tone: "text-fixed" },
   building: { icon: "alert", text: "A building already stands here", tone: "text-problem" },
   road: { icon: "alert", text: "This is on a road", tone: "text-problem" },
+  public: { icon: "alert", text: "This is public land, not for houses", tone: "text-problem" },
   unknown: { icon: "info", text: "No buildings are mapped here, so check the land yourself", tone: "text-navy-500" },
+  unchecked: { icon: "alert", text: "The map data didn't load, so roads and buildings couldn't be checked. Make sure this is empty land for houses.", tone: "text-problem" },
 };
 
 function Fact({ icon, title, children, tone }: { icon: IconName; title: string; children: React.ReactNode; tone?: string }) {
@@ -29,9 +31,10 @@ function Fact({ icon, title, children, tone }: { icon: IconName; title: string; 
 }
 
 /** What a family wants to know about a plot before they choose it: is it free, how big, which way, what fits, how sunny. */
-export function PlotFacts({ plot, road, land, checking, day, className }: PlotFactsProps) {
+export function PlotFacts({ plot, road, land, landKind, checking, day, className }: PlotFactsProps) {
   const fits = useMemo(() => bedroomsThatFit({ ...plot, bearingDeg: 0 }), [plot.width, plot.depth]); // eslint-disable-line react-hooks/exhaustive-deps
-  const status = checking ? { icon: "info" as IconName, text: "Checking the land…", tone: "text-navy-400" } : LAND[land];
+  const status = checking ? { icon: "info" as IconName, text: "Checking the land…", tone: "text-navy-400" }
+    : land === "public" && landKind ? { ...LAND.public, text: `This is a ${landKind}, which is not for houses` } : LAND[land];
   return (
     <section aria-label="About this plot" className={classNames(BOX, ARRIVE, "p-4", className)}>
       <h2 className="text-[15px] font-medium">About this plot</h2>

@@ -15,6 +15,8 @@ const Answer = z.object({
   neighbours: z.array(Neighbour), origin: z.enum(["mapped", "typical"]),
   /** Every mapped building nearby, as longitude and latitude, for checking the plot stands on open land. */
   buildings: z.array(z.array(z.tuple([z.number(), z.number()]))).default([]),
+  /** Parks, sports grounds, helipads, schools and other land that is not for houses. */
+  publicLand: z.array(z.object({ kind: z.string(), outline: z.array(z.tuple([z.number(), z.number()])) })).default([]),
 });
 type Found = z.infer<typeof Answer> & { plot: Plot };
 
@@ -58,7 +60,8 @@ export function useNeighbours(plot: Plot | null) {
   return {
     neighbours, failed, origin: found?.origin ?? null,
     /** Null until buildings around the plot's current spot are known, so a moved plot is never judged on old ground. */
-    buildings: plot && found && metresApart(found.plot.center, plot.center) <= STILL_COVERED ? found.buildings : null, loading: plot !== null && !failed && found?.plot !== plot,
+    buildings: plot && found && metresApart(found.plot.center, plot.center) <= STILL_COVERED ? found.buildings : null,
+    publicLand: plot && found && metresApart(found.plot.center, plot.center) <= STILL_COVERED ? found.publicLand : null, loading: plot !== null && !failed && found?.plot !== plot,
     setFloors: (id: string, count: number) => setFloors((current) => ({ ...current, [id]: count })),
     remove: (id: string) => setRemoved((current) => [...current, id]),
   };

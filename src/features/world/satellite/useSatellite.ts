@@ -56,28 +56,54 @@ async function loadLayer(lat: number, lng: number, { zoom, tiles }: { zoom: numb
   return { texture, origin: [tx0 * TILE_SIZE, ty0 * TILE_SIZE], size: canvas.width, zoom, metres: canvas.width * metresPerPixel(lat, zoom) };
 }
 
-/** Satellite imagery under and around a real plot, or null for the sample, without a key, or while loading. */
-export function useSatellite(plot: Plot): Satellite | null {
-  const [satellite, setSatellite] = useState<Satellite | null>(null);
-  const key = process.env.NEXT_PUBLIC_ARCGIS_API_KEY;
+const KEY = process.env.NEXT_PUBLIC_ARCGIS_API_KEY;
+/** Pictures already fetched or on their way, by place, so the 3D view can open on them at once. */
+const fetched = new Map<string, Promise<Satellite | null>>();
+/** Only the last few places are kept; older pictures are freed. */
+const KEPT_PLACES = 3;
+const placeKey = ({ lat, lng }: Plot["center"]) => `${lat.toFixed(6)},${lng.toFixed(6)}`;
+
+/** Whether this plot gets satellite surroundings at all: a real plot, with a key. */
+export const hasSatellite = (plot: Plot) => Boolean(KEY) && !isSamplePlot(plot);
+
+/** Starts fetching a plot's pictures, or returns the fetch already under way. Call early, before 3D opens. */
+export function prefetchSatellite(plot: Plot): Promise<Satellite | null> {
+  const id = placeKey(plot.center);
+  const known = fetched.get(id);
+  if (known) return known;
+  if (!KEY || !hasSatellite(plot)) return Promise.resolve(null);
   const { lat, lng } = plot.center;
-  const skip = !key || isSamplePlot(plot);
+  const key = KEY;
+  const loading = Promise.all([
+    loadLayer(lat, lng, NEAR, key).then((layer) => layer ?? loadLayer(lat, lng, NEAR_FALLBACK, key)),
+    loadLayer(lat, lng, FAR, key),
+  ]).then(([near, far]): Satellite | null => (near ? { ...near, far } : null));
+  fetched.set(id, loading);
+  for (const old of [...fetched.keys()].slice(0, Math.max(0, fetched.size - KEPT_PLACES))) {
+    void fetched.get(old)?.then((s) => { s?.texture.dispose(); s?.far?.texture.dispose(); });
+    fetched.delete(old);
+  }
+  return loading;
+}
+
+/**
+ * Satellite imagery under and around a real plot, or null for the sample, without a key, or if it
+ * failed; and whether it is still on its way.
+ */
+export function useSatellite(plot: Plot): { satellite: Satellite | null; pending: boolean } {
+  const [loaded, setLoaded] = useState<{ id: string; satellite: Satellite | null } | null>(null);
+  const id = placeKey(plot.center);
+  const skip = !hasSatellite(plot);
 
   useEffect(() => {
-    if (skip || !key) return;
+    if (skip) return;
     let cancelled = false;
-    void (async () => {
-      const [near, far] = await Promise.all([
-        loadLayer(lat, lng, NEAR, key).then((layer) => layer ?? loadLayer(lat, lng, NEAR_FALLBACK, key)),
-        loadLayer(lat, lng, FAR, key),
-      ]);
-      if (cancelled) { near?.texture.dispose(); far?.texture.dispose(); return; }
-      if (near) setSatellite({ ...near, far });
-      else far?.texture.dispose();
-    })();
+    void prefetchSatellite(plot).then((satellite) => { if (!cancelled) setLoaded({ id, satellite }); });
     return () => { cancelled = true; };
-  }, [skip, key, lat, lng]);
+    // The plot's place is the only thing that changes which pictures are needed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [skip, id]);
 
-  useEffect(() => () => { satellite?.texture.dispose(); satellite?.far?.texture.dispose(); }, [satellite]);
-  return skip ? null : satellite;
+  if (skip) return { satellite: null, pending: false };
+  return loaded?.id === id ? { satellite: loaded.satellite, pending: false } : { satellite: null, pending: true };
 }
