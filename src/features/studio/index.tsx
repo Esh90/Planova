@@ -1,12 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { House } from "@/core/contracts";
 import { layoutOptions } from "@/core/layout/layoutOptions";
 import { shortfalls } from "@/features/plan2d/planWishes";
 import { generateHouse } from "@/core/layout/generateHouse";
-import { completeBrief, FamilyStep, settledFacts, useAssistant } from "@/features/chat";
+import { ChatPanel, completeBrief, FamilyStep, settledFacts, useAssistant } from "@/features/chat";
 import { PlanStep } from "@/features/plan2d";
 import { useProject } from "@/store/project";
 import { classNames } from "@/ui";
@@ -17,9 +17,13 @@ import { StudioHeader } from "./StudioHeader";
 const MapStep = dynamic(() => import("@/features/map").then((module) => module.MapStep), { ssr: false, loading: () => <div className="fixed inset-0 bg-navy-900" /> });
 
 const LAYOUTS_PER_PAGE = 3;
+const PLAN_CHANGE_IDEAS = ["Turn the store into a gym", "Make the lounge bigger", "Add a dirty kitchen behind the kitchen"];
+const PLAN_GREETING = "Tell me what to change in this plan, and I will redraw it here as you watch.";
 
 export function Studio({ startWithSample = false, find }: { startWithSample?: boolean; find?: string }) {
-  const { plot, brief, house, loadSample, setPlot, setHouse, updateBrief } = useProject();
+  const { plot, brief, house, history, loadSample, setPlot, setHouse, updateBrief, undo } = useProject();
+  // The answers the house was last drawn from. Drawing again from the same answers keeps changes made in the chat.
+  const drawnFor = useRef<string | null>(null);
   const assistant = useAssistant();
   const [assumptions, setAssumptions] = useState<string[]>([]);
   const [step, setStep] = useState<StepId>(startWithSample ? "house" : "plot");
@@ -43,6 +47,9 @@ export function Studio({ startWithSample = false, find }: { startWithSample?: bo
   function draw() {
     if (!plot) return;
     const full = completeBrief(brief);
+    const key = JSON.stringify([plot, full]);
+    if (house && drawnFor.current === key) { setStep("plan"); return; }
+    drawnFor.current = key;
     setAssumptions(settledFacts(brief).filter(({ assumed }) => assumed).map(({ label, value }) => `${label}: ${value}`));
     updateBrief(full);
     setHouse(generateHouse(plot, full));
@@ -68,9 +75,13 @@ export function Studio({ startWithSample = false, find }: { startWithSample?: bo
             }}
             settings={plot ? {
               brief: completeBrief(brief), shortfalls: shortfalls(completeBrief(brief), house),
-              onChange: (next) => { updateBrief(next); setHouse(generateHouse(plot, next)); setLayoutPage(0); setChosenLayout(null); },
+              onChange: (next) => { updateBrief(next); drawnFor.current = JSON.stringify([plot, completeBrief(next)]); setHouse(generateHouse(plot, next)); setLayoutPage(0); setChosenLayout(null); },
             } : undefined}
-            onAskForChanges={() => setStep("family")} />
+            onAskForChanges={() => setStep("family")}
+            changeChat={{
+              chat: <ChatPanel assistant={assistant} suggestions={PLAN_CHANGE_IDEAS} placeholder="Describe a change" greeting={PLAN_GREETING} />,
+              canUndo: history.length > 0, onUndo: undo,
+            }} />
         )}
         {step === "house" && house && <HouseStep house={house} assistant={assistant} />}
       </main>

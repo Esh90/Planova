@@ -18,6 +18,8 @@ interface PointerActions {
  */
 export function trackPlotPointer(map: MapLibreMap, { onPlace, onSelect, onChooseSpot, onChooseCityPlot }: PointerActions): void {
   map.on("click", (event) => {
+    // A tap on a label or pin is for that label, such as choosing a plot; it is not a tap on the ground under it.
+    if (event.originalEvent.target instanceof Element && event.originalEvent.target.closest(".maplibregl-marker")) return;
     const [feature] = map.queryRenderedFeatures(event.point, { layers: [SPOT_FILL, PLOT_FILL, CITY_POINTS, CITY_CLUSTERS, NEIGHBOUR_FILL] });
     if (feature?.layer.id === PLOT_FILL) return;
     if (feature?.layer.id === SPOT_FILL) return onChooseSpot(String(feature.properties.id));

@@ -19,8 +19,13 @@ interface PlanStepProps {
   layouts?: LayoutChoice;
   /** The counts and choices behind the plan, to change in place; each change redraws the plan. */
   settings?: { brief: Brief; onChange: (next: Brief) => void; shortfalls: string[] };
-  /** Back to the conversation, to describe a change in words. */
+  /** Back to the conversation, to describe a change in words, when there is no chat beside the plan. */
   onAskForChanges?: () => void;
+  /**
+   * A chat that changes this plan, shown beside it in place of the details. Every change it makes is
+   * drawn on the plan straight away, so the family sees it happen.
+   */
+  changeChat?: { chat: ReactNode; canUndo: boolean; onUndo: () => void };
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -30,9 +35,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 const LIST = "mt-2 space-y-1.5 text-sm leading-relaxed text-navy-400";
 
 /** Step 3: check the floor plan and approve it. */
-export function PlanStep({ house, assumptions, onApprove, onBack, layouts, settings, onAskForChanges }: PlanStepProps) {
+export function PlanStep({ house, assumptions, onApprove, onBack, layouts, settings, onAskForChanges, changeChat }: PlanStepProps) {
   const [focusId, setFocusId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [chatting, setChatting] = useState(false);
   const approve = <Button variant="primary" className="w-full" onClick={onApprove}>Approve and build in 3D<Icon name="arrowRight" /></Button>;
   if (editing && settings) {
     return (
@@ -46,7 +52,25 @@ export function PlanStep({ house, assumptions, onApprove, onBack, layouts, setti
       </Stage>
     );
   }
+  if (chatting && changeChat) {
+    return (
+      <Stage tall panel={(
+        <aside className="flex h-full min-h-0 flex-col bg-white">
+          <div className="flex items-center gap-2 border-b border-navy-50 px-5 py-3 lg:px-7">
+            <h1 className="text-lg font-semibold text-navy-900">Ask for changes</h1>
+            <Button size="small" variant="quiet" className="ml-auto" disabled={!changeChat.canUndo} onClick={changeChat.onUndo}><Icon name="undo" className="size-4" />Undo</Button>
+            <Button size="small" variant="outline" onClick={() => setChatting(false)}>Done</Button>
+          </div>
+          <div className="min-h-0 flex-1">{changeChat.chat}</div>
+          <div className="shrink-0 border-t border-navy-50 px-5 py-4 lg:px-7">{approve}</div>
+        </aside>
+      )}>
+        <div className="absolute inset-0 p-2 lg:p-3"><FloorPlan house={house} drawn /></div>
+      </Stage>
+    );
+  }
   const notes = planNotes(house);
+  const askForChanges = changeChat ? () => setChatting(true) : onAskForChanges;
   const panel = (
       <Panel title="Your floor plan" intro="Point at or tap a room to find it on the plan. You can still change everything after you walk through it."
         footer={(
@@ -54,7 +78,7 @@ export function PlanStep({ house, assumptions, onApprove, onBack, layouts, setti
             {approve}
             <div className="flex gap-2">
               <Button variant="quiet" className="flex-1" onClick={settings ? () => setEditing(true) : onBack}>Change my answers</Button>
-              {onAskForChanges && <Button variant="quiet" className="flex-1" onClick={onAskForChanges}>Ask for changes</Button>}
+              {askForChanges && <Button variant="quiet" className="flex-1" onClick={askForChanges}>Ask for changes</Button>}
             </div>
           </>
         )}>
