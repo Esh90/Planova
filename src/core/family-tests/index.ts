@@ -1,8 +1,13 @@
 import type { House, TestContext, TestResult } from "@/core/contracts";
-import { guestPrivacyFail, guestPrivacyPass } from "@/core/fixtures";
+import { carFit } from "./carFit";
+import { guestPrivacy } from "./guestPrivacy";
+import { neighbourView } from "./neighbourView";
+import type { FamilyTest } from "./types";
 
-/** Placeholder until the real tests (A9) replace it. */
-export function runTests(house: House, _context: TestContext): TestResult[] {
-  const door = house.openings.find((o) => o.id === "d-wash");
-  return [door?.between[0] === "hall" ? guestPrivacyPass : guestPrivacyFail];
+/** To add a test: write one file and add it here. */
+const FAMILY_TESTS: FamilyTest[] = [guestPrivacy, neighbourView, carFit];
+
+/** Measures the house for this family. Plain geometry, with no AI. */
+export function runTests(house: House, context: TestContext): TestResult[] {
+  return FAMILY_TESTS.map((test) => test(house, context));
 }

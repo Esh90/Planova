@@ -1,22 +1,27 @@
-/* Planova brand: Classic Sandstone. The only place hex colours are defined.
+/* Planova brand: Forest and Lime. The only place hex colours are defined.
+   The names navy and sand stay from the first palette, so no component has to change: navy is now green, sand is now lime.
+   Static, because the map reads colours by name and Tailwind would leave out the ones no class uses.
    Tailwind v4: import after "tailwindcss" to get classes such as bg-navy-500. */
-@theme {
-  --color-navy-50: #E9EBED;
-  --color-navy-100: #C2C8CD;
-  --color-navy-300: #929CA6;
-  --color-navy-400: #5C6B7A;
-  --color-navy-500: #25394D;
-  --color-navy-700: #1B2B3B;
-  --color-navy-900: #121E2B;
-  --color-sand-50: #F9F6EF;
-  --color-sand-100: #EFE5D1;
-  --color-sand-200: #E2D0AD;
-  --color-sand-300: #D4B983;
-  --color-sand-400: #E7CC88;
-  --color-sand-500: #C5A15A;
-  --color-sand-700: #977941;
-  --color-sand-900: #6B5329;
-  --color-page: #F7F4EE;
+@theme static {
+  --color-navy-50: #E6EAE8;
+  --color-navy-100: #C6CDC1;
+  --color-navy-300: #97A599;
+  --color-navy-400: #4B5646;
+  --color-navy-500: #2E3B2F;
+  --color-navy-700: #212B1F;
+  --color-navy-800: #182219;
+  --color-navy-900: #141912;
+  --color-navy-950: #090A06;
+  --color-sand-50: #F3F5F0;
+  --color-sand-100: #E6EBDD;
+  --color-sand-200: #D9E2C4;
+  --color-sand-300: #CCD7AF;
+  --color-sand-400: #DCE5C6;
+  --color-sand-500: #CCD7AF;
+  --color-sand-700: #5F7A2E;
+  --color-sand-900: #3A4220;
+  --color-plot: #CDEB5C;
+  --color-page: #E9ECE6;
   --color-problem: #C62F35;
   --color-fixed: #18794E;
 }
