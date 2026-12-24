@@ -2,6 +2,7 @@ import type { House } from "@/core/contracts";
 import { useHouseMeshes } from "../hooks/useHouseMeshes";
 import type { SurfaceMaterials } from "../materials/createMaterials";
 import type { FloorSurface } from "../materials/surfaces";
+import { Furniture } from "../furniture/Furniture";
 import { Doors } from "./Doors";
 import { Windows } from "./Windows";
 
@@ -28,6 +29,7 @@ export function HouseModel({ house, materials }: Props) {
       )}
       <Windows house={house} materials={materials} />
       <Doors house={house} materials={materials} />
+      <Furniture house={house} materials={materials} />
     </group>
   );
 }

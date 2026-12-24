@@ -5,7 +5,8 @@ export type Surface =
   | "wallInterior" | "wallExterior" | "ceiling" | "roof" | "boundary"
   | "marble" | "wood" | "tile" | "terrazzo" | "concrete" | "pavers" | "terraceTile"
   | "accent" | "frame" | "metal" | "glass" | "frostedGlass" | "slats"
-  | "ground" | "street" | "kerb" | "neighbour" | "neighbourRoof";
+  | "ground" | "street" | "kerb" | "neighbour" | "neighbourRoof"
+  | "fabric" | "linen" | "ceramic" | "appliance" | "plant" | "rug";
 
 export type FloorSurface = Extract<Surface, "marble" | "wood" | "tile" | "terrazzo" | "concrete" | "pavers" | "terraceTile">;
 
