@@ -1,0 +1,86 @@
+import type { Brief, House, Neighbour, Plot } from "@/core/contracts";
+import { OUTDOOR_ROOM_TYPES, isWalkableRoom, sunlightMap } from "@/core/geometry";
+import { generateHouse } from "./generateHouse";
+import { programFor } from "./program";
+
+/** One plan the family can choose, with a name, a one-line summary and why it suits this plot. */
+export interface LayoutOption { id: string; title: string; summary: string; reasons: string[]; score: number; house: House }
+
+/** Ways to read the same brief, each adding one idea about the shape of the house. */
+const IDEAS: { id: string; words: string[]; floors?: 2 }[] = [
+  { id: "as-asked", words: [] },
+  { id: "open", words: ["open plan"] },
+  { id: "l-shaped", words: ["L-shaped with a garden"] },
+  { id: "courtyard", words: ["courtyard"] },
+  { id: "back-garden", words: ["big back garden"] },
+  { id: "open-garden", words: ["open plan", "big back garden"] },
+  { id: "front-lawn", words: ["front lawn"] },
+  { id: "side-entrance", words: ["side entrance"] },
+  { id: "two-floors", words: [], floors: 2 },
+  { id: "two-floors-garden", words: ["big back garden"], floors: 2 },
+];
+
+/** How much each quality counts when ranking plans: our own judgement, shown to the family as reasons. */
+const WEIGHT = { missingBedroom: 40, missingWashroom: 12, gardenPerSqm: 0.6, gardenMax: 18, sunHour: 4, roomySqm: 0.8, oneFloor: 6 };
+/** The first winter day of the year the plan is judged on, when sun matters most in Pakistan. */
+const WINTER: [number, number] = [11, 21];
+const GARDEN_MIN_SIDE = 2;
+
+const outdoorArea = (house: House) => house.rooms
+  .filter((r) => OUTDOOR_ROOM_TYPES.has(r.type) && r.type !== "porch" && r.floor === 0 && isWalkableRoom(r) && Math.min(r.w, r.d) >= GARDEN_MIN_SIDE)
+  .reduce((sum, r) => sum + r.w * r.d, 0);
+
+function titleOf(house: House): string {
+  const has = (id: string) => house.rooms.some((r) => r.id === id);
+  const floors = Math.max(...house.rooms.map((r) => r.floor)) + 1;
+  const shape = has("dining") ? "Open plan" : has("garden") ? "L-shaped with a garden" : has("courtyard") ? "Courtyard house"
+    : has("side-garden") ? "Corner house" : has("side-passage") ? "Side entrance" : "Central hall";
+  const yard = house.rooms.find((r) => r.id === "yard");
+  const extra = yard?.label === "Back garden" && !has("garden") ? " and back garden" : has("front-lawn") ? " and front lawn" : "";
+  return `${shape}${extra}${floors > 1 ? ", two floors" : ""}`;
+}
+
+/** A plan's fingerprint, so two ideas that come out the same are offered once. */
+const fingerprint = (house: House) => house.rooms.map((r) => `${r.id}:${r.floor}:${r.x.toFixed(1)},${r.y.toFixed(1)},${r.w.toFixed(1)},${r.d.toFixed(1)}`).sort().join("|");
+
+/**
+ * Plans for this plot and family, best first. Every idea is generated in plain code, then judged on
+ * whether it keeps the rooms asked for, how much garden it leaves, winter sun in the living rooms,
+ * room sizes and staying on one floor. `page` steps through the next best when none of these suit.
+ */
+export function layoutOptions(plot: Plot, brief: Brief, { count = 3, page = 0, neighbours = [] as Neighbour[], year = new Date().getFullYear() } = {}): LayoutOption[] {
+  const wanted = programFor(brief);
+  const seen = new Set<string>();
+  const options: LayoutOption[] = [];
+  for (const idea of IDEAS) {
+    if (idea.floors && brief.floors === 1) continue;
+    const house = generateHouse(plot, { ...brief, floors: idea.floors ?? brief.floors, mustHaves: [...brief.mustHaves, ...idea.words] });
+    const key = fingerprint(house);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const bedrooms = house.rooms.filter((r) => r.type === "bedroom").length;
+    const washrooms = house.rooms.filter((r) => r.type === "washroom").length;
+    const garden = outdoorArea(house);
+    const sun = sunlightMap(house, neighbours, [year, ...WINTER]);
+    const living = house.rooms.filter((r) => r.type === "lounge" || r.type === "guestLounge");
+    const livingSun = living.reduce((sum, r) => sum + (sun.rooms[r.id] ?? 0), 0) / Math.max(1, living.length);
+    const indoor = house.rooms.filter((r) => !OUTDOOR_ROOM_TYPES.has(r.type) && r.type !== "hall");
+    const roomy = indoor.reduce((sum, r) => sum + r.w * r.d, 0) / Math.max(1, indoor.length);
+    const oneFloor = house.rooms.every((r) => r.floor === 0);
+    const missingBedrooms = Math.max(0, wanted.bedrooms.length - bedrooms);
+    const missingWashrooms = Math.max(0, wanted.washrooms - washrooms);
+    const score = -missingBedrooms * WEIGHT.missingBedroom - missingWashrooms * WEIGHT.missingWashroom
+      + Math.min(WEIGHT.gardenMax, garden * WEIGHT.gardenPerSqm) + livingSun * WEIGHT.sunHour + roomy * WEIGHT.roomySqm
+      + (oneFloor && brief.floors !== 2 ? WEIGHT.oneFloor : 0);
+    const reasons = [
+      missingBedrooms === 0 ? `Keeps all ${bedrooms} bedroom${bedrooms === 1 ? "" : "s"}` : `${bedrooms} of ${wanted.bedrooms.length} bedrooms fit`,
+      garden > 0 ? `${Math.round(garden)} m² of garden` : "Paved yard, no garden",
+      `${livingSun.toFixed(1)} h of winter sun in the lounge`,
+      oneFloor ? "Everything on one floor" : "Bedrooms upstairs, living below",
+    ];
+    options.push({ id: idea.id, title: titleOf(house), summary: `${bedrooms} bed, ${washrooms} bath, about ${Math.round(roomy)} m² per room`, reasons, score, house });
+  }
+  options.sort((a, b) => b.score - a.score);
+  const start = (page * count) % Math.max(1, options.length);
+  return [...options, ...options].slice(start, start + Math.min(count, options.length));
+}
