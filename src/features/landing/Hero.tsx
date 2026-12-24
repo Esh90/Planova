@@ -1,12 +1,9 @@
-import { Pinyon_Script } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import { ButtonLink, classNames, Icon } from "@/ui";
 import houseAtDusk from "@/ui/photos/house-dusk.jpg";
 import roof from "./pictures/roof.webp";
 import { FOCUS } from "./styles";
-
-const script = Pinyon_Script({ weight: "400", subsets: ["latin"], display: "swap" });
 
 const PAGES = [{ href: "#how", label: "How it works" }, { href: "#checks", label: "Checks" }, { href: "#questions", label: "Questions" }];
 const PILL = `rounded-full border px-3.5 py-2 text-[13px] sm:px-5 sm:py-2.5 sm:text-sm ${FOCUS}`;
@@ -33,7 +30,6 @@ export function Hero() {
         <Image src={roof} alt="" sizes="75vw" preload className="absolute left-[32.222%] top-[41.875%] h-[18.125%] w-[47.882%] max-w-none" />
       </div>
       <div className="absolute inset-0 -z-10 bg-linear-to-t from-navy-950/90 to-transparent to-45%" />
-      <p aria-hidden="true" className={classNames(script.className, "absolute left-[62.8vw] top-[calc(var(--scene)*0.45-3.4vw-5px)] text-[17.4vw] leading-none")}>home</p>
 
       <div className="flex items-center justify-between px-5 pt-6 sm:px-8 lg:px-[3.6vw] lg:pt-9.5">
         <nav aria-label="Page" className="flex gap-2 sm:gap-2.5">

@@ -32,11 +32,12 @@ export function FamilyStep({ assistant, onDraw }: { assistant: Assistant; onDraw
       <div className="absolute inset-0 overflow-hidden">
         <Image src={livingRoom} alt="" fill sizes="(max-width: 1024px) 200vw, 75vw" placeholder="blur" className="object-cover" />
         <div className="absolute inset-0 bg-navy-900/55" />
+        <div className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-navy-900/90 to-transparent" />
       </div>
       <div className="absolute inset-0 flex min-h-0 flex-col">
         <h1 className="sr-only">Tell me about your family</h1>
         {!unavailable && (
-          <Button variant="onNavy" size="small" className="mr-3 mt-3 self-end bg-navy-900/60 lg:mr-4 lg:mt-4" onClick={() => setWantsForm(!wantsForm)}>{wantsForm ? "Back to chat" : "Use a form instead"}</Button>
+          <Button size="small" className="mr-3 mt-3 self-end lg:mr-4 lg:mt-4" onClick={() => setWantsForm(!wantsForm)}>{wantsForm ? "Back to chat" : "Use a form instead"}</Button>
         )}
         {showForm ? (
           <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-3 lg:px-10 lg:pb-10">
