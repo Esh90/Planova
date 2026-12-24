@@ -2,7 +2,7 @@ import { Color, DoubleSide, type Material, MeshPhysicalMaterial, MeshStandardMat
 import type { House } from "@/core/contracts";
 import { ACCENTS, EXTERIOR_BY_STYLE, SURFACE_LOOKS, type SurfaceLook, WALL_PAINTS, findNamed } from "./palette";
 import { patternTextures } from "./proceduralTextures";
-import { SCANS, type Scan, loadScan } from "./scans";
+import { type Scan, loadScan, scanFor } from "./scans";
 import type { Surface } from "./surfaces";
 
 export type SurfaceMaterials = Record<Surface, Material>;
@@ -77,7 +77,7 @@ export function createMaterials(finishes: House["finishes"]): SurfaceMaterials {
       continue;
     }
     const material = standard(look);
-    const scan = SCANS[surface];
+    const scan = scanFor(surface, finishes.style);
     if (scan) upgradeToScan(material, scan, look);
     materials[surface] = material;
   }

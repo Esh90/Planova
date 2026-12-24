@@ -8,6 +8,8 @@ const room = (id: string, type: RoomType, label: string, floor: number, x: numbe
   ({ id, type, label, floor, x, y, w, d, privacy: PRIVACY[type] });
 
 const UPPER_TERRACE: Omit<StackItem, "id"> = { type: "terrace", label: "Terrace" };
+/** A back yard at least this deep is a garden rather than a strip for light and air. */
+const GARDEN_SIZE = 2;
 
 /** The stretches of a column that hold rooms: all of it, or the parts either side of a garden. */
 function segmentsOf(frame: Frame, column: "left" | "right"): [number, number][] {
@@ -75,13 +77,16 @@ export function groundFloor(frame: Frame, items: FloorItems): Room[] | null {
       room("lounge", "lounge", "Lounge", 0, frame.leftWidth, porch, width - frame.leftWidth, FRONT_BAND_DEPTH),
     ]
     : [room("lounge", "lounge", "Lounge", 0, 0, porch, width, FRONT_BAND_DEPTH)];
+  const lawn = frame.frontLawn;
+  const yardLabel = depth - backEnd >= GARDEN_SIZE ? "Back garden" : "Back yard";
   return [
-    room("porch", "porch", "Porch", 0, 0, 0, width, porch),
+    room("porch", "porch", "Porch", 0, lawn, 0, width - lawn, porch),
+    ...(lawn > 0 ? [room("front-lawn", "yard", "Front lawn", 0, 0, 0, lawn, porch)] : []),
     ...front,
     room("hall", "hall", "Hall", 0, frame.hallX, frontEnd, frame.hallWidth, backEnd - frontEnd),
     ...stacks,
     ...gardenRoom(frame),
-    ...(depth - backEnd > 0 ? [room("yard", "yard", "Back yard", 0, 0, backEnd, width, depth - backEnd)] : []),
+    ...(depth - backEnd > 0 ? [room("yard", "yard", yardLabel, 0, 0, backEnd, width, depth - backEnd)] : []),
   ];
 }
 

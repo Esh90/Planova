@@ -40,7 +40,18 @@ export const SCANS: Partial<Record<Surface, Scan>> = {
   street: { id: "clean_asphalt", metres: 2.1 },
   teak: { id: "teak_veneer", metres: 1, tint: WARM_TEAK },
   stone: { id: "sandstone_blocks_08", metres: 1.5 },
+  clayTile: { id: "clay_roof_tiles_02", metres: 2.5 },
 };
+
+/** Surfaces that some styles cover differently: industrial houses show their brick outside. */
+const STYLE_SCANS: Record<string, Partial<Record<Surface, Scan>>> = {
+  industrial: { wallExterior: { id: "red_brick", metres: 1.4 } },
+};
+
+/** The scan for a surface in a given house style. */
+export function scanFor(surface: Surface, style: string): Scan | undefined {
+  return STYLE_SCANS[style]?.[surface] ?? SCANS[surface];
+}
 
 export interface ScanTextures { map: Texture; normal: Texture; rough: Texture }
 

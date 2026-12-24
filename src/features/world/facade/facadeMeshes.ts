@@ -9,7 +9,9 @@ export interface FacadeMeshes { bySurface: Partial<Record<Surface, BufferGeometr
 
 /** All facade detail merged into one geometry per surface, plus the walls it replaces. */
 export function buildFacadeMeshes(house: House): FacadeMeshes {
-  const rails = facadeStyle(house) === "modern" ? glassRails(house) : { replaced: new Set<string>(), glass: [], rails: [] };
+  const style = facadeStyle(house);
+  const open = style === "modern" || style === "industrial" || style === "contemporary-dark" ? "glass" : style === "mediterranean" ? "bars" : null;
+  const rails = open ? glassRails(house, open) : { replaced: new Set<string>(), glass: [], rails: [] };
   const boxes: FacadeBox[] = [...facadeParts(house), ...rails.glass, ...rails.rails];
   const buffers = new Map<Surface, QuadBuffer>();
   for (const part of boxes) {

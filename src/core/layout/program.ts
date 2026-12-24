@@ -5,9 +5,10 @@ export interface BedroomSpec { label: string; ownerName?: string; elder: boolean
 
 /**
  * The overall shape of the plan. "l-shaped" leaves an open garden at one back corner; "courtyard"
- * puts an open court in the middle of the house, with rooms in front of it and behind it.
+ * puts an open court in the middle of the house, with rooms in front of it and behind it;
+ * "rear-garden" stops the house short of the back for a lawn across the whole width.
  */
-export type PlanShape = "standard" | "l-shaped" | "courtyard";
+export type PlanShape = "standard" | "l-shaped" | "courtyard" | "rear-garden";
 
 /** What the family needs, worked out from the brief, with defaults where the brief is silent. */
 export interface Program {
@@ -19,6 +20,8 @@ export interface Program {
   floors: 1 | 2 | undefined;
   hasCar: boolean;
   shape: PlanShape;
+  /** A lawn beside the driveway at the front, instead of paving across the whole width. */
+  frontLawn: boolean;
   finishes: House["finishes"];
 }
 
@@ -52,12 +55,30 @@ function bedrooms(brief: Brief): BedroomSpec[] {
   return [...rooms.filter((r) => r.elder), ...rooms.filter((r) => !r.elder)];
 }
 
-/** The shape the family asked for, in their own words. A garden on its own makes an L-shaped plan. */
+const FRONT_LAWN = /front (lawn|garden)|(lawn|garden) (in|at the) front/g;
+
+const wishes = (brief: Brief) => brief.mustHaves.join(" ").toLowerCase();
+
+/**
+ * The shape the family asked for, in their own words. A garden or lawn that isn't only at the front
+ * makes an L-shaped plan.
+ */
 function shapeOf(brief: Brief): PlanShape {
-  const wants = brief.mustHaves.join(" ").toLowerCase();
+  const wants = wishes(brief);
   if (/court ?yard|atrium|open court/.test(wants)) return "courtyard";
-  if (/\bl[- ]?shaped?\b|garden|lawn/.test(wants)) return "l-shaped";
+  if (/back ?(garden|yard|lawn)|rear (garden|lawn)|big (lawn|garden)/.test(wants)) return "rear-garden";
+  if (/\bl[- ]?shaped?\b|side garden/.test(wants)) return "l-shaped";
+  if (/garden|lawn/.test(wants.replace(FRONT_LAWN, ""))) return "l-shaped";
   return "standard";
+}
+
+/** A style named in the family's own words wins over the style picked from the list. */
+function styleOf(brief: Brief): string {
+  const wants = wishes(brief);
+  if (/mediterranean|spanish|terracotta roof/.test(wants)) return "mediterranean";
+  if (/industrial|exposed brick|brick (house|facade|front)|loft/.test(wants)) return "industrial";
+  if (/(dark|black|charcoal) (facade|front|exterior|house)|contemporary/.test(wants)) return "contemporary-dark";
+  return brief.style ?? "warm-minimal";
 }
 
 function extras(brief: Brief): Program["extras"] {
@@ -79,6 +100,7 @@ export function programFor(brief: Brief): Program {
     floors: brief.floors === 1 || brief.floors === 2 ? brief.floors : undefined,
     hasCar: cars.length > 0,
     shape: shapeOf(brief),
-    finishes: STYLE_FINISHES[brief.style ?? "warm-minimal"] ?? STYLE_FINISHES["warm-minimal"],
+    frontLawn: new RegExp(FRONT_LAWN.source).test(wishes(brief)),
+    finishes: STYLE_FINISHES[styleOf(brief)] ?? STYLE_FINISHES["warm-minimal"],
   };
 }

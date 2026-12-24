@@ -21,6 +21,7 @@ const BRIEFS: Record<string, Brief> = {
   },
   "couple, closed kitchen, no car": { people: [], bedrooms: 1, cars: ["none"], kitchenStyle: "closed", style: "modern", mustHaves: [] },
   "L-shaped with a garden": { ...sampleBrief, floors: undefined, bedrooms: 3, style: "modern", mustHaves: ["L-shaped house with a garden"] },
+  "big back garden, front lawn": { ...sampleBrief, floors: undefined, bedrooms: 3, mustHaves: ["a big back garden", "a front lawn"] },
   "courtyard house": { ...sampleBrief, floors: undefined, bedrooms: 3, style: "classic", mustHaves: ["an open courtyard in the middle"] },
 };
 
@@ -77,6 +78,34 @@ describe("plan shapes", () => {
         for (const yard of open) assert.ok(overlapArea(room, yard) < 1e-6, `${room.id} hangs over ${yard.id}`);
       }
     }
+  });
+});
+
+describe("more shapes and styles", () => {
+  const wide = PLOTS["35 x 65 ft"];
+
+  it("leaves a lawn across the back and a lawn beside the driveway", () => {
+    const house = generateHouse(wide, BRIEFS["big back garden, front lawn"]);
+    const back = house.rooms.find((r) => r.id === "yard");
+    assert.equal(back?.label, "Back garden");
+    assert.ok(back && back.d >= 3 && back.w === wide.width);
+    const lawn = house.rooms.find((r) => r.id === "front-lawn");
+    const porch = house.rooms.find((r) => r.id === "porch");
+    assert.ok(lawn && porch && porch.x === lawn.w && porch.w >= 3.4, "driveway too narrow");
+  });
+
+  it("reads styles from the family's own words", () => {
+    const style = (words: string) => generateHouse(wide, { ...sampleBrief, mustHaves: [words] }).finishes.style;
+    assert.equal(style("Spanish style with a terracotta roof"), "mediterranean");
+    assert.equal(style("industrial, exposed brick"), "industrial");
+    assert.equal(style("a dark facade"), "contemporary-dark");
+    assert.equal(style("nothing special"), sampleBrief.style);
+  });
+
+  it("keeps an L-shaped garden separate from a front lawn", () => {
+    const house = generateHouse(wide, { ...sampleBrief, floors: undefined, mustHaves: ["front lawn only"] });
+    assert.ok(house.rooms.some((r) => r.id === "front-lawn"));
+    assert.ok(!house.rooms.some((r) => r.id === "garden"));
   });
 });
 

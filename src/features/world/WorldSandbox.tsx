@@ -45,6 +45,15 @@ const SCENES: Record<string, { house: House; test: TestResult | null }> = {
   "Courtyard house": {
     house: generateHouse(WIDE_PLOT, { ...sampleBrief, style: "warm-minimal", floors: undefined, bedrooms: 3, mustHaves: ["courtyard"] }), test: null,
   },
+  "Mediterranean, front lawn": {
+    house: generateHouse(samplePlot, { ...sampleBrief, floors: 2, bedrooms: 3, mustHaves: ["Spanish style", "front lawn"] }), test: null,
+  },
+  "Industrial, back garden": {
+    house: generateHouse(WIDE_PLOT, { ...sampleBrief, floors: 2, bedrooms: 4, mustHaves: ["industrial exposed brick", "big back garden"] }), test: null,
+  },
+  "Contemporary dark": {
+    house: generateHouse(samplePlot, { ...sampleBrief, floors: 2, bedrooms: 3, mustHaves: ["a dark facade"] }), test: null,
+  },
   "Classic, two floors": { house: generateHouse(samplePlot, { ...sampleBrief, style: "classic", floors: 2, bedrooms: 3 }), test: null },
 };
 const MODES: WorldMode[] = ["orbit", "walk", "avatar"];

@@ -10,6 +10,7 @@ import type { Surface } from "../materials/surfaces";
 import { QuadBuffer } from "../mesh/quadBuffer";
 import { ART_SIZE, artSpots, coveCeilings, fanSpots, featureWalls, rugSpots } from "./decorParts";
 import { abstractArt, latticeRug } from "./decorTextures";
+import { themeFor } from "./themes";
 
 /** Fan blades turn slowly, about one turn every two seconds. */
 const FAN_SPEED = 3;
@@ -33,8 +34,9 @@ export function Decor({ house, items, materials, cutHeight }: Props) {
   const arts = useMemo(() => artSpots(house, items), [house, items]);
   const rugs = useMemo(() => rugSpots(house, items), [house, items]);
   const fans = useMemo(() => fanSpots(house), [house]);
-  const artMaterials = useMemo(() => arts.map((_, i) => new MeshStandardMaterial({ map: abstractArt(i + 3), roughness: 0.7 })), [arts]);
-  const rugMaterial = useMemo(() => new MeshStandardMaterial({ map: latticeRug(), roughness: 1 }), []);
+  const theme = themeFor(house);
+  const artMaterials = useMemo(() => arts.map((_, i) => new MeshStandardMaterial({ map: abstractArt(i + 3, theme.art), roughness: 0.7 })), [arts, theme]);
+  const rugMaterial = useMemo(() => new MeshStandardMaterial({ map: latticeRug(theme.rug.base, theme.rug.line), roughness: 1 }), [theme]);
   const [fan, setFan] = useState<Object3D | null>(null);
 
   useEffect(() => () => Object.values(geometry).forEach((g) => g?.dispose()), [geometry]);

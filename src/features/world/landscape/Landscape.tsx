@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { DoubleSide, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type Texture, TextureLoader } from "three";
+import { Color, DoubleSide, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type Texture, TextureLoader } from "three";
 import type { House } from "@/core/contracts";
 import { gateOpening, planToWorld, rectCenter } from "@/core/geometry";
 import type { SurfaceMaterials } from "../materials/createMaterials";
@@ -13,6 +13,9 @@ const TREE_FROM_EDGE = 0.9;
 const TREE_LINE = -1.1;
 const SHRUB = { spacing: 1.5, scale: 0.28, sink: 0.55 };
 const LEAF_CUTOFF = 0.45;
+/** Leaves facing the sun would glare white; a slightly darker, fully matt leaf keeps them green. */
+const LEAF_SHADE = 0.8;
+const LEAF_SKY_LIGHT = 0.5;
 /** Gardens and courtyards at least this wide each way get a tree of their own, a little smaller. */
 const GARDEN_TREE = { minSide: 3, scale: 0.75 };
 
@@ -32,7 +35,8 @@ export function Landscape({ house, materials, onFootpath }: { house: House; mate
   }, []);
 
   const leaves = useMemo(() => new MeshStandardMaterial({
-    map: leafTexture(photo), alphaTest: LEAF_CUTOFF, side: DoubleSide, roughness: 0.85,
+    map: leafTexture(photo), alphaTest: LEAF_CUTOFF, side: DoubleSide, roughness: 1,
+    color: new Color().setScalar(LEAF_SHADE), envMapIntensity: LEAF_SKY_LIGHT,
   }), [photo]);
   const trunk = useMemo(() => new MeshStandardMaterial({ map: bark, roughness: 1 }), [bark]);
   useEffect(() => () => { leaves.map?.dispose(); leaves.dispose(); }, [leaves]);

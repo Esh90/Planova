@@ -1,12 +1,13 @@
-import type { House, Room } from "@/core/contracts";
-import { OUTDOOR_ROOM_TYPES, PARAPET_HEIGHT, WALL_THICKNESS, buildWallPieces, gateOpening, near } from "@/core/geometry";
+import type { House } from "@/core/contracts";
+import { OUTDOOR_ROOM_TYPES, WALL_THICKNESS, buildWallPieces, gateOpening, near } from "@/core/geometry";
 import type { Surface } from "../materials/surfaces";
 import { gatePillars, GATE_PILLAR_HEIGHT } from "../mesh/openingLayout";
-import { planBox } from "../mesh/quadBuffer";
+import { doorCanopy, parapetCap, tileCanopies, windowSurrounds } from "./facadeExtras";
+import { type FacadeBox, type Front, box, frontOf } from "./facadeKit";
 
-/** A box of facade detail in world coordinates. */
-export interface FacadeBox { surface: Surface; min: readonly [number, number, number]; max: readonly [number, number, number] }
-export type FacadeStyle = "modern" | "warm-minimal" | "classic";
+export type { FacadeBox } from "./facadeKit";
+
+export type FacadeStyle = "modern" | "warm-minimal" | "classic" | "mediterranean" | "industrial" | "contemporary-dark";
 
 /** Facade sizes in metres, our own design choices. */
 const FRAME = { thickness: 0.28, projection: 0.75, rise: 0.35 };
@@ -14,34 +15,21 @@ const SLAT = { pitch: 0.09, width: 0.05, depth: 0.05, standOff: 0.01, maxPanel: 
 const STONE = { width: 0.6, projection: 0.08 };
 const CORNICE = { height: 0.22, projection: 0.16 };
 const PLINTH = { height: 0.5, projection: 0.06 };
-const SURROUND = { width: 0.12, projection: 0.06 };
 const GATE_LEAF = { height: 1.7, minLength: 1 };
 const LAMP = { size: 0.22, wallWidth: 0.12, wallHeight: 0.26, wallZ: 2.0 };
 
+const STYLES: FacadeStyle[] = ["contemporary-dark", "mediterranean", "industrial", "classic", "warm-minimal", "modern"];
+
 export function facadeStyle(house: House): FacadeStyle {
   const style = house.finishes.style.toLowerCase();
-  return style.includes("classic") ? "classic" : style.includes("warm") ? "warm-minimal" : "modern";
+  return STYLES.find((name) => style.includes(name)) ?? (style.includes("warm") ? "warm-minimal" : "modern");
 }
 
-interface Front { line: number; face: number; rooms: Room[]; top: number }
 
-/** The street-facing wall line behind the porch, the rooms along it, and the height of the roof line. */
-function frontOf(house: House): Front | null {
-  const porch = house.rooms.find((r) => r.type === "porch" && r.floor === 0);
-  if (!porch) return null;
-  const line = porch.y + porch.d;
-  const rooms = house.rooms.filter((r) => near(r.y, line) && r.floor >= 0);
-  const top = (Math.max(...house.rooms.map((r) => r.floor)) + 1) * house.storeyHeight + PARAPET_HEIGHT;
-  return { line, face: line - WALL_THICKNESS / 2, rooms, top };
-}
 
-const box = (surface: Surface, x0: number, y0: number, x1: number, y1: number, z0: number, z1: number): FacadeBox => {
-  const [min, max] = planBox(x0, y0, x1, y1, z0, z1);
-  return { surface, min, max };
-};
 
 /** A projecting picture frame round the upper front room, with a wood soffit and downlights under it. */
-function frameBox(house: House, front: Front): FacadeBox[] {
+function frameBox(house: House, front: Front, surface: Surface = "wallExterior"): FacadeBox[] {
   // The widest proper room upstairs, never a hall or landing.
   const room = front.rooms.filter((r) => r.floor > 0 && !OUTDOOR_ROOM_TYPES.has(r.type) && r.type !== "hall")
     .sort((a, b) => b.w - a.w)[0];
@@ -51,10 +39,10 @@ function frameBox(house: House, front: Front): FacadeBox[] {
   const [y0, y1] = [front.face - p, front.face];
   const [z0, z1] = [room.floor * house.storeyHeight - t, (room.floor + 1) * house.storeyHeight + rise];
   const parts = [
-    box("wallExterior", x0, y0, x1, y1, z1 - t, z1),
-    box("wallExterior", x0, y0, x1, y1, z0, z0 + t),
-    box("wallExterior", x0, y0, x0 + t, y1, z0, z1),
-    box("wallExterior", x1 - t, y0, x1, y1, z0, z1),
+    box(surface, x0, y0, x1, y1, z1 - t, z1),
+    box(surface, x0, y0, x1, y1, z0, z0 + t),
+    box(surface, x0, y0, x0 + t, y1, z0, z1),
+    box(surface, x1 - t, y0, x1, y1, z0, z1),
     box("teak", x0 + t, y0, x1 - t, y1, z0 - 0.02, z0),
   ];
   for (const fraction of [0.3, 0.7]) {
@@ -94,7 +82,7 @@ function stoneStrip(house: House, front: Front): FacadeBox[] {
 }
 
 /** Classic details: a moulded band at each floor line, a stone plinth, and surrounds round front windows. */
-function classicDetails(house: House, front: Front): FacadeBox[] {
+export function classicDetails(house: House, front: Front): FacadeBox[] {
   const ground = front.rooms.filter((r) => r.floor === 0);
   if (ground.length === 0) return [];
   const [x0, x1] = [Math.min(...ground.map((r) => r.x)), Math.max(...ground.map((r) => r.x + r.w))];
@@ -104,17 +92,7 @@ function classicDetails(house: House, front: Front): FacadeBox[] {
     const z = f === floors ? front.top : f * house.storeyHeight;
     parts.push(box("trim", x0, front.face - CORNICE.projection, x1, front.face, z - CORNICE.height, z));
   }
-  for (const w of house.openings.filter((o) => o.kind === "window" && o.axis === "x" && near(o.center[1], front.line))) {
-    const base = w.floor * house.storeyHeight;
-    const [a, b] = [w.center[0] - w.width / 2 - SURROUND.width, w.center[0] + w.width / 2 + SURROUND.width];
-    const [zLow, zHigh] = [base + w.sill - SURROUND.width, base + w.head + SURROUND.width];
-    const y0 = front.face - SURROUND.projection;
-    parts.push(
-      box("trim", a, y0, b, front.face, zHigh - SURROUND.width, zHigh), box("trim", a, y0, b, front.face, zLow, zLow + SURROUND.width),
-      box("trim", a, y0, a + SURROUND.width, front.face, zLow, zHigh), box("trim", b - SURROUND.width, y0, b, front.face, zLow, zHigh),
-    );
-  }
-  return parts;
+  return [...parts, ...windowSurrounds(house, front)];
 }
 
 /** A sliding gate leaf parked behind the boundary wall beside the gate: wood slats, or metal bars for classic. */
@@ -125,10 +103,11 @@ function gateLeaf(house: House, style: FacadeStyle): FacadeBox[] {
   const length = Math.min(gate.width, from - 0.05);
   if (length < GATE_LEAF.minLength) return [];
   const [y0, y1] = [WALL_THICKNESS / 2 + 0.05, WALL_THICKNESS / 2 + 0.1];
-  const surface: Surface = style === "classic" ? "metal" : "teak";
+  const bars = style === "classic" || style === "industrial" || style === "mediterranean";
+  const surface: Surface = bars ? "metal" : "teak";
   const parts: FacadeBox[] = [box("metal", from - length, y0, from, y1, GATE_LEAF.height - 0.05, GATE_LEAF.height)];
-  for (let x = from - length; x + SLAT.width <= from; x += style === "classic" ? 0.14 : SLAT.pitch) {
-    parts.push(box(surface, x, y0, x + (style === "classic" ? 0.03 : SLAT.width), y1, 0.08, GATE_LEAF.height - 0.05));
+  for (let x = from - length; x + SLAT.width <= from; x += bars ? 0.14 : SLAT.pitch) {
+    parts.push(box(surface, x, y0, x + (bars ? 0.03 : SLAT.width), y1, 0.08, GATE_LEAF.height - 0.05));
   }
   return parts;
 }
@@ -156,8 +135,18 @@ export function facadeParts(house: House): FacadeBox[] {
   if (!front) return [];
   const style = facadeStyle(house);
   const common = [...gateLeaf(house, style), ...lamps(house, front)];
-  if (style === "classic") return [...common, ...classicDetails(house, front)];
-  const stone = stoneStrip(house, front);
-  if (style === "warm-minimal") return [...common, ...stone, ...slatCladding(house, front, SLAT.maxPanel * 0.6)];
-  return [...common, ...stone, ...slatCladding(house, front, SLAT.maxPanel), ...frameBox(house, front)];
+  switch (style) {
+    case "classic":
+      return [...common, ...classicDetails(house, front)];
+    case "mediterranean":
+      return [...common, ...windowSurrounds(house, front), ...tileCanopies(house, front), ...parapetCap(house, front, "clayTile")];
+    case "industrial":
+      return [...common, ...frameBox(house, front, "frame"), ...doorCanopy(house, front, "frame"), ...slatCladding(house, front, SLAT.maxPanel * 0.5)];
+    case "contemporary-dark":
+      return [...common, ...frameBox(house, front, "trim"), ...slatCladding(house, front, SLAT.maxPanel * 1.4)];
+    case "warm-minimal":
+      return [...common, ...stoneStrip(house, front), ...slatCladding(house, front, SLAT.maxPanel * 0.6)];
+    case "modern":
+      return [...common, ...stoneStrip(house, front), ...slatCladding(house, front, SLAT.maxPanel), ...frameBox(house, front)];
+  }
 }

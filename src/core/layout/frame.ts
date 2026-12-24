@@ -23,6 +23,8 @@ export interface Frame {
   guestLounge: boolean;
   /** Open green space cut out of one column of rooms, from front to back along the plot. */
   garden: { column: "left" | "right"; from: number; to: number; kind: "garden" | "courtyard" } | null;
+  /** Width of a lawn beside the driveway at the front, or 0 for paving across the whole width. */
+  frontLawn: number;
 }
 
 /** Plots at least this deep keep a strip of yard at the back for light and air. */
@@ -35,6 +37,10 @@ const snap = (value: number) => Math.round(value / STEP) * STEP;
 /** Garden and courtyard sizes in metres, our own design choices. */
 const GARDEN = { share: 0.4, min: 2.4, max: 5, roomBehind: 2.8, roomInFront: 1.9 };
 const COURT = { share: 0.3, min: 2.4, max: 3.6, frontShare: 0.4 };
+/** A lawn across the back: a share of the depth behind the lounge, keeping enough for the rooms. */
+const REAR = { share: 0.35, min: 3, max: 6, roomsKept: 5 };
+/** A front lawn takes up to this share of the width, always leaving a driveway this wide. */
+const FRONT_LAWN = { share: 0.42, driveway: 3.4, min: 1.8 };
 
 /** Where the open space goes, or null if the plan is a plain rectangle or the plot is too small for it. */
 function gardenFor(program: Program, column: "left" | "right", frontEnd: number, backEnd: number): Frame["garden"] {
@@ -62,7 +68,12 @@ export function frameFor(plot: Plot, program: Program): Frame {
   const twoColumns = side >= MIN_ROOM.bedroom.side;
   const leftWidth = twoColumns ? side : 0;
   const frontEnd = porch + FRONT_BAND_DEPTH;
-  const backEnd = depth - yard;
+  // A rear garden simply ends the house earlier; the open ground behind it becomes the garden.
+  const rear = program.shape === "rear-garden"
+    ? snap(Math.min(REAR.max, Math.max(REAR.min, (depth - yard - frontEnd) * REAR.share), depth - yard - frontEnd - REAR.roomsKept))
+    : 0;
+  const backEnd = depth - yard - (rear >= REAR.min ? rear : 0);
+  const lawn = snap(Math.min(width * FRONT_LAWN.share, width - FRONT_LAWN.driveway));
   return {
     arrangement: width >= WIDE_PLOT ? "wide" : "narrow",
     width, depth, porch,
@@ -75,5 +86,6 @@ export function frameFor(plot: Plot, program: Program): Frame {
     rightWidth: width - leftWidth - HALL_WIDTH,
     guestLounge: twoColumns && (program.guestLounge ?? width >= GUEST_LOUNGE_MIN_PLOT),
     garden: gardenFor(program, twoColumns ? "left" : "right", frontEnd, backEnd),
+    frontLawn: program.frontLawn && lawn >= FRONT_LAWN.min ? lawn : 0,
   };
 }

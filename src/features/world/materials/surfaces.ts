@@ -8,7 +8,7 @@ export type Surface =
   | "accent" | "frame" | "metal" | "glass" | "frostedGlass" | "slats"
   | "ground" | "street" | "kerb" | "neighbour" | "neighbourRoof"
   | "fabric" | "linen" | "ceramic" | "appliance" | "plant" | "rug" | "planting"
-  | "teak" | "stone" | "trim" | "glow" | "cove" | "art" | "bark" | "leaves";
+  | "teak" | "stone" | "trim" | "glow" | "cove" | "art" | "bark" | "leaves" | "clayTile";
 
 /** Yards at least this wide on both sides are gardens, laid to lawn. */
 const GARDEN_LAWN = 2;

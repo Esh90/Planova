@@ -61,6 +61,9 @@ export const STYLE_FINISHES: Record<string, House["finishes"]> = {
   "warm-minimal": { style: "warm-minimal", wall: "warm-white", floor: "marble", accent: "walnut" },
   modern: { style: "modern", wall: "white", floor: "marble", accent: "teak" },
   classic: { style: "classic", wall: "cream", floor: "marble", accent: "teak" },
+  mediterranean: { style: "mediterranean", wall: "cream", floor: "terrazzo", accent: "teak" },
+  industrial: { style: "industrial", wall: "grey", floor: "concrete", accent: "black" },
+  "contemporary-dark": { style: "contemporary-dark", wall: "white", floor: "wood", accent: "walnut" },
 };
 
 export const PRIVACY: Record<RoomType, "public" | "family" | "private"> = {

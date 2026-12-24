@@ -1,8 +1,7 @@
-import { Box3, type Object3D, Vector3 } from "three";
+import { Box3, Color, type Material, Mesh, MeshStandardMaterial, type Object3D, SRGBColorSpace, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { Color, Mesh, MeshStandardMaterial, SRGBColorSpace } from "three";
 import { type FurnitureKind, TV_CABINET_HEIGHT } from "@/core/layout/furniture";
-import { type Tint, VELVET_NAVY, VELVET_ORANGE } from "../materials/palette";
+import type { Tint } from "../materials/palette";
 
 /**
  * Photo-scanned furniture from Poly Haven (CC0), in public/models/furniture. `turn` is how many
@@ -11,17 +10,20 @@ import { type Tint, VELVET_NAVY, VELVET_ORANGE } from "../materials/palette";
 interface ModelSpec {
   id: string;
   turn?: 0 | 1 | 2 | 3;
-  /** Re-covers one of the model's materials in a plain velvet colour, keeping its shape and stitching. */
-  upholster?: { material: string; tint: Tint };
+  /**
+   * One of the model's materials to re-cover in plain velvet, keeping its shape and stitching, and
+   * which colour of the house's theme it takes.
+   */
+  upholster?: { material: string; role: "sofa" | "chair" };
 }
 
 /** Velvet is soft and matt. */
 const VELVET_ROUGHNESS = 0.9;
 
 export const FURNITURE_MODELS: Partial<Record<FurnitureKind, ModelSpec>> = {
-  sofa: { id: "sofa_02", upholster: { material: "sofa_02", tint: VELVET_NAVY } },
-  loveseat: { id: "sofa_02", upholster: { material: "sofa_02", tint: VELVET_NAVY } },
-  armchair: { id: "modern_arm_chair_01", upholster: { material: "modern_arm_chair_01_pillow", tint: VELVET_ORANGE } },
+  sofa: { id: "sofa_02", upholster: { material: "sofa_02", role: "sofa" } },
+  loveseat: { id: "sofa_02", upholster: { material: "sofa_02", role: "sofa" } },
+  armchair: { id: "modern_arm_chair_01", upholster: { material: "modern_arm_chair_01_pillow", role: "chair" } },
   coffeeTable: { id: "modern_coffee_table_01" },
   tvUnit: { id: "modern_wooden_cabinet" },
   sideTable: { id: "side_table_01" },
@@ -51,17 +53,6 @@ export function loadFurnitureModel(spec: ModelSpec): Promise<FurnitureModel | nu
     scene.traverse((node) => {
       node.castShadow = true;
       node.receiveShadow = true;
-      const material = node instanceof Mesh ? node.material : null;
-      if (spec.upholster && material instanceof MeshStandardMaterial && material.name === spec.upholster.material) {
-        const [r, g, b] = spec.upholster.tint;
-        material.map = null;
-        material.color = new Color().setRGB(r, g, b, SRGBColorSpace);
-        material.roughnessMap = null;
-        material.metalnessMap = null;
-        material.roughness = VELVET_ROUGHNESS;
-        material.metalness = 0;
-        material.needsUpdate = true;
-      }
     });
     return { scene, size: box.getSize(new Vector3()), centre: box.getCenter(new Vector3()) };
   }).catch((error: unknown) => {
@@ -70,6 +61,38 @@ export function loadFurnitureModel(spec: ModelSpec): Promise<FurnitureModel | nu
   });
   cache.set(spec.id, loading);
   return loading;
+}
+
+const velvets = new Map<string, Material>();
+
+/** A velvet copy of a material in the given colour, made once and shared by every piece that uses it. */
+function velvet(base: MeshStandardMaterial, [r, g, b]: Tint): Material {
+  const key = `${base.uuid}:${r},${g},${b}`;
+  let made = velvets.get(key);
+  if (!made) {
+    const copy = base.clone();
+    copy.map = null;
+    copy.roughnessMap = null;
+    copy.metalnessMap = null;
+    copy.color = new Color().setRGB(r, g, b, SRGBColorSpace);
+    copy.roughness = VELVET_ROUGHNESS;
+    copy.metalness = 0;
+    made = copy;
+    velvets.set(key, made);
+  }
+  return made;
+}
+
+/** A copy of a model for one piece, with its upholstery in the colour given. */
+export function upholstered(model: FurnitureModel, spec: ModelSpec, tint: Tint | null): Object3D {
+  const copy = model.scene.clone(true);
+  if (!spec.upholster || !tint) return copy;
+  copy.traverse((node) => {
+    if (node instanceof Mesh && node.material instanceof MeshStandardMaterial && node.material.name === spec.upholster?.material) {
+      node.material = velvet(node.material, tint);
+    }
+  });
+  return copy;
 }
 
 /** Uniform scale that fits a model inside its piece's footprint and height, without stretching it. */

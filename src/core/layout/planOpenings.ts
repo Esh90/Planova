@@ -37,14 +37,20 @@ function windows(rooms: Room[], frame: Frame, doors: Opening[], stairZone: Inter
 /** Smallest open yard we treat as a garden worth looking out on. */
 const GARDEN_MIN_SIDE = 2;
 
-/** Windows onto gardens and courtyards, on the part of the wall each room shares with them. */
-function gardenWindows(rooms: Room[], doors: Opening[]): (Opening | null)[] {
+/**
+ * Windows onto gardens and courtyards, on the part of the wall each room shares with them, unless
+ * that wall already has a window.
+ */
+function gardenWindows(rooms: Room[], doors: Opening[], windowsSoFar: Opening[]): (Opening | null)[] {
   const gardens = rooms.filter((r) => r.type === "yard" && Math.min(r.w, r.d) >= GARDEN_MIN_SIDE);
   return rooms.filter((room) => !NO_WINDOWS.has(room.type)).flatMap((room) => gardens.map((garden) => {
     const wall = sharedWall(room, garden);
     if (!wall) return null;
     const side: SideName = wall.axis === "x" ? (near(wall.at, room.y) ? "front" : "back") : (near(wall.at, room.x) ? "left" : "right");
     const edge = sideOf(room, side);
+    const windowed = windowsSoFar.some((w) => w.between.includes(room.id) && w.axis === edge.axis
+      && near(w.axis === "x" ? w.center[1] : w.center[0], edge.at));
+    if (windowed) return null;
     const taken = doors.filter((o) => o.between.includes(room.id) && o.axis === edge.axis
       && near(o.axis === "x" ? o.center[1] : o.center[0], edge.at))
       .map((o) => ({ from: alongWall(o) - o.width / 2, to: alongWall(o) + o.width / 2 }));
@@ -95,5 +101,10 @@ export function planOpenings(rooms: Room[], frame: Frame, openKitchen: boolean):
   }
   doors.push(...hallDoors(rooms, (room) => room.type === "kitchen" && kitchenOffLounge), stairArrival(rooms));
   const placed = doors.filter(present);
-  return [...placed, ...windows(rooms, frame, placed, stairZone).filter(present), ...gardenWindows(rooms, placed).filter(present)];
+  const frontWindows = windows(rooms, frame, placed, stairZone).filter(present);
+  const porch = find("porch");
+  const frontLawn = find("front-lawn");
+  // The front lawn opens straight off the porch; there is no wall between them.
+  const lawnPath = porch && frontLawn ? doorBetween("o-front-lawn", porch, frontLawn, Math.min(2, frontLawn.d - 0.4), { kind: "open" }) : null;
+  return [...placed, ...(lawnPath ? [lawnPath] : []), ...frontWindows, ...gardenWindows(rooms, placed, frontWindows).filter(present)];
 }
