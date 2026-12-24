@@ -5,7 +5,7 @@ import type { SurfaceMaterials } from "../materials/createMaterials";
 import type { Surface } from "../materials/surfaces";
 
 /** Walls are cut this far above the floor the evidence is on, like a doll's house with its lid off. */
-const CUT_ABOVE_FLOOR = 2.4;
+export const CUT_ABOVE_FLOOR = 2.4;
 /** Surfaces that belong to the surroundings, not the house, are never cut. */
 const UNCUT: ReadonlySet<Surface> = new Set(["ground", "street", "kerb", "neighbour", "neighbourRoof"]);
 

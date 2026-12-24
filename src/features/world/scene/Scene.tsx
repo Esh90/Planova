@@ -1,6 +1,8 @@
 import { PerformanceMonitor } from "@react-three/drei";
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { WorldProps } from "@/core/contracts";
+import { AvatarMode } from "../avatar/AvatarMode";
+import { avatarRoute, routeCutHeight } from "../avatar/route";
 import { OrbitRig } from "../controls/OrbitRig";
 import { WalkControls } from "../controls/WalkControls";
 import type { WalkInput } from "../controls/walkInput";
@@ -8,7 +10,7 @@ import { Evidence } from "../evidence/Evidence";
 import { evidenceFocus } from "../evidence/focus";
 import { NeighbourCamera } from "../evidence/NeighbourCamera";
 import { HouseModel } from "../house/HouseModel";
-import { cutawayHeight, useCutaway } from "../hooks/useCutaway";
+import { CUT_ABOVE_FLOOR, cutawayHeight, useCutaway } from "../hooks/useCutaway";
 import { useSurfaceMaterials } from "../hooks/useSurfaceMaterials";
 import type { Satellite } from "../satellite/useSatellite";
 import { Effects } from "./Effects";
@@ -38,14 +40,23 @@ export function Scene(props: Props) {
   const rays = activeTest?.evidence.rays;
   const materials = useSurfaceMaterials(house.finishes);
   const riseRef = useRef(introDone ? 1 : 0);
+  const route = useMemo(() => (mode === "avatar" ? avatarRoute(house, activeTest) : null), [mode, house, activeTest]);
+  const [reached, setReached] = useState<ReadonlySet<string>>(new Set());
+  const onRoom = useCallback((id: string | null) => {
+    if (id) setReached((rooms) => (rooms.has(id) ? rooms : new Set(rooms).add(id)));
+  }, []);
+  const onRestart = useCallback(() => setReached(new Set()), []);
+
   // From above, the roof would hide a test's evidence, so the house opens like a doll's house.
-  const cut = mode === "orbit" && !viewingNeighbour ? cutawayHeight(house, activeTest) : null;
+  const cut = viewingNeighbour ? null
+    : mode === "orbit" ? cutawayHeight(house, activeTest)
+      : mode === "avatar" ? routeCutHeight(house, route, CUT_ABOVE_FLOOR) : null;
   useCutaway(materials, cut);
   const focus = cut === null ? null : evidenceFocus(house, activeTest);
 
   // Walking straight away skips the flight; the house must already be standing.
   useEffect(() => {
-    if (mode === "walk" && !introDone) onIntroDone();
+    if (mode !== "orbit" && !introDone) onIntroDone();
   }, [mode, introDone, onIntroDone]);
   useEffect(() => {
     if (introDone) riseRef.current = 1;
@@ -62,11 +73,16 @@ export function Scene(props: Props) {
         <HouseModel house={house} materials={materials} />
         {cut === null && <InteriorLights house={house} />}
       </Rise>
-      {activeTest && <Evidence house={house} test={activeTest} fromNeighbour={viewingNeighbour} />}
+      {activeTest && <Evidence house={house} test={activeTest} fromNeighbour={viewingNeighbour} reachedRooms={route ? reached : undefined} />}
       {viewingNeighbour && rays ? <NeighbourCamera rays={rays} /> : (
         <>
           {mode === "walk" && <WalkControls house={house} neighbours={neighbours} inputRef={walkInputRef} />}
-          {mode !== "walk" && (introDone ? <OrbitRig house={house} focus={focus} /> : <Intro house={house} riseRef={riseRef} onDone={onIntroDone} />)}
+          {mode === "avatar" && route && (
+            <AvatarMode house={house} route={route} materials={materials} onRoom={onRoom} onRestart={onRestart} />
+          )}
+          {(mode === "orbit" || (mode === "avatar" && !route)) && (introDone
+            ? <OrbitRig house={house} focus={focus} />
+            : <Intro house={house} riseRef={riseRef} onDone={onIntroDone} />)}
         </>
       )}
       <Effects quality={quality} />
