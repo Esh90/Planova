@@ -1,12 +1,13 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import type { House } from "@/core/contracts";
+import type { Brief, House } from "@/core/contracts";
 import { Button, classNames, Icon, Panel, Stage } from "@/ui";
 import { formatFeet } from "@/ui/units";
 import { type LayoutChoice, LayoutPicker } from "@/features/world/layouts/LayoutPicker";
 import { isOutdoor, planNotes } from "./drawing";
 import { FloorPlan } from "./FloorPlan";
+import { PlanSettings } from "./PlanSettings";
 
 interface PlanStepProps {
   house: House;
@@ -16,6 +17,10 @@ interface PlanStepProps {
   onBack: () => void;
   /** Other layouts made for the same plot and family, to choose from before approving. */
   layouts?: LayoutChoice;
+  /** The counts and choices behind the plan, to change in place; each change redraws the plan. */
+  settings?: { brief: Brief; onChange: (next: Brief) => void; shortfalls: string[] };
+  /** Back to the conversation, to describe a change in words. */
+  onAskForChanges?: () => void;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -25,15 +30,32 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 const LIST = "mt-2 space-y-1.5 text-sm leading-relaxed text-navy-400";
 
 /** Step 3: check the floor plan and approve it. */
-export function PlanStep({ house, assumptions, onApprove, onBack, layouts }: PlanStepProps) {
+export function PlanStep({ house, assumptions, onApprove, onBack, layouts, settings, onAskForChanges }: PlanStepProps) {
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const approve = <Button variant="primary" className="w-full" onClick={onApprove}>Approve and build in 3D<Icon name="arrowRight" /></Button>;
+  if (editing && settings) {
+    return (
+      <Stage tall panel={(
+        <Panel title="Adjust your plan" intro="Every change redraws your plan straight away, so you can see what fits."
+          footer={<>{approve}<Button variant="quiet" className="w-full" onClick={() => setEditing(false)}>Done</Button></>}>
+          <PlanSettings {...settings} />
+        </Panel>
+      )}>
+        <div className="absolute inset-0 p-2 lg:p-3"><FloorPlan house={house} /></div>
+      </Stage>
+    );
+  }
   const notes = planNotes(house);
   const panel = (
       <Panel title="Your floor plan" intro="Point at or tap a room to find it on the plan. You can still change everything after you walk through it."
         footer={(
           <>
-            <Button variant="primary" className="w-full" onClick={onApprove}>Approve and build in 3D<Icon name="arrowRight" /></Button>
-            <Button variant="quiet" className="w-full" onClick={onBack}>Change my answers</Button>
+            {approve}
+            <div className="flex gap-2">
+              <Button variant="quiet" className="flex-1" onClick={settings ? () => setEditing(true) : onBack}>Change my answers</Button>
+              {onAskForChanges && <Button variant="quiet" className="flex-1" onClick={onAskForChanges}>Ask for changes</Button>}
+            </div>
           </>
         )}>
         {layouts && layouts.options.length > 1 && <Section title="Layouts for your plot"><LayoutPicker {...layouts} /></Section>}

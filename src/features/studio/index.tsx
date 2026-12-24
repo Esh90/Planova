@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import type { House } from "@/core/contracts";
 import { layoutOptions } from "@/core/layout/layoutOptions";
+import { shortfalls } from "@/features/plan2d/planWishes";
 import { generateHouse } from "@/core/layout/generateHouse";
 import { completeBrief, FamilyStep, settledFacts, useAssistant } from "@/features/chat";
 import { PlanStep } from "@/features/plan2d";
@@ -53,7 +54,12 @@ export function Studio({ startWithSample = false, find }: { startWithSample?: bo
               options, chosenId: shownLayout,
               onChoose: (option) => { setChosenLayout(option.id); setHouse(option.house); },
               onMore: () => { setLayoutPage((page) => page + 1); setChosenLayout(null); },
-            }} />
+            }}
+            settings={plot ? {
+              brief: completeBrief(brief), shortfalls: shortfalls(completeBrief(brief), house),
+              onChange: (next) => { updateBrief(next); setHouse(generateHouse(plot, next)); setLayoutPage(0); setChosenLayout(null); },
+            } : undefined}
+            onAskForChanges={() => setStep("family")} />
         )}
         {step === "house" && house && <HouseStep house={house} assistant={assistant} />}
       </main>
