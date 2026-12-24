@@ -6,7 +6,7 @@ import { classNames, Icon } from "@/ui";
 import type { Basemap } from "./basemap";
 import { googleCredit } from "./googleTiles";
 
-const OSM = "Houses and roads © OpenStreetMap contributors.";
+const OSM = "Houses, roads and land use © OpenStreetMap contributors. Islamabad buildings © Google Open Buildings and Microsoft; land cover © ESA WorldCover.";
 const LIMIT = "Planova doesn’t check who owns the land or your local building rules.";
 const ON_LIGHT = "text-navy-900 [text-shadow:0_0_4px_var(--color-navy-50),0_0_2px_var(--color-navy-50)]";
 const ON_DARK = "text-white [text-shadow:0_0_4px_var(--color-navy-950),0_0_2px_var(--color-navy-950)]";

@@ -5,6 +5,8 @@ import type { Neighbour, Plot } from "@/core/contracts";
 import { classNames, Stage } from "@/ui";
 import { AddressSearch } from "./AddressSearch";
 import { type Basemap, loadBasemap } from "./basemap";
+import { type City, CITY_NEAR_METRES, cityPoints, citySpot, citySpotsNear, inCity, isCitySpot, loadCity, presetOf } from "./city/cityData";
+import { LandLegend } from "./city/LandLegend";
 import { DEMO_PLOT } from "./demoPlot";
 import type { LngLat } from "./geo";
 import { ARRIVE_RIGHT, BOX, RISE } from "./glass";
@@ -30,6 +32,8 @@ interface MapStepProps {
 
 const [DEFAULT_SIZE] = PLOT_PRESETS;
 const LONGEST_WAIT_MS = 10_000;
+/** Islamabad plots offered around the place looked at, at most. */
+const MOST_CITY_SPOTS = 60;
 const NO_SATELLITE = "Satellite pictures are off right now, so you see a street map. You can still choose a plot.";
 const MAP_FAILED = "Part of the map didn’t load. You can still search for your plot and set its size.";
 
@@ -53,6 +57,8 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
   const [mapFailed, setMapFailed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<{ key: string; land: LandData } | null>(null);
+  const [city, setCity] = useState<City | null>(null);
+  const [landUse, setLandUse] = useState(false);
 
   // Kept as the same objects between renders, since fetching the land around them follows their identity.
   const areaPlot = useMemo((): Plot | null => (area
@@ -70,16 +76,23 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
     setSnapshot({ key: keyOf(area), land: { buildings, roads, publicLand, residential, reach } });
   }
   const land = area && snapshot?.key === keyOf(area) ? snapshot.land : null;
+  // In Islamabad the vacant plots of the standard sizes are already known, for the whole city.
+  const preset = presetOf(size);
+  const cityPlots = useMemo(() => (city && preset ? cityPoints(city, preset) : null), [city, preset]);
+  const cityMode = city !== null && preset !== null && area !== null && !layout && inCity(city, area.center);
+  const cityTotal = city && preset ? city.data.sizes[preset]?.length ?? 0 : null;
   const officialSpots = useMemo(() => (layout ? layout.map((p, i) => layoutSpot(p, i, land?.roads ?? [])) : []), [layout, land]);
   const spots = useMemo((): PlotSpot[] => {
     if (layout) return officialSpots.filter((spot) => !land || !isBuiltOn(spot, land.buildings));
+    if (cityMode && city && preset && area) return citySpotsNear(city, preset, area.center, CITY_NEAR_METRES, MOST_CITY_SPOTS);
     return area && land ? findPlots(area.center, size, land) : [];
-  }, [layout, officialSpots, area, land, size]);
+  }, [layout, officialSpots, area, land, size, cityMode, city, preset]);
   const builtOfficial = layout ? officialSpots.length - spots.length : 0;
 
   useEffect(() => {
     let wanted = true;
     void loadBasemap().then((loaded) => { if (wanted) setBasemap(loaded); });
+    void loadCity().then((loaded) => { if (wanted) setCity(loaded); }, (error: unknown) => console.warn("The Islamabad plots could not be loaded", error));
     return () => { wanted = false; };
   }, []);
 
@@ -98,6 +111,16 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
     setTrip(({ key }) => ({ key: key + 1, far }));
   };
   const choose = (spot: PlotSpot) => { setSelectedId(null); setChosen(spot); };
+  const chooseCityPlot = (index: number) => {
+    const spot = city && preset ? citySpot(city, preset, index) : null;
+    if (!spot) return;
+    const address = [spot.road, spot.area, "Islamabad"].filter(Boolean).join(", ");
+    setOpening(false);
+    setSelectedId(null);
+    setArea({ center: [spot.plot.center.lng, spot.plot.center.lat], address });
+    setChosen(spot);
+    setTrip(({ key }) => ({ key: key + 1, far: false }));
+  };
   const changeSize = (next: PlotSize) => {
     setSize(next);
     if (chosen && !chosen.official) setChosen(null);
@@ -113,10 +136,11 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
 
   // The chosen plot is checked again on its own ground, as a last safeguard.
   const publicKind = useMemo(() => (plot && publicLand ? publicLandAt(plot, publicLand) : null), [plot, publicLand]);
-  const landState: LandStatus = useMemo(() => (roadsFailed || failed ? "unchecked"
-    : plot && buildings ? (publicKind ? "public" : landStatus(plot, buildings, roads)) : "unknown"), [plot, buildings, roads, publicKind, roadsFailed, failed]);
+  // An Islamabad plot was checked when the data was built, so it stays usable when the live map data is down.
+  const landState: LandStatus = useMemo(() => (roadsFailed || failed ? (chosen && isCitySpot(chosen) ? "free" : "unchecked")
+    : plot && buildings ? (publicKind ? "public" : landStatus(plot, buildings, roads)) : "unknown"), [plot, buildings, roads, publicKind, roadsFailed, failed, chosen]);
   const checking = plot !== null && !failed && (buildings === null || !ready);
-  const finding = area !== null && !layout && !land && !(failed || roadsFailed);
+  const finding = area !== null && !layout && !cityMode && !land && !(failed || roadsFailed);
 
   const neighbourMessage = loading ? "Finding the houses around you…" : failed ? "We couldn’t load the houses around you. You can continue without them."
     : origin === "typical" ? "No houses are mapped here, so these are typical ones." : null;
@@ -132,7 +156,7 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
         <PlotMap basemap={basemap} plot={plot} neighbours={neighbours} roads={focus ? roads : []} shade={sun.shade} opening={opening} selectedId={nextDoor?.id ?? null}
           trip={trip} reached={reached} onReached={setReached} hasTools={hasSearch} onPlace={(position) => lookAt(position, undefined, false)}
           onSelectNeighbour={setSelectedId} onError={() => setMapFailed(true)} blocked={landState === "building" || landState === "road" || landState === "public"}
-          focus={focus} spots={spots} chosenId={chosen?.id ?? null} onChooseSpot={choose} />
+          focus={focus} spots={spots} chosenId={chosen?.id ?? null} onChooseSpot={choose} cityPlots={cityPlots} onChooseCityPlot={chooseCityPlot} landUse={landUse} />
       )}
       {!basemap && !opening && <p role="status" className={classNames(RISE, "absolute inset-0 grid place-items-center text-navy-100 delay-700")}>Loading the map…</p>}
       {opening && (
@@ -149,13 +173,15 @@ export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
       {hasBoxes && (
         <>
           <h1 className="sr-only">Choose your plot</h1>
-          <PlotBoxes plot={plot} size={size} spots={spots} finding={finding} couldNotLoad={(failed || roadsFailed) && !land} official={layout !== null}
+          <PlotBoxes plot={plot} size={size} spots={spots} finding={finding} couldNotLoad={(failed || roadsFailed) && !land && !cityMode} official={layout !== null}
+            city={cityMode ? { total: cityTotal ?? 0 } : city && area && !preset && inCity(city, area.center) ? { total: null } : null} area={chosen?.area ?? null}
             builtOfficial={builtOfficial} onImport={importLayout} onClearLayout={() => { setLayout(null); setChosen(null); }}
-            sun={sun} road={plot ? nearestRoad(majorRoads(roads), plot.center)?.name ?? null : null} neighbour={nextDoor} neighbourMessage={neighbourMessage} loading={loading}
+            sun={sun} road={plot ? nearestRoad(majorRoads(roads), plot.center)?.name ?? chosen?.road ?? null : null} neighbour={nextDoor} neighbourMessage={neighbourMessage} loading={loading}
             onSize={changeSize} onFloors={setFloors} onRemove={remove} onConfirm={() => plot && onConfirm(plot, neighbours)}
             onRetry={() => area && lookAt(area.center, area.address, false)} land={landState} landKind={publicKind} checking={checking} />
         </>
       )}
+      {city && hasSearch && <LandLegend visible={landUse} onToggle={setLandUse} />}
       {notice && hasSearch && <p role="status" className={classNames(BOX, "absolute inset-x-2.5 top-36 z-10 px-4 py-2.5 text-sm lg:left-83 lg:right-auto lg:top-3 lg:max-w-sm")}>{notice}</p>}
     </Stage>
   );

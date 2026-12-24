@@ -38,6 +38,10 @@ interface PlotBoxesProps {
   land: LandStatus;
   landKind: string | null;
   checking: boolean;
+  /** In Islamabad: how many plots of this size the whole city has, or null when the size isn't a standard one. */
+  city: { total: number | null } | null;
+  /** The sector or society of the chosen plot. */
+  area: string | null;
 }
 
 const TABS = [{ id: "facts", label: "About" }, { id: "next", label: "Next door" }] as const;
@@ -45,7 +49,7 @@ const TABS = [{ id: "facts", label: "About" }, { id: "next", label: "Next door" 
 /** Choosing the plot, then everything about it. A phone shows one box at a time, so the map stays in view. */
 export function PlotBoxes(props: PlotBoxesProps) {
   const { plot, size, spots, finding, couldNotLoad, official, builtOfficial, onImport, onClearLayout, sun, road, neighbour, neighbourMessage, loading,
-    onSize, onFloors, onRemove, onConfirm, onRetry, land, landKind, checking } = props;
+    onSize, onFloors, onRemove, onConfirm, onRetry, land, landKind, checking, city, area } = props;
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("facts");
   const only = (id: typeof tab) => (id === tab ? undefined : "max-lg:hidden");
   const blocked = land === "building" || land === "road" || land === "public";
@@ -55,7 +59,7 @@ export function PlotBoxes(props: PlotBoxesProps) {
         {/* An official plot has its own size; elsewhere the family picks the size of plot to look for. */}
         {!official && <SizeBox plot={size} onChange={onSize} />}
         <PlotChoice size={size} spots={spots} finding={finding} couldNotLoad={couldNotLoad} official={official} builtOfficial={builtOfficial}
-          chosen={plot !== null} onImport={onImport} onClearLayout={onClearLayout} onRetry={onRetry} className="shrink-0" />
+          chosen={plot !== null} city={city} onImport={onImport} onClearLayout={onClearLayout} onRetry={onRetry} className="shrink-0" />
         {plot && (
           <>
             <div role="group" aria-label="What to look at" className={classNames("flex rounded-[0.8125rem] p-1 lg:hidden", GLASS, ARRIVE)}>
@@ -64,7 +68,7 @@ export function PlotBoxes(props: PlotBoxesProps) {
                   className={classNames("min-h-9 flex-1 rounded-[0.625rem] text-sm font-medium", FOCUS, id === tab && "bg-navy-800 text-white")}>{label}</button>
               ))}
             </div>
-            <PlotFacts plot={plot} road={road} land={land} landKind={landKind} checking={checking} day={sun.day} className={classNames("shrink-0", only("facts"))} />
+            <PlotFacts plot={plot} road={road} area={area} land={land} landKind={landKind} checking={checking} day={sun.day} className={classNames("shrink-0", only("facts"))} />
             <NeighbourBox neighbour={neighbour} message={neighbourMessage} onFloors={(floors) => neighbour && onFloors(neighbour.id, floors)} onRemove={() => neighbour && onRemove(neighbour.id)}
               className={classNames("shrink-0", only("next"))} />
           </>

@@ -14,6 +14,11 @@ Every third-party library, API, dataset, model, texture and AI tool used in Plan
 | ArcGIS Location Platform (Esri and its data providers) | Satellite images and address search | Esri terms, "Powered by Esri" |
 | OpenStreetMap | Neighbour buildings, street names, the saved demo area and the backup street map | © OpenStreetMap contributors, ODbL |
 | Overpass API | Reading OpenStreetMap buildings and roads | Public service, ODbL data |
+| Geofabrik OpenStreetMap extract for Pakistan | Islamabad roads, land use and buildings for the vacant-plot data | © OpenStreetMap contributors, ODbL |
+| Google Open Buildings v3 | Islamabad building outlines detected from satellite pictures | CC BY 4.0 and ODbL |
+| Microsoft Global ML Building Footprints | More Islamabad building outlines detected from satellite pictures | ODbL |
+| ESA WorldCover 10 m 2021 v200 | Telling built-up and wooded land from open plots in Islamabad | © ESA WorldCover project, CC BY 4.0 |
+| osm-pbf-parser-node, geotiff.js | Reading the map and land-cover files when building the Islamabad data (not shipped) | MIT |
 | Next.js | App framework | MIT |
 | React | User interface | MIT |
 | Tailwind CSS | Styling | MIT |

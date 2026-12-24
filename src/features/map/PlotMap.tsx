@@ -13,6 +13,8 @@ import { MapMarks } from "./MapMarks";
 import { showSatellite } from "./mapStyle";
 import { MapTools } from "./MapTools";
 import { openMap } from "./openMap";
+import { CityCounts } from "./city/CityCounts";
+import { drawCityPlots, showLandUse } from "./city/cityLayers";
 import { drawNeighbours, drawPlot, drawShade, drawSpots } from "./plotLayers";
 import type { PlotSpot } from "./plotFinder";
 import { SpotMarkers } from "./SpotMarkers";
@@ -46,12 +48,17 @@ interface PlotMapProps {
   spots: PlotSpot[];
   chosenId: string | null;
   onChooseSpot: (spot: PlotSpot) => void;
+  /** Every vacant plot of the chosen size in Islamabad, as markers that group when far away; null elsewhere. */
+  cityPlots: GeoJSON.FeatureCollection | null;
+  onChooseCityPlot: (index: number) => void;
+  /** Colour the map by what the land is used for. */
+  landUse: boolean;
 }
 
 /** The street map already has its street names. */
 const NO_ROADS: Road[] = [];
 
-export function PlotMap({ basemap, plot, neighbours, roads, shade, opening, selectedId, trip, reached, onReached, hasTools, onPlace, onSelectNeighbour, onError, blocked = false, focus, spots, chosenId, onChooseSpot }: PlotMapProps) {
+export function PlotMap({ basemap, plot, neighbours, roads, shade, opening, selectedId, trip, reached, onReached, hasTools, onPlace, onSelectNeighbour, onError, blocked = false, focus, spots, chosenId, onChooseSpot, cityPlots, onChooseCityPlot, landUse }: PlotMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [satellite, setSatellite] = useState(basemap.satellite !== null);
@@ -59,6 +66,7 @@ export function PlotMap({ basemap, plot, neighbours, roads, shade, opening, sele
   const select = useEffectEvent(onSelectNeighbour);
   const reportError = useEffectEvent(onError);
   const reach = useEffectEvent(onReached);
+  const chooseCityPlot = useEffectEvent(onChooseCityPlot);
   const chooseSpot = useEffectEvent((id: string) => { const spot = spots.find((s) => s.id === id); if (spot) onChooseSpot(spot); });
 
   useEffect(() => {
@@ -66,7 +74,7 @@ export function PlotMap({ basemap, plot, neighbours, roads, shade, opening, sele
     const instance = openMap({
       container: container.current, basemap, camera: START, onError: () => reportError(),
       onReady: (ready) => {
-        trackPlotPointer(ready, { onPlace: (position) => place(position), onSelect: (id) => select(id), onChooseSpot: (id) => chooseSpot(id) });
+        trackPlotPointer(ready, { onPlace: (position) => place(position), onSelect: (id) => select(id), onChooseSpot: (id) => chooseSpot(id), onChooseCityPlot: (index) => chooseCityPlot(index) });
         setMap(ready);
       },
     });
@@ -79,6 +87,8 @@ export function PlotMap({ basemap, plot, neighbours, roads, shade, opening, sele
   useEffect(() => { if (map) drawNeighbours(map, plot, neighbours, selectedId); }, [map, plot, neighbours, selectedId]);
   useEffect(() => { if (map) drawShade(map, plot, shade); }, [map, plot, shade]);
   useEffect(() => { if (map) drawSpots(map, spots, chosenId); }, [map, spots, chosenId]);
+  useEffect(() => { if (map) drawCityPlots(map, cityPlots ?? { type: "FeatureCollection", features: [] }); }, [map, cityPlots]);
+  useEffect(() => { if (map) showLandUse(map, landUse); }, [map, landUse]);
 
   useEffect(() => {
     if (map && basemap.satellite) showSatellite(map, satellite);
@@ -95,6 +105,7 @@ export function PlotMap({ basemap, plot, neighbours, roads, shade, opening, sele
       <div ref={container} inert={opening} role="region" aria-label="Map for placing your plot" className="absolute! inset-0 bg-navy-900 font-[inherit]!" />
       {satellite && <div className="pointer-events-none absolute inset-0 bg-radial-[120%_110%_at_58%_45%] from-transparent from-45% to-navy-900/40" />}
       {map && plot && reached === trip.key && <MapMarks key={trip.key} map={map} plot={plot} neighbours={neighbours} roads={satellite ? roads : NO_ROADS} selectedId={selectedId} onSelect={onSelectNeighbour} />}
+      {map && cityPlots && <CityCounts map={map} />}
       {map && reached === trip.key && <SpotMarkers map={map} spots={spots} chosenId={chosenId} onChoose={onChooseSpot} />}
       {map && hasTools && <MapTools map={map} satellite={satellite} canSwitch={basemap.satellite !== null} onSatellite={setSatellite} />}
       {!opening && <MapCredit map={map} basemap={basemap} onLight={!satellite} />}

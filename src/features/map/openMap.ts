@@ -2,6 +2,7 @@ import { Map as MapLibreMap } from "maplibre-gl";
 import type { Basemap } from "./basemap";
 import type { LngLat } from "./geo";
 import { mapStyle } from "./mapStyle";
+import { addCityLayers } from "./city/cityLayers";
 import { addPlotLayers } from "./plotLayers";
 
 export interface Camera { center: LngLat; zoom: number }
@@ -31,7 +32,8 @@ export function openMap({ container, basemap, camera, onReady, onError }: OpenMa
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
   // Not "load": that waits for every map picture, so one slow picture would block placing a plot.
-  map.once("style.load", () => { addPlotLayers(map); onReady(map); });
+  // Land use and the Islamabad plot markers go first, so the plot layers are drawn over them.
+  map.once("style.load", () => { addCityLayers(map); addPlotLayers(map); onReady(map); });
   map.on("error", ({ error }) => { console.warn("Part of the map didn't load", error); onError(); });
   return map;
 }

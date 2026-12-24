@@ -9,7 +9,7 @@ import type { LandStatus } from "./landCheck";
 import { areaLabel, bedroomsThatFit, shadeWords } from "./plotNumbers";
 import { windName } from "./roads";
 
-interface PlotFactsProps { plot: Plot; road: string | null; land: LandStatus; landKind: string | null; checking: boolean; day: number[]; className?: string }
+interface PlotFactsProps { plot: Plot; road: string | null; area?: string | null; land: LandStatus; landKind: string | null; checking: boolean; day: number[]; className?: string }
 
 const HALF_TURN = 180;
 const LAND: Record<LandStatus, { icon: IconName; text: string; tone: string }> = {
@@ -31,7 +31,7 @@ function Fact({ icon, title, children, tone }: { icon: IconName; title: string; 
 }
 
 /** What a family wants to know about a plot before they choose it: is it free, how big, which way, what fits, how sunny. */
-export function PlotFacts({ plot, road, land, landKind, checking, day, className }: PlotFactsProps) {
+export function PlotFacts({ plot, road, area, land, landKind, checking, day, className }: PlotFactsProps) {
   const fits = useMemo(() => bedroomsThatFit({ ...plot, bearingDeg: 0 }), [plot.width, plot.depth]); // eslint-disable-line react-hooks/exhaustive-deps
   const status = checking ? { icon: "info" as IconName, text: "Checking the land…", tone: "text-navy-400" }
     : land === "public" && landKind ? { ...LAND.public, text: `This is a ${landKind}, which is not for houses` } : LAND[land];
@@ -40,6 +40,7 @@ export function PlotFacts({ plot, road, land, landKind, checking, day, className
       <h2 className="text-[15px] font-medium">About this plot</h2>
       <ul className="mt-3 space-y-3">
         <Fact icon={status.icon} title="Land" tone={status.tone}>{status.text}</Fact>
+        {area && <Fact icon="pin" title="Where">{area}, Islamabad</Fact>}
         <Fact icon="home" title="Size">{formatFeet(plot.width)} × {formatFeet(plot.depth)} · {areaLabel(plot)}</Fact>
         <Fact icon="arrowUp" title="Faces">{windName(plot.bearingDeg + HALF_TURN).replace(/^\w/, (c) => c.toUpperCase())}{road ? `, onto ${road}` : ""}</Fact>
         <Fact icon="building" title="What fits">

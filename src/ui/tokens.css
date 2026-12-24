@@ -24,4 +24,13 @@
   --color-page: #E9ECE6;
   --color-problem: #C62F35;
   --color-fixed: #18794E;
+  /* Land use on the map: homes, shops, industry, parks, public buildings, military land, water, farms. */
+  --color-land-residential: #E3B04B;
+  --color-land-commercial: #D9685B;
+  --color-land-industrial: #9A7FC2;
+  --color-land-green: #4FA35A;
+  --color-land-public: #5B9BD5;
+  --color-land-restricted: #8A8F98;
+  --color-land-water: #3BA7C9;
+  --color-land-farm: #B9A26A;
 }

@@ -1,4 +1,5 @@
 import { type Road, RoadList } from "@/features/map/roadList";
+import { islamabadNear } from "@/server/islamabad";
 import { isDemoArea } from "@/server/neighbours/demoArea";
 import { askOverpass } from "@/server/overpass";
 import saved from "./demoRoads.json" with { type: "json" };
@@ -13,9 +14,14 @@ const KINDS = "motorway|trunk|primary|secondary|tertiary|residential|living_stre
 
 const question = ({ lat, lng }: { lat: number; lng: number }) => `[out:json][timeout:8];way[highway~"^(${KINDS})$"](around:${RADIUS},${lat},${lng});out tags geom;`;
 
-/** The roads around a point. The demo area is saved, so it works without the network. */
+/** The roads around a point. The demo area and Islamabad are saved, so they work without the network. */
 export async function findRoads(center: { lat: number; lng: number }): Promise<Road[]> {
   if (isDemoArea(center)) return RoadList.parse(saved);
+  const local = await islamabadNear(center, RADIUS).catch((error: unknown) => {
+    console.warn(`Islamabad roads unavailable: ${error instanceof Error ? error.message : String(error)}`);
+    return null;
+  });
+  if (local) return local.roads;
   const ask = () => askOverpass(question(center), TIMEOUT_MS);
   const answer = await ask().catch(async (error: unknown) => {
     console.warn(`Asking for the roads again: ${error instanceof Error ? error.message : String(error)}`);

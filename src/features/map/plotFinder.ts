@@ -4,7 +4,8 @@ import { type PublicLand, groundAround, statusAt } from "./landCheck";
 import type { Road } from "./roadList";
 
 /** A plot that can be bought and built on: where it is, which road it faces, and whether it is official. */
-export interface PlotSpot { id: string; plot: Plot; road: string | null; official: boolean; number?: string }
+/** `area` is the sector or society the plot is in, when known. */
+export interface PlotSpot { id: string; plot: Plot; road: string | null; official: boolean; number?: string; area?: string }
 
 /** The land around a place; `reach` is how far around it the buildings are known, in metres. */
 export interface LandData { buildings: LngLat[][]; roads: Road[]; publicLand: PublicLand[]; residential: LngLat[][]; reach: number }
