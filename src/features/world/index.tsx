@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { NoToneMapping } from "three";
 import type { TestId, WorldProps } from "@/core/contracts";
 import { CAMERA_FOV } from "./constants";
@@ -14,10 +14,9 @@ import { createWalkInput } from "./controls/walkInput";
 import { SATELLITE_ATTRIBUTION, useSatellite } from "./satellite/useSatellite";
 import { DaylightPanel } from "./daylight/DaylightPanel";
 import { useDaylight } from "./daylight/useDaylight";
-import { BuildBanner } from "./build/BuildBanner";
-import type { BuildStage } from "./build/buildStages";
 import { Scene } from "./scene/Scene";
-import { StudioBar, type StudioTool } from "./studio/StudioBar";
+import { StudioBar } from "./studio/StudioBar";
+import { useStudio } from "./studio/useStudio";
 import { QUALITY_DPR, type Quality, lowerQuality } from "./scene/quality";
 import { pinnedQuality } from "./urlOptions";
 
@@ -45,16 +44,7 @@ export function World(props: WorldProps) {
   const [viewedTest, setViewedTest] = useState<TestId | null>(null);
   const canViewNeighbour = props.activeTest?.testId === "neighbourView" && Boolean(props.activeTest.evidence.rays?.length);
   const viewingNeighbour = canViewNeighbour && viewedTest === props.activeTest?.testId;
-  // The build time-lapse: off, or playing with the step it is on.
-  const [building, setBuilding] = useState<{ stage: BuildStage | null; step: number; steps: number } | null>(null);
-  const onBuildStage = useCallback((stage: BuildStage | null, step: number, steps: number) => {
-    setBuilding(stage ? { stage, step, steps } : null);
-  }, []);
-  const build = useMemo(() => (building ? { onStage: onBuildStage, furnished: Boolean(building.stage?.furnished) } : null), [building, onBuildStage]);
-  const orbiting = props.mode === "orbit" && !viewingNeighbour && introDone;
-  const tools: StudioTool[] = orbiting ? [
-    { id: "build", label: building ? "Stop" : "Watch it built", icon: "🏗", active: Boolean(building), onClick: () => setBuilding(building ? null : { stage: null, step: 0, steps: 0 }) },
-  ] : [];
+  const studio = useStudio(props, introDone && !viewingNeighbour);
   return (
     <div className="relative h-full min-h-96 w-full touch-none select-none bg-navy-900">
       <Canvas
@@ -63,8 +53,8 @@ export function World(props: WorldProps) {
         // Tone mapping runs as a post effect, so the renderer itself must not tone map.
         onCreated={({ gl }) => { gl.toneMapping = NoToneMapping; gl.localClippingEnabled = true; }}
       >
-        <Scene {...props} walkInputRef={walkInputRef} quality={quality} onSlow={onSlow}
-          light={daylight.light} build={build} satellite={satellite} introDone={introDone} onIntroDone={onIntroDone} viewingNeighbour={viewingNeighbour} />
+        <Scene {...props} house={studio.house} activeTest={studio.showTest ? props.activeTest : null} viewTest={props.activeTest} walkInputRef={walkInputRef} quality={quality} onSlow={onSlow}
+          light={daylight.light} build={studio.build} measuring={studio.measuring} satellite={satellite} introDone={introDone} onIntroDone={onIntroDone} viewingNeighbour={viewingNeighbour} />
       </Canvas>
       {satellite && (
         <p className="pointer-events-none absolute bottom-1 right-2 text-[11px] text-sand-50 drop-shadow">{SATELLITE_ATTRIBUTION}</p>
@@ -75,8 +65,8 @@ export function World(props: WorldProps) {
       {canViewNeighbour && (
         <NeighbourViewButton viewing={viewingNeighbour} onToggle={() => setViewedTest(viewingNeighbour ? null : "neighbourView")} />
       )}
-      {building?.stage && <BuildBanner stage={building.stage} step={building.step} steps={building.steps} />}
-      <StudioBar tools={tools} />
+      {studio.banner}
+      <StudioBar tools={studio.tools} panel={studio.panel} />
       {props.mode === "avatar" && !viewingNeighbour && <AvatarHelp />}
       {props.mode === "walk" && !viewingNeighbour && (
         <>

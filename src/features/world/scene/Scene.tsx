@@ -18,6 +18,7 @@ import type { Satellite } from "../satellite/useSatellite";
 import { PresenceContext, usePresenceStore } from "../smart/presence";
 import { BuildSequence } from "../build/BuildSequence";
 import type { BuildStage } from "../build/buildStages";
+import { TapeMeasure } from "../studio/TapeMeasure";
 import { Effects } from "./Effects";
 import { Ground } from "./Ground";
 import { InteriorLights } from "./InteriorLights";
@@ -43,11 +44,15 @@ interface Props extends WorldProps {
   light: LightState;
   /** While the build time-lapse plays: called as each step starts, and with null when it ends. */
   build: { onStage: (stage: BuildStage | null, step: number, steps: number) => void; furnished: boolean } | null;
+  /** Click two points to measure between them. */
+  measuring: boolean;
+  /** The test whose view to keep, even while its evidence is hidden, so before and after line up. */
+  viewTest: WorldProps["activeTest"];
 }
 
 /** Everything inside the canvas. */
 export function Scene(props: Props) {
-  const { house, neighbours, mode, activeTest, walkInputRef, quality, onSlow, satellite, introDone, onIntroDone, viewingNeighbour, light, build } = props;
+  const { house, neighbours, mode, activeTest, walkInputRef, quality, onSlow, satellite, introDone, onIntroDone, viewingNeighbour, light, build, measuring, viewTest } = props;
   const rays = activeTest?.evidence.rays;
   const materials = useSurfaceMaterials(house.finishes);
   const riseRef = useRef(introDone ? 1 : 0);
@@ -63,10 +68,10 @@ export function Scene(props: Props) {
 
   // From above, the roof would hide a test's evidence, so the house opens like a doll's house.
   const cut = viewingNeighbour || build ? null
-    : mode === "orbit" ? cutawayHeight(house, activeTest)
+    : mode === "orbit" ? cutawayHeight(house, viewTest)
       : mode === "avatar" ? routeCutHeight(house, route, CUT_ABOVE_FLOOR) : null;
   useCutaway(materials, cut);
-  const focus = cut === null ? null : evidenceFocus(house, activeTest);
+  const focus = cut === null ? null : evidenceFocus(house, viewTest);
 
   // Walking straight away skips the flight; the house must already be standing.
   useEffect(() => {
@@ -80,16 +85,18 @@ export function Scene(props: Props) {
     <PresenceContext value={presenceRef}>
       <PerformanceMonitor onDecline={onSlow} flipflops={2} onFallback={onSlow} />
       <Lighting house={house} quality={quality} light={light} />
-      <Ground house={house} materials={materials} satellite={satellite} />
-      {!satellite && <Street house={house} materials={materials} />}
-      <Landscape house={house} materials={materials} onFootpath={!satellite} />
-      <Neighbours neighbours={neighbours} materials={materials} />
-      <Rise riseRef={riseRef}>
-        {/* While building, the furniture waits for the last step; a cut below the ground hides it. */}
-        <HouseModel house={house} furniture={furniture.items} materials={materials} cutHeight={build && !build.furnished ? -1 : cut} />
-        {cut === null && !build && <InteriorLights house={house} light={light} />}
-        {build && <BuildSequence house={house} materials={materials} onStage={build.onStage} />}
-      </Rise>
+      <TapeMeasure active={measuring}>
+        <Ground house={house} materials={materials} satellite={satellite} />
+        {!satellite && <Street house={house} materials={materials} />}
+        <Landscape house={house} materials={materials} onFootpath={!satellite} />
+        <Neighbours neighbours={neighbours} materials={materials} />
+        <Rise riseRef={riseRef}>
+          {/* While building, the furniture waits for the last step; a cut below the ground hides it. */}
+          <HouseModel house={house} furniture={furniture.items} materials={materials} cutHeight={build && !build.furnished ? -1 : cut} />
+          {cut === null && !build && <InteriorLights house={house} light={light} />}
+          {build && <BuildSequence house={house} materials={materials} onStage={build.onStage} />}
+        </Rise>
+      </TapeMeasure>
       {activeTest && <Evidence house={house} test={activeTest} fromNeighbour={viewingNeighbour} reachedRooms={route ? reached : undefined} />}
       {viewingNeighbour && rays ? <NeighbourCamera rays={rays} /> : (
         <>

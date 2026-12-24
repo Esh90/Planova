@@ -1,0 +1,82 @@
+"use client";
+
+import { type ReactNode, useCallback, useMemo, useState } from "react";
+import type { House, WorldProps } from "@/core/contracts";
+import { STYLE_FINISHES } from "@/core/layout/constants";
+import { BuildBanner } from "../build/BuildBanner";
+import type { BuildStage } from "../build/buildStages";
+import type { StudioTool } from "./StudioBar";
+import { StylePicker } from "./StylePicker";
+import { useBeforeAfter } from "./useBeforeAfter";
+
+type Build = { stage: BuildStage | null; step: number; steps: number };
+
+/** What the studio tools change in the world, and the bar, panel and banner that control them. */
+export interface Studio {
+  /** The house to draw: the plan, or its earlier version, in its own style or one being tried on. */
+  house: House;
+  /** False while showing the house before a fix, whose test result no longer applies. */
+  showTest: boolean;
+  build: { onStage: (stage: BuildStage | null, step: number, steps: number) => void; furnished: boolean } | null;
+  measuring: boolean;
+  tools: StudioTool[];
+  panel: ReactNode;
+  banner: ReactNode;
+}
+
+/**
+ * The studio tools: watch the house being built, try other styles on it, compare it with how it was
+ * before a fix, and measure it. None of them changes the plan.
+ */
+export function useStudio(props: WorldProps, ready: boolean): Studio {
+  const { house, mode } = props;
+  const [building, setBuilding] = useState<Build | null>(null);
+  const [preview, setPreview] = useState<{ house: House; style: string } | null>(null);
+  const [stylesOpen, setStylesOpen] = useState(false);
+  const [measure, setMeasure] = useState(false);
+  const compare = useBeforeAfter(house);
+  // A style being tried on belongs to the plan it was tried on; a new plan shows its own style.
+  const previewStyle = preview && preview.house === house ? preview.style : null;
+
+  const onStage = useCallback((stage: BuildStage | null, step: number, steps: number) => {
+    setBuilding(stage ? { stage, step, steps } : null);
+  }, []);
+  const build = useMemo(() => (building ? { onStage, furnished: Boolean(building.stage?.furnished) } : null), [building, onStage]);
+  const base = compare.showingBefore && compare.before ? compare.before : house;
+  const shown = useMemo(() => {
+    const finishes = previewStyle ? STYLE_FINISHES[previewStyle] : undefined;
+    return finishes ? { ...base, finishes } : base;
+  }, [base, previewStyle]);
+
+  const orbit = mode === "orbit" && ready;
+  const tools: StudioTool[] = [];
+  if (orbit) {
+    tools.push({ id: "build", label: building ? "Stop building" : "Watch it built", icon: "🏗", active: Boolean(building),
+      onClick: () => setBuilding(building ? null : { stage: null, step: 0, steps: 0 }) });
+  }
+  if (ready) tools.push({ id: "styles", label: "Try styles", icon: "🎨", active: stylesOpen, onClick: () => setStylesOpen(!stylesOpen) });
+  if (ready && compare.before) {
+    tools.push({ id: "compare", label: compare.showingBefore ? "Show after" : "Show before", icon: "⇄", active: compare.showingBefore,
+      onClick: () => compare.setShowingBefore(!compare.showingBefore) });
+  }
+  if (orbit) tools.push({ id: "measure", label: "Measure", icon: "📏", active: measure, onClick: () => setMeasure(!measure) });
+
+  const panel = ready && stylesOpen
+    ? <StylePicker current={house.finishes.style} preview={previewStyle} onPreview={(style) => setPreview(style ? { house, style } : null)} />
+    : null;
+  const banner = building?.stage ? <BuildBanner stage={building.stage} step={building.step} steps={building.steps} />
+    : compare.showingBefore ? <StatusBanner text="Before the fix" detail="Press “Show after” to see the change." />
+      : orbit && measure ? <StatusBanner text="Measure" detail="Click two points on the house or ground." />
+        : null;
+  return { house: shown, showTest: !compare.showingBefore, build: orbit ? build : null, measuring: orbit && measure, tools, panel, banner };
+}
+
+function StatusBanner({ text, detail }: { text: string; detail: string }) {
+  return (
+    <div role="status" aria-live="polite"
+      className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-xl bg-navy-900/85 px-4 py-2 text-center text-sand-50 shadow-lg backdrop-blur">
+      <p className="text-sm font-semibold">{text}</p>
+      <p className="text-[11px] text-sand-200">{detail}</p>
+    </div>
+  );
+}
