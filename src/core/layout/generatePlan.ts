@@ -15,7 +15,7 @@ function isUsable(house: House): boolean {
   return house.rooms.every((room) => room.type === "terrace" || reachable.has(room.id));
 }
 
-function build(plot: Plot, program: Program, frame: Frame, floors: 1 | 2, mustBeUsable = true, bedroomsDownstairs = true): House | null {
+function build(plot: Plot, program: Program, frame: Frame, floors: 1 | 2, mustBeUsable = true, bedroomsDownstairs = 1): House | null {
   const items = allocate(program, frame, floors, bedroomsDownstairs);
   const ground = groundFloor(frame, items.ground);
   const upper = items.upper ? upperFloor(frame, items.upper) : [];
@@ -34,6 +34,8 @@ function build(plot: Plot, program: Program, frame: Frame, floors: 1 | 2, mustBe
 function* fallbacks(program: Program): Generator<Program> {
   yield program;
   if (program.extras.length > 0) yield* fallbacks({ ...program, extras: [] });
+  // Attached washrooms were asked for in so many words, so the separate guest lounge goes first.
+  else if (program.attached && program.guestLounge !== false) yield* fallbacks({ ...program, guestLounge: false });
   else if (program.washrooms > 1) yield* fallbacks({ ...program, washrooms: program.washrooms - 1 });
   else if (program.bedrooms.length > 1) yield* fallbacks({ ...program, bedrooms: program.bedrooms.slice(0, -1) });
   else if (program.guestLounge !== false) yield* fallbacks({ ...program, guestLounge: false });
@@ -56,7 +58,9 @@ export function generatePlan(plot: Plot, brief: Brief): House {
       const frames = option.openPlan ? [frameFor(plot, option), frameFor(plot, { ...option, openPlan: false })] : [frameFor(plot, option)];
       for (const frame of frames) {
         for (const floors of floorOptions) {
-          const house = build(plot, option, frame, floors) ?? (floors === 2 ? build(plot, option, frame, 2, true, false) : null);
+          // Two floors: one bedroom downstairs first, then more downstairs if upstairs is too full, then none.
+          const house = build(plot, option, frame, floors)
+            ?? (floors === 2 ? [2, 3, 0].reduce<House | null>((found, count) => found ?? build(plot, option, frame, 2, true, count), null) : null);
           if (house) return house;
         }
       }

@@ -26,6 +26,8 @@ export interface Program {
   side: "none" | "passage" | "corner";
   /** One open lounge, dining and kitchen space instead of a hall down the middle. */
   openPlan: boolean;
+  /** Each bedroom has its own washroom, opening off it, as many as there are washrooms. */
+  attached: boolean;
   finishes: House["finishes"];
 }
 
@@ -108,6 +110,7 @@ export function programFor(brief: Brief): Program {
     side: /corner (plot|house|site)|two (roads|streets)/.test(wishes(brief)) ? "corner"
       : /side (entrance|passage|door|lane)|service (lane|entrance)/.test(wishes(brief)) ? "passage" : "none",
     openPlan: /open[- ]?(plan|concept)|no (corridor|hall)/.test(wishes(brief)),
+    attached: /attached|en-?suite|own (wash|bath)|private (wash|bath)/.test(wishes(brief)),
     finishes: STYLE_FINISHES[styleOf(brief)] ?? STYLE_FINISHES["warm-minimal"],
   };
 }

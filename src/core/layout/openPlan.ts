@@ -28,7 +28,11 @@ export function openPlanRooms(frame: Frame, items: FloorItems): Room[] | null {
   const rowDepth = Math.min(OPEN_PLAN.rowMax, available - OPEN_PLAN.diningMin);
   if (rowDepth < OPEN_PLAN.rowMin) return null;
   const diningDepth = available - rowDepth;
-  const list = [...items.left, ...items.right].sort((a, b) => (ROW_ORDER[a.type] ?? 1) - (ROW_ORDER[b.type] ?? 1));
+  const all = [...items.left, ...items.right];
+  const isEnsuite = (item: StackItem) => item.id.startsWith("ensuite-");
+  // Each bedroom is followed by its attached washroom, so the two share a wall.
+  const list = all.filter((item) => !isEnsuite(item)).sort((a, b) => (ROW_ORDER[a.type] ?? 1) - (ROW_ORDER[b.type] ?? 1))
+    .flatMap((item) => [item, ...all.filter((other) => other.id === `ensuite-${item.id}`)]);
   if (list.reduce((sum, item) => sum + (ROW_WIDTH[item.type] ?? 0), 0) > bodyWidth) return null;
   // A row across the house is a column turned on its side: its rooms share the width as a column shares depth.
   const row = withFiller(list, rowDepth, bodyWidth, "row", 0);

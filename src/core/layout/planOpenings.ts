@@ -1,6 +1,7 @@
 import type { Opening, Room } from "@/core/contracts";
 import { type Interval, alongWall, containsPoint, findStair, near, sharedWall } from "@/core/geometry";
 import { DOOR_CORNER_GAP, DOOR_WIDTH, INNER_DOOR_WIDTH, KITCHEN_OPENING_MAX, OPEN_PASSAGE_WIDTH, STAIR_ZONE, STOREY_HEIGHT } from "./constants";
+import { ENSUITE_PREFIX } from "./allocate";
 import { openPlanDoors, sideOpenings } from "./extraOpenings";
 import type { Frame } from "./frame";
 import { type SideName, doorBetween, outsideOpening, sideOf, windowOn } from "./openingPlan";
@@ -100,7 +101,13 @@ export function planOpenings(rooms: Room[], frame: Frame, openKitchen: boolean):
         { kind: openKitchen ? "open" : "door", within: clearOfStair }));
     }
   }
-  doors.push(...hallDoors(rooms, (room) => room.type === "kitchen" && kitchenOffLounge), stairArrival(rooms));
+  const isEnsuite = (room: Room) => room.id.startsWith(ENSUITE_PREFIX);
+  doors.push(...hallDoors(rooms, (room) => isEnsuite(room) || (room.type === "kitchen" && kitchenOffLounge)), stairArrival(rooms));
+  // An attached washroom opens only off its own bedroom.
+  doors.push(...rooms.filter(isEnsuite).map((wash) => {
+    const bed = find(wash.id.slice(ENSUITE_PREFIX.length));
+    return bed ? doorBetween(`d-${wash.id}`, bed, wash, INNER_DOOR_WIDTH, { placement: "end" }) : null;
+  }));
   doors.push(...openPlanDoors(rooms, clearOfStair, openKitchen), ...sideOpenings(rooms));
   const placed = doors.filter(present);
   const frontWindows = windows(rooms, frame, placed, stairZone).filter(present);

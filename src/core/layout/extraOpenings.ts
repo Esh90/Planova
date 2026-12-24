@@ -32,7 +32,7 @@ export function openPlanDoors(rooms: Room[], clearOfStair: Interval, openKitchen
       const shared = sharedWall(other, dining)!;
       const width = Math.min(KITCHEN_OPENING_MAX, shared.to - shared.from - 0.4);
       doors.push(doorBetween("o-kitchen", dining, other, width, { kind: openKitchen ? "open" : "door" }));
-    } else if (other.type !== "guestLounge" && other.type !== "yard") {
+    } else if (other.type !== "guestLounge" && other.type !== "yard" && !other.id.startsWith("ensuite-")) {
       doors.push(doorBetween(`d-${other.id}`, dining, other, INNER_DOOR_WIDTH, { placement: "start" }));
     }
   }

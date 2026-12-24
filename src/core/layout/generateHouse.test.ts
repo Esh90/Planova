@@ -180,3 +180,27 @@ describe("corner plots, side entrances and open plans", () => {
     for (const room of row) assert.ok(house.openings.some((o) => o.between.includes(room.id) && o.between.includes("dining")), `${room.id} is not off the dining space`);
   });
 });
+
+describe("exactly what the family asked for", () => {
+  // The larger plot fits everything; the 25 x 45 ft plot fits fewer, but never a shared washroom instead.
+  for (const [plot, fits] of [[PLOTS["25 x 45 ft"], false], [PLOTS["35 x 65 ft"], true]] as const) {
+    it(`gives bedrooms their own attached washrooms on a ${plot.width} m plot`, () => {
+      const house = generateHouse(plot, { ...sampleBrief, people: [], bedrooms: 4, washrooms: 4, floors: 2, mustHaves: ["attached washroom for every bedroom"] });
+      const bedrooms = house.rooms.filter((r) => r.type === "bedroom");
+      const washrooms = house.rooms.filter((r) => r.type === "washroom");
+      assert.equal(bedrooms.length, 4);
+      assert.ok(washrooms.every((w) => w.id.startsWith("ensuite-")), "a shared washroom replaced an attached one");
+      if (fits) assert.equal(washrooms.length, 4);
+      assert.ok(house.rooms.some((r) => r.floor === 1), "two floors were asked for");
+      for (const bath of washrooms) {
+        const bed = house.rooms.find((r) => `ensuite-${r.id}` === bath.id);
+        assert.ok(bed, `${bath.id} has no bedroom`);
+        const doors = house.openings.filter((o) => o.kind !== "window" && o.between.includes(bath.id));
+        assert.deepEqual(doors.map((o) => [...o.between].sort()), [[bath.id, bed.id].sort()], `${bath.id} must open only off ${bed.id}`);
+      }
+      assert.equal(findLayoutProblem(house), null);
+      const reachable = reachableRooms(house);
+      for (const room of house.rooms.filter((r) => r.type !== "terrace")) assert.ok(reachable.has(room.id), room.id);
+    });
+  }
+});
