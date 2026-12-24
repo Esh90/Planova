@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import type { House, TestResult, WorldMode } from "@/core/contracts";
 import { guestPrivacyFail, guestPrivacyPass, neighbourViewFail, sampleBrief, sampleHouse, sampleHouseUpstairs, sampleNeighbours, samplePlot } from "@/core/fixtures";
+import { applyPatch } from "@/core/layout/applyPatch";
 import { generateHouse } from "@/core/layout/generateHouse";
 
 const World = dynamic(() => import("./index").then((module) => module.World), { ssr: false });
@@ -12,11 +13,25 @@ const WIDE_PLOT = { ...samplePlot, width: 10.7, depth: 19.8 };
 /** Any real place other than the sample, to try the satellite ground. */
 const REAL_PLOT = { ...samplePlot, center: { lat: 33.7077, lng: 73.0502 }, bearingDeg: 30, address: "Test plot" };
 
+/** The sample after a verified fix, or unchanged if the fix were ever refused. */
+function fixed(house: House, ...ops: Parameters<typeof applyPatch>[1]["ops"]): House {
+  const result = applyPatch(house, { reason: "sandbox", ops });
+  return result.ok ? result.value : house;
+}
+
+const neighbourFixed: TestResult = {
+  ...neighbourViewFail, status: "pass", title: "Your neighbour can no longer see in", detail: "A slatted privacy screen blocks the view.",
+  evidence: { ...neighbourViewFail.evidence, rays: neighbourViewFail.evidence.rays?.map((ray) => ({ ...ray, blocked: true })) },
+};
+
 const SCENES: Record<string, { house: House; test: TestResult | null }> = {
   "Sample house": { house: sampleHouse, test: null },
   "Guest problem": { house: sampleHouse, test: guestPrivacyFail },
-  "Guest fixed": { house: sampleHouse, test: guestPrivacyPass },
+  "Guest fixed": { house: fixed(sampleHouse, { op: "moveDoor", openingId: "d-wash", toRoomId: "hall" }), test: guestPrivacyPass },
   "Neighbour problem": { house: sampleHouseUpstairs, test: neighbourViewFail },
+  "Neighbour fixed": {
+    house: fixed(sampleHouseUpstairs, { op: "setScreen", openingId: "w-upper", screen: "slatted" }), test: neighbourFixed,
+  },
   "Generated 25 x 45": { house: generateHouse(samplePlot, sampleBrief), test: null },
   "Generated 35 x 65, two floors": {
     house: generateHouse(WIDE_PLOT, { ...sampleBrief, bedrooms: 4, washrooms: 3, floors: 2 }),

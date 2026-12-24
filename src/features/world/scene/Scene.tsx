@@ -4,7 +4,11 @@ import type { WorldProps } from "@/core/contracts";
 import { OrbitRig } from "../controls/OrbitRig";
 import { WalkControls } from "../controls/WalkControls";
 import type { WalkInput } from "../controls/walkInput";
+import { Evidence } from "../evidence/Evidence";
+import { evidenceFocus } from "../evidence/focus";
+import { NeighbourCamera } from "../evidence/NeighbourCamera";
 import { HouseModel } from "../house/HouseModel";
+import { cutawayHeight, useCutaway } from "../hooks/useCutaway";
 import { useSurfaceMaterials } from "../hooks/useSurfaceMaterials";
 import type { Satellite } from "../satellite/useSatellite";
 import { Effects } from "./Effects";
@@ -24,13 +28,20 @@ interface Props extends WorldProps {
   satellite: Satellite | null;
   introDone: boolean;
   onIntroDone: () => void;
+  /** Looking out of the neighbour's window that the active test points from. */
+  viewingNeighbour: boolean;
 }
 
 /** Everything inside the canvas. */
 export function Scene(props: Props) {
-  const { house, neighbours, mode, walkInputRef, quality, onSlow, satellite, introDone, onIntroDone } = props;
+  const { house, neighbours, mode, activeTest, walkInputRef, quality, onSlow, satellite, introDone, onIntroDone, viewingNeighbour } = props;
+  const rays = activeTest?.evidence.rays;
   const materials = useSurfaceMaterials(house.finishes);
   const riseRef = useRef(introDone ? 1 : 0);
+  // From above, the roof would hide a test's evidence, so the house opens like a doll's house.
+  const cut = mode === "orbit" && !viewingNeighbour ? cutawayHeight(house, activeTest) : null;
+  useCutaway(materials, cut);
+  const focus = cut === null ? null : evidenceFocus(house, activeTest);
 
   // Walking straight away skips the flight; the house must already be standing.
   useEffect(() => {
@@ -49,10 +60,15 @@ export function Scene(props: Props) {
       <Neighbours neighbours={neighbours} materials={materials} />
       <Rise riseRef={riseRef}>
         <HouseModel house={house} materials={materials} />
-        <InteriorLights house={house} />
+        {cut === null && <InteriorLights house={house} />}
       </Rise>
-      {mode === "walk" && <WalkControls house={house} neighbours={neighbours} inputRef={walkInputRef} />}
-      {mode !== "walk" && (introDone ? <OrbitRig house={house} /> : <Intro house={house} riseRef={riseRef} onDone={onIntroDone} />)}
+      {activeTest && <Evidence house={house} test={activeTest} fromNeighbour={viewingNeighbour} />}
+      {viewingNeighbour && rays ? <NeighbourCamera rays={rays} /> : (
+        <>
+          {mode === "walk" && <WalkControls house={house} neighbours={neighbours} inputRef={walkInputRef} />}
+          {mode !== "walk" && (introDone ? <OrbitRig house={house} focus={focus} /> : <Intro house={house} riseRef={riseRef} onDone={onIntroDone} />)}
+        </>
+      )}
       <Effects quality={quality} />
     </>
   );

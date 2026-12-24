@@ -3,10 +3,11 @@
 import { Canvas } from "@react-three/fiber";
 import { useCallback, useRef, useState } from "react";
 import { NoToneMapping } from "three";
-import type { WorldProps } from "@/core/contracts";
+import type { TestId, WorldProps } from "@/core/contracts";
 import { CAMERA_FOV } from "./constants";
 import { Joystick } from "./controls/Joystick";
 import { WalkHelp } from "./controls/WalkHelp";
+import { NeighbourViewButton } from "./evidence/NeighbourViewButton";
 import { overviewPosition } from "./controls/OrbitRig";
 import { createWalkInput } from "./controls/walkInput";
 import { SATELLITE_ATTRIBUTION, useSatellite } from "./satellite/useSatellite";
@@ -33,21 +34,28 @@ export function World(props: WorldProps) {
   // The flight from the sky plays once per world, not again on every mode change.
   const [introDone, setIntroDone] = useState(false);
   const onIntroDone = useCallback(() => setIntroDone(true), []);
+  // The view stays while the same test is shown, so a fix can be watched from the window; another test resets it.
+  const [viewedTest, setViewedTest] = useState<TestId | null>(null);
+  const canViewNeighbour = props.activeTest?.testId === "neighbourView" && Boolean(props.activeTest.evidence.rays?.length);
+  const viewingNeighbour = canViewNeighbour && viewedTest === props.activeTest?.testId;
   return (
     <div className="relative h-full min-h-96 w-full touch-none select-none bg-navy-900">
       <Canvas
         shadows dpr={QUALITY_DPR[quality]} fallback={<NoWebGl />}
         camera={{ fov: CAMERA_FOV, near: 0.05, far: 800, position: overviewPosition(props.house) }}
         // AgX tone mapping runs as the last post effect, so the renderer itself must not tone map.
-        onCreated={({ gl }) => { gl.toneMapping = NoToneMapping; }}
+        onCreated={({ gl }) => { gl.toneMapping = NoToneMapping; gl.localClippingEnabled = true; }}
       >
         <Scene {...props} walkInputRef={walkInputRef} quality={quality} onSlow={onSlow}
-          satellite={satellite} introDone={introDone} onIntroDone={onIntroDone} />
+          satellite={satellite} introDone={introDone} onIntroDone={onIntroDone} viewingNeighbour={viewingNeighbour} />
       </Canvas>
       {satellite && (
         <p className="pointer-events-none absolute bottom-1 right-2 text-[11px] text-sand-50 drop-shadow">{SATELLITE_ATTRIBUTION}</p>
       )}
-      {props.mode === "walk" && (
+      {canViewNeighbour && (
+        <NeighbourViewButton viewing={viewingNeighbour} onToggle={() => setViewedTest(viewingNeighbour ? null : "neighbourView")} />
+      )}
+      {props.mode === "walk" && !viewingNeighbour && (
         <>
           <WalkHelp />
           <Joystick inputRef={walkInputRef} />
