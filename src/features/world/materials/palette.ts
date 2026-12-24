@@ -104,7 +104,7 @@ export function findNamed<T>(table: Record<string, T>, name: string): T | undefi
 /** Warm white of an indoor bulb, about 3000 K. */
 export const LAMP_TINT: Tint = [1, 0.82, 0.62];
 
-/** Daylight: a warm late-morning sun, blue sky fill from above and warm bounce from the ground. */
-export const SUN_TINT: Tint = [1, 0.94, 0.84];
+/** Blue sky fill from above, warm bounce from the ground, and cool moonlight after dark. */
+export const MOON_TINT: Tint = [0.62, 0.72, 1];
 export const SKY_FILL: Tint = [0.72, 0.82, 1];
 export const GROUND_FILL: Tint = [0.62, 0.55, 0.45];

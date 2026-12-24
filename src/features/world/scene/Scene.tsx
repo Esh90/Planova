@@ -20,6 +20,8 @@ import { Ground } from "./Ground";
 import { InteriorLights } from "./InteriorLights";
 import { Intro } from "./Intro";
 import { Lighting } from "./Lighting";
+import type { LightState } from "../daylight/daylight";
+import { useGlow } from "../daylight/useGlow";
 import { Neighbours } from "./Neighbours";
 import type { Quality } from "./quality";
 import { Rise } from "./Rise";
@@ -34,15 +36,18 @@ interface Props extends WorldProps {
   onIntroDone: () => void;
   /** Looking out of the neighbour's window that the active test points from. */
   viewingNeighbour: boolean;
+  /** Sun, sky and lamps for the chosen day and hour. */
+  light: LightState;
 }
 
 /** Everything inside the canvas. */
 export function Scene(props: Props) {
-  const { house, neighbours, mode, activeTest, walkInputRef, quality, onSlow, satellite, introDone, onIntroDone, viewingNeighbour } = props;
+  const { house, neighbours, mode, activeTest, walkInputRef, quality, onSlow, satellite, introDone, onIntroDone, viewingNeighbour, light } = props;
   const rays = activeTest?.evidence.rays;
   const materials = useSurfaceMaterials(house.finishes);
   const riseRef = useRef(introDone ? 1 : 0);
   const furniture = useFurniture(house);
+  useGlow(materials, light.glow);
   const route = useMemo(() => (mode === "avatar" ? avatarRoute(house, activeTest) : null), [mode, house, activeTest]);
   const [reached, setReached] = useState<ReadonlySet<string>>(new Set());
   const onRoom = useCallback((id: string | null) => {
@@ -68,14 +73,14 @@ export function Scene(props: Props) {
   return (
     <>
       <PerformanceMonitor onDecline={onSlow} flipflops={2} onFallback={onSlow} />
-      <Lighting house={house} quality={quality} />
+      <Lighting house={house} quality={quality} light={light} />
       <Ground house={house} materials={materials} satellite={satellite} />
       {!satellite && <Street house={house} materials={materials} />}
       <Landscape house={house} materials={materials} onFootpath={!satellite} />
       <Neighbours neighbours={neighbours} materials={materials} />
       <Rise riseRef={riseRef}>
         <HouseModel house={house} furniture={furniture.items} materials={materials} cutHeight={cut} />
-        {cut === null && <InteriorLights house={house} />}
+        {cut === null && <InteriorLights house={house} light={light} />}
       </Rise>
       {activeTest && <Evidence house={house} test={activeTest} fromNeighbour={viewingNeighbour} reachedRooms={route ? reached : undefined} />}
       {viewingNeighbour && rays ? <NeighbourCamera rays={rays} /> : (

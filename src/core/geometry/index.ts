@@ -6,6 +6,7 @@ export * from "./planToWorld";
 export * from "./rect";
 export * from "./roomGraph";
 export * from "./stairs";
+export * from "./sun";
 export * from "./wallPieces";
 export * from "./walls";
 export * from "./walkSimulation";

@@ -12,6 +12,8 @@ import { NeighbourViewButton } from "./evidence/NeighbourViewButton";
 import { overviewPosition } from "./controls/OrbitRig";
 import { createWalkInput } from "./controls/walkInput";
 import { SATELLITE_ATTRIBUTION, useSatellite } from "./satellite/useSatellite";
+import { DaylightPanel } from "./daylight/DaylightPanel";
+import { useDaylight } from "./daylight/useDaylight";
 import { Scene } from "./scene/Scene";
 import { QUALITY_DPR, type Quality, lowerQuality } from "./scene/quality";
 import { pinnedQuality } from "./urlOptions";
@@ -32,6 +34,7 @@ export function World(props: WorldProps) {
   const [quality, setQuality] = useState<Quality>(pinned ?? "high");
   const onSlow = () => { if (!pinned) setQuality(lowerQuality); };
   const satellite = useSatellite(props.house.plot);
+  const daylight = useDaylight(props.house.plot);
   // The flight from the sky plays once per world, not again on every mode change.
   const [introDone, setIntroDone] = useState(false);
   const onIntroDone = useCallback(() => setIntroDone(true), []);
@@ -48,10 +51,13 @@ export function World(props: WorldProps) {
         onCreated={({ gl }) => { gl.toneMapping = NoToneMapping; gl.localClippingEnabled = true; }}
       >
         <Scene {...props} walkInputRef={walkInputRef} quality={quality} onSlow={onSlow}
-          satellite={satellite} introDone={introDone} onIntroDone={onIntroDone} viewingNeighbour={viewingNeighbour} />
+          light={daylight.light} satellite={satellite} introDone={introDone} onIntroDone={onIntroDone} viewingNeighbour={viewingNeighbour} />
       </Canvas>
       {satellite && (
         <p className="pointer-events-none absolute bottom-1 right-2 text-[11px] text-sand-50 drop-shadow">{SATELLITE_ATTRIBUTION}</p>
+      )}
+      {!viewingNeighbour && (
+        <DaylightPanel settings={daylight.settings} onChange={daylight.setSettings} isNight={daylight.light.day < 0.5} />
       )}
       {canViewNeighbour && (
         <NeighbourViewButton viewing={viewingNeighbour} onToggle={() => setViewedTest(viewingNeighbour ? null : "neighbourView")} />
