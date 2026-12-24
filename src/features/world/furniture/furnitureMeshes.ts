@@ -5,7 +5,8 @@ import { GROUND_FLOOR_LIFT, UPPER_FLOOR_LIFT } from "../constants";
 import type { Surface } from "../materials/surfaces";
 import { QuadBuffer, planBox } from "../mesh/quadBuffer";
 import { type FurnitureModel, fitScale } from "./models";
-import { partsOf, tableLamp, tvScreen } from "./parts";
+import { fridgeParts, kitchenRun, windowBehind } from "./kitchenParts";
+import { type Part, partsOf, tableLamp, tvScreen } from "./parts";
 
 /** Plan directions of a piece's front and its right-hand side. */
 const AXES: Record<FurnitureItem["facing"], { front: [number, number]; right: [number, number] }> = {
@@ -31,7 +32,11 @@ export function buildFurnitureMeshes(
     const toPlan = (lx: number, lz: number): [number, number] => [cx + right[0] * lx + front[0] * lz, cy + right[1] * lx + front[1] * lz];
     const model = models[item.kind];
     const fitted = model ? model.size.y * fitScale(item, model) : 0;
-    const parts = !model ? partsOf(item.kind, sideways ? item.d : item.w)
+    const width = sideways ? item.d : item.w;
+    const depth = sideways ? item.w : item.d;
+    const drawn = (): Part[] => (item.kind === "counter" ? kitchenRun(width, depth, item.h, !windowBehind(house, item))
+      : item.kind === "fridge" ? fridgeParts(width, depth, item.h) : partsOf(item.kind, width));
+    const parts = !model ? drawn()
       : item.kind === "tvUnit" ? tvScreen(fitted) : item.kind === "sideTable" ? tableLamp(fitted) : [];
     for (const part of parts) {
       // Turns are in quarter turns, so every box stays square to the plan.

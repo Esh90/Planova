@@ -13,9 +13,9 @@ interface Props { settings: DaylightSettings; onChange: (next: DaylightSettings)
 
 /** Pick a day and drag through the hours to see real sun and shade on the plot, or play the whole day. */
 export function DaylightPanel({ settings, onChange, isNight }: Props) {
-  const chip = "rounded-full px-2.5 py-1 text-xs font-semibold";
+  const chip = "rounded-full px-2.5 py-1 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-sand-300";
   return (
-    <div className="absolute right-3 top-3 w-64 rounded-xl bg-navy-900/80 p-3 text-sand-50 shadow-lg backdrop-blur">
+    <div className="w-64 rounded-xl bg-navy-900/85 p-3 text-sand-50 shadow-lg backdrop-blur">
       <div className="mb-2 flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-sm font-semibold">
           <Icon name={isNight ? "moon" : "sun"} />{hourLabel(settings.hour)}

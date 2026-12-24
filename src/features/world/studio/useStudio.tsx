@@ -10,6 +10,8 @@ import type { StudioTool } from "./StudioBar";
 import { SunLegend } from "../sunmap/SunLegend";
 import { useCapture } from "./useCapture";
 import { StylePicker } from "./StylePicker";
+import { DaylightPanel } from "../daylight/DaylightPanel";
+import { type DaylightSettings, hourLabel } from "../daylight/daylight";
 
 import { useBeforeAfter } from "./useBeforeAfter";
 
@@ -40,13 +42,20 @@ export interface Studio {
  * The studio tools: watch the house being built, try other styles on it, compare it with how it was
  * before a fix, and measure it. None of them changes the plan.
  */
-interface Options { onFamilyStart: () => void; date: [number, number, number]; getCanvas: () => HTMLCanvasElement | null }
+interface Options {
+  onFamilyStart: () => void; date: [number, number, number]; getCanvas: () => HTMLCanvasElement | null;
+  daylight: { settings: DaylightSettings; setSettings: (next: DaylightSettings) => void; isNight: boolean };
+}
 
-export function useStudio(props: WorldProps, ready: boolean, { onFamilyStart, date, getCanvas }: Options): Studio {
+export function useStudio(props: WorldProps, ready: boolean, { onFamilyStart, date, getCanvas, daylight }: Options): Studio {
   const { house, mode, neighbours } = props;
   const [building, setBuilding] = useState<Build | null>(null);
   const [preview, setPreview] = useState<{ house: House; style: string } | null>(null);
-  const [stylesOpen, setStylesOpen] = useState(false);
+  // One side panel at a time: trying styles, or the time of day.
+  const [openPanel, setOpenPanel] = useState<"styles" | "time" | null>(null);
+  const stylesOpen = openPanel === "styles";
+  const timeOpen = openPanel === "time";
+  const togglePanel = (panel: "styles" | "time") => setOpenPanel(openPanel === panel ? null : panel);
   const [measure, setMeasure] = useState(false);
   const [family, setFamily] = useState(false);
   const [sunOn, setSunOn] = useState(false);
@@ -84,7 +93,10 @@ export function useStudio(props: WorldProps, ready: boolean, { onFamilyStart, da
       setFamily(!family);
     } });
   }
-  if (ready) tools.push({ id: "styles", label: "Try styles", icon: "styles", active: stylesOpen, onClick: () => setStylesOpen(!stylesOpen) });
+  if (ready) tools.push({ id: "styles", label: "Try styles", icon: "styles", active: stylesOpen, onClick: () => togglePanel("styles") });
+  if (ready) {
+    tools.push({ id: "time", label: hourLabel(daylight.settings.hour), icon: daylight.isNight ? "moon" : "sun", active: timeOpen, onClick: () => togglePanel("time") });
+  }
   if (ready && compare.before) {
     tools.push({ id: "compare", label: compare.showingBefore ? "Show after" : "Show before", icon: "compare", active: compare.showingBefore,
       onClick: () => compare.setShowingBefore(!compare.showingBefore) });
@@ -94,12 +106,13 @@ export function useStudio(props: WorldProps, ready: boolean, { onFamilyStart, da
       onClick: () => (recording ? capture.stop() : capture.start(orbit ? "tour" : "live")) });
     tools.push({ id: "photo", label: "Photo", icon: "photo", active: false, onClick: capture.takePhoto });
   }
-  if (orbit) tools.push({ id: "sun", label: "Sun map", icon: "sun", active: sunOn, onClick: () => setSunOn(!sunOn) });
+  if (orbit) tools.push({ id: "sun", label: "Sun map", icon: "heat", active: sunOn, onClick: () => setSunOn(!sunOn) });
   if (orbit) tools.push({ id: "measure", label: "Measure", icon: "measure", active: measure, onClick: () => setMeasure(!measure) });
 
   const labels = Object.fromEntries(shown.rooms.map((room) => [room.id, room.label]));
   const panel = ready && stylesOpen
     ? <StylePicker current={house.finishes.style} preview={previewStyle} onPreview={(style) => setPreview(style ? { house, style } : null)} />
+    : ready && timeOpen ? <DaylightPanel settings={daylight.settings} onChange={daylight.setSettings} isNight={daylight.isNight} />
     : map ? <SunLegend map={map} labels={labels} date={date} floors={floors} floor={floor} onFloor={setSunFloor} /> : null;
   const banner = recording ? <StatusBanner text="● Recording" detail={recording === "tour" ? "The camera flies once round the house." : "Press “Stop recording” when you are done."} />
     : capture.failed ? <StatusBanner text="This browser cannot record video" detail="Try a recent Chrome, Edge or Firefox." />

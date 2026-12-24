@@ -12,7 +12,6 @@ import { NeighbourViewButton } from "./evidence/NeighbourViewButton";
 import { overviewPosition } from "./controls/OrbitRig";
 import { createWalkInput } from "./controls/walkInput";
 import { SATELLITE_ATTRIBUTION, useSatellite } from "./satellite/useSatellite";
-import { DaylightPanel } from "./daylight/DaylightPanel";
 import { useDaylight } from "./daylight/useDaylight";
 import { Scene } from "./scene/Scene";
 import { StudioBar } from "./studio/StudioBar";
@@ -52,6 +51,7 @@ export function World(props: WorldProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const studio = useStudio(props, introDone && !viewingNeighbour, {
     onFamilyStart: startDay, date: daylight.date,
+    daylight: { settings: daylight.settings, setSettings: daylight.setSettings, isNight: daylight.light.day < 0.5 },
     getCanvas: () => containerRef.current?.querySelector("canvas") ?? null,
   });
   return (
@@ -67,9 +67,6 @@ export function World(props: WorldProps) {
       </Canvas>
       {satellite && (
         <p className="pointer-events-none absolute bottom-1 right-2 text-[11px] text-sand-50 drop-shadow">{SATELLITE_ATTRIBUTION}</p>
-      )}
-      {!viewingNeighbour && (
-        <DaylightPanel settings={daylight.settings} onChange={daylight.setSettings} isNight={daylight.light.day < 0.5} />
       )}
       {canViewNeighbour && (
         <NeighbourViewButton viewing={viewingNeighbour} onToggle={() => setViewedTest(viewingNeighbour ? null : "neighbourView")} />

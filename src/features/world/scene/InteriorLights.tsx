@@ -17,6 +17,12 @@ const LAMP_INTENSITY = 14;
  * shines through them onto the trees and the street. Reach is half the room's diagonal plus a margin.
  */
 const LAMP_REACH_MARGIN = 0.6;
+/**
+ * A lamp is as bright as a room this size needs; smaller rooms get a dimmer one, so a narrow
+ * kitchen is not blown out, within these limits.
+ */
+const LAMP_ROOM_AREA = 14;
+const LAMP_SCALE = { min: 0.3, max: 1.3 };
 const DOWNLIGHT_RADIUS = 0.07;
 /** Downlights glow brighter than white so they read as lights after tone mapping. */
 const DOWNLIGHT_GLOW = 3;
@@ -38,7 +44,9 @@ export function InteriorLights({ house, light }: { house: House; light: LightSta
   const downlights = useMemo(() => downlightPositions(house), [house]);
   const lamps = useMemo(() => lampPositions(house).map((lamp) => {
     const room = house.rooms.find((r) => r.id === lamp.roomId);
-    return { ...lamp, reach: room ? Math.hypot(room.w, room.d) / 2 + LAMP_REACH_MARGIN : LAMP_REACH_MARGIN };
+    const area = room ? room.w * room.d : LAMP_ROOM_AREA;
+    const scale = Math.min(LAMP_SCALE.max, Math.max(LAMP_SCALE.min, area / LAMP_ROOM_AREA));
+    return { ...lamp, scale, reach: room ? Math.hypot(room.w, room.d) / 2 + LAMP_REACH_MARGIN : LAMP_REACH_MARGIN };
   }), [house]);
   const presenceRef = usePresence();
   const litRef = useLitRooms(house, presenceRef);
@@ -91,7 +99,7 @@ export function InteriorLights({ house, light }: { house: House; light: LightSta
       if (!entry) return;
       pointLight.position.set(...entry.lamp.position);
       pointLight.distance = entry.lamp.reach;
-      pointLight.intensity = LAMP_INTENSITY * light.lampIntensity * lit.level(entry.lamp.roomId);
+      pointLight.intensity = LAMP_INTENSITY * light.lampIntensity * entry.lamp.scale * lit.level(entry.lamp.roomId);
     });
   });
 
