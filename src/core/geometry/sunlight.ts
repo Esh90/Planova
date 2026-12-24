@@ -66,9 +66,10 @@ function samplesIn(room: Room, spacing: number): [number, number][] {
 /**
  * Hours of direct sun on every indoor floor for one day, by tracing a ray towards the sun from each
  * patch every half hour. Walls, sills, slabs, parapets and neighbours block it; window and door gaps
- * let it through. Glass and furniture are ignored.
+ * let it through. Glass and furniture are ignored. `only`, when given, picks the rooms to measure; every
+ * room still casts its shadow.
  */
-export function sunlightMap(house: House, neighbours: Neighbour[], [year, month, day]: [number, number, number], spacing = 0.5): SunlightMap {
+export function sunlightMap(house: House, neighbours: Neighbour[], [year, month, day]: [number, number, number], spacing = 0.5, only?: (room: House["rooms"][number]) => boolean): SunlightMap {
   const blocks: Collider[] = [
     ...buildColliders(house),
     ...slabs(house),
@@ -84,7 +85,7 @@ export function sunlightMap(house: House, neighbours: Neighbour[], [year, month,
   }
   const samples: SunSample[] = [];
   const rooms: Record<string, number> = {};
-  for (const room of house.rooms.filter((r) => !OUTDOOR_ROOM_TYPES.has(r.type))) {
+  for (const room of house.rooms.filter((r) => !OUTDOOR_ROOM_TYPES.has(r.type) && (!only || only(r)))) {
     const z = room.floor * house.storeyHeight + SAMPLE_HEIGHT;
     const points = samplesIn(room, spacing).map(([x, y]): SunSample => {
       const origin: [number, number, number] = [x, y, z];

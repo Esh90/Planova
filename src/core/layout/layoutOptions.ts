@@ -69,7 +69,30 @@ const fingerprint = (house: House) => house.rooms.map((r) => `${r.id}:${r.floor}
  * whether it keeps the rooms asked for, how much garden it leaves, winter sun in the living rooms,
  * room sizes and staying on one floor. `page` steps through the next best when none of these suit.
  */
+/** Ranking only compares lounges, so their sun is measured on a coarser grid than the sun map shows: our own choice, for speed. */
+const RANKING_SPACING = 1;
+const isLiving = (room: { type: string }) => room.type === "lounge" || room.type === "guestLounge";
+/** The same plot and family give the same ranking, so recent ones are kept rather than worked out again. */
+const RECENT = 12;
+const ranked = new Map<string, LayoutOption[]>();
+
+/**
+ * Every layout idea for the plot and family, ranked best first, a page at a time. Working them all out
+ * takes a moment, so each ranking is kept and the next page, or the house drawn from the best, reuses it.
+ */
 export function layoutOptions(plot: Plot, brief: Brief, { count = 3, page = 0, neighbours = [] as Neighbour[], year = JUDGED_YEAR } = {}): LayoutOption[] {
+  const key = JSON.stringify([plot.width, plot.depth, plot.bearingDeg, plot.center, brief, neighbours, year]);
+  let options = ranked.get(key);
+  if (!options) {
+    options = rankAll(plot, brief, neighbours, year);
+    ranked.set(key, options);
+    if (ranked.size > RECENT) ranked.delete(ranked.keys().next().value ?? key);
+  }
+  const start = (page * count) % Math.max(1, options.length);
+  return [...options, ...options].slice(start, start + Math.min(count, options.length));
+}
+
+function rankAll(plot: Plot, brief: Brief, neighbours: Neighbour[], year: number): LayoutOption[] {
   const wanted = programFor(brief);
   const seen = new Set<string>();
   const options: LayoutOption[] = [];
@@ -83,8 +106,8 @@ export function layoutOptions(plot: Plot, brief: Brief, { count = 3, page = 0, n
     const bedrooms = house.rooms.filter((r) => r.type === "bedroom").length;
     const washrooms = house.rooms.filter((r) => r.type === "washroom").length;
     const garden = outdoorArea(house);
-    const sun = sunlightMap(house, neighbours, [year, ...WINTER]);
-    const living = house.rooms.filter((r) => r.type === "lounge" || r.type === "guestLounge");
+    const sun = sunlightMap(house, neighbours, [year, ...WINTER], RANKING_SPACING, isLiving);
+    const living = house.rooms.filter(isLiving);
     const livingSun = living.reduce((sum, r) => sum + (sun.rooms[r.id] ?? 0), 0) / Math.max(1, living.length);
     const indoor = house.rooms.filter((r) => !OUTDOOR_ROOM_TYPES.has(r.type) && r.type !== "hall");
     const roomy = indoor.reduce((sum, r) => sum + r.w * r.d, 0) / Math.max(1, indoor.length);
@@ -106,7 +129,5 @@ export function layoutOptions(plot: Plot, brief: Brief, { count = 3, page = 0, n
   options.sort((a, b) => b.score - a.score);
   // Two plans that come out with the same name and sizes look the same to a family; the better one stays.
   const distinct = options.filter((o, i) => options.findIndex((other) => other.title === o.title && other.summary === o.summary) === i);
-  options.splice(0, options.length, ...distinct);
-  const start = (page * count) % Math.max(1, options.length);
-  return [...options, ...options].slice(start, start + Math.min(count, options.length));
+  return distinct;
 }
