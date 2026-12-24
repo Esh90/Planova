@@ -6,6 +6,7 @@ import type { House, TestResult, WorldMode } from "@/core/contracts";
 import { guestPrivacyFail, guestPrivacyPass, neighbourViewFail, sampleBrief, sampleHouse, sampleHouseUpstairs, sampleNeighbours, samplePlot } from "@/core/fixtures";
 import { applyPatch } from "@/core/layout/applyPatch";
 import { generateHouse } from "@/core/layout/generateHouse";
+import { Icon } from "./ui/Icon";
 
 const World = dynamic(() => import("./index").then((module) => module.World), { ssr: false });
 
@@ -62,7 +63,14 @@ const SCENES: Record<string, { house: House; test: TestResult | null }> = {
     house: generateHouse(WIDE_PLOT, { ...sampleBrief, floors: 2, bedrooms: 4, washrooms: 3, mustHaves: ["open plan", "corner plot", "dark facade"] }), test: null,
   },
 };
-const MODES: WorldMode[] = ["orbit", "walk", "avatar"];
+const MODES: { id: WorldMode; label: string }[] = [{ id: "orbit", label: "Overview" }, { id: "walk", label: "Walk" }, { id: "avatar", label: "Avatar" }];
+
+/** The scenes in the picker, in groups. Every scene above appears in exactly one. */
+const GROUPS: { label: string; scenes: string[] }[] = [
+  { label: "Sample and family tests", scenes: ["Sample house", "Guest problem", "Guest fixed", "Neighbour problem", "Neighbour fixed"] },
+  { label: "Plan shapes", scenes: ["Generated 25 x 45", "Generated 35 x 65, two floors", "L-shaped with garden", "Courtyard house", "Corner plot", "Side entrance", "Open plan", "Open plan corner, two floors", "Real plot (satellite)"] },
+  { label: "Styles", scenes: ["Modern, two floors", "Classic, two floors", "Mediterranean, front lawn", "Industrial, back garden", "Contemporary dark"] },
+];
 const NO_NEIGHBOURS: typeof sampleNeighbours = [];
 
 /** Development page for building the 3D world without the rest of the app. */
@@ -74,15 +82,26 @@ export function WorldSandbox() {
   const fitsSample = house.plot.width === samplePlot.width && house.plot.depth === samplePlot.depth;
   return (
     <main className="flex h-dvh flex-col">
-      <nav className="flex flex-wrap gap-2 p-3">
-        {Object.keys(SCENES).map((name) => (
-          <button key={name} type="button" aria-pressed={name === scene} onClick={() => setScene(name)}
-            className="rounded border border-navy-100 px-3 py-1 aria-pressed:bg-navy-500 aria-pressed:text-white">{name}</button>
-        ))}
-        {MODES.map((name) => (
-          <button key={name} type="button" aria-pressed={name === mode} onClick={() => setMode(name)}
-            className="rounded border border-sand-300 px-3 py-1 aria-pressed:bg-sand-500 aria-pressed:text-navy-900">{name}</button>
-        ))}
+      <nav className="flex flex-wrap items-center gap-3 border-b border-navy-100 bg-page px-4 py-2.5">
+        <span className="text-sm font-semibold text-navy-500">3D world</span>
+        <label className="relative flex items-center">
+          <span className="sr-only">Scene</span>
+          <select value={scene} onChange={(event) => setScene(event.target.value)}
+            className="h-9 min-w-64 appearance-none rounded-lg border border-navy-100 bg-white pl-3 pr-9 text-sm font-medium text-navy-700 shadow-sm focus:outline-2 focus:outline-sand-500">
+            {GROUPS.map((group) => (
+              <optgroup key={group.label} label={group.label}>
+                {group.scenes.map((name) => <option key={name} value={name}>{name}</option>)}
+              </optgroup>
+            ))}
+          </select>
+          <Icon name="chevron" className="pointer-events-none absolute right-2.5 size-4 text-navy-400" />
+        </label>
+        <div role="radiogroup" aria-label="View" className="flex rounded-lg border border-navy-100 bg-white p-0.5 shadow-sm">
+          {MODES.map(({ id, label }) => (
+            <button key={id} type="button" role="radio" aria-checked={id === mode} onClick={() => setMode(id)}
+              className={`h-8 rounded-md px-3 text-sm font-medium ${id === mode ? "bg-navy-500 text-white" : "text-navy-500 hover:bg-navy-50"}`}>{label}</button>
+          ))}
+        </div>
       </nav>
       <div className="min-h-0 flex-1"><World house={house} neighbours={fitsSample ? sampleNeighbours : NO_NEIGHBOURS} mode={mode} activeTest={test} /></div>
     </main>

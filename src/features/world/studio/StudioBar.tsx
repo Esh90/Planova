@@ -1,9 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Icon, type IconName } from "../ui/Icon";
 
 /** One tool on the bar: a label, and whether it is on. */
-export interface StudioTool { id: string; label: string; icon: string; active: boolean; onClick: () => void }
+export interface StudioTool { id: string; label: string; icon: IconName; active: boolean; onClick: () => void }
 
 /**
  * A column of tools down the left edge of the world: build it, try styles, compare, measure.
@@ -17,8 +18,8 @@ export function StudioBar({ tools, panel }: { tools: StudioTool[]; panel?: React
         className="flex flex-col gap-1 rounded-xl bg-navy-900/80 p-1.5 shadow-lg backdrop-blur">
         {tools.map((tool) => (
           <button key={tool.id} type="button" onClick={tool.onClick} aria-pressed={tool.active}
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold ${tool.active ? "bg-sand-500 text-navy-900" : "text-sand-50 hover:bg-navy-700"}`}>
-            <span aria-hidden className="w-4 text-center">{tool.icon}</span>{tool.label}
+            className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold ${tool.active ? "bg-sand-500 text-navy-900" : "text-sand-50 hover:bg-navy-700"}`}>
+            <Icon name={tool.icon} />{tool.label}
           </button>
         ))}
       </div>

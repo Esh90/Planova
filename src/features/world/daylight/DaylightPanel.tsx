@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "../ui/Icon";
 import { type DayChoice, type DaylightSettings, FIRST_HOUR, LAST_HOUR, hourLabel } from "./daylight";
 
 const DAYS: { id: DayChoice; label: string }[] = [
@@ -16,8 +17,8 @@ export function DaylightPanel({ settings, onChange, isNight }: Props) {
   return (
     <div className="absolute right-3 top-3 w-64 rounded-xl bg-navy-900/80 p-3 text-sand-50 shadow-lg backdrop-blur">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-sm font-semibold">
-          <span aria-hidden>{isNight ? "☾" : "☀"} </span>{hourLabel(settings.hour)}
+        <span className="flex items-center gap-1.5 text-sm font-semibold">
+          <Icon name={isNight ? "moon" : "sun"} />{hourLabel(settings.hour)}
           <span className="ml-1 text-xs font-normal text-sand-200">solar time</span>
         </span>
         <button type="button" onClick={() => onChange({ ...settings, playing: !settings.playing })}

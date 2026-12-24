@@ -1,6 +1,6 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { Color, type InstancedMesh, MeshBasicMaterial, Object3D, type PointLight, SRGBColorSpace } from "three";
+import { Color, type InstancedMesh, MathUtils, MeshBasicMaterial, Object3D, type PointLight, SRGBColorSpace } from "three";
 import type { House } from "@/core/contracts";
 import type { LightState } from "../daylight/daylight";
 import { LAMP_TINT } from "../materials/palette";
@@ -12,12 +12,19 @@ import { useLitRooms } from "../smart/useLitRooms";
 /** Real lights are costly, so only the rooms nearest the camera get one. */
 const LIVE_LAMPS = 3;
 const LAMP_INTENSITY = 14;
-const LAMP_RANGE = 9;
+/**
+ * Room lamps cast no shadows, so their light must fade out at the room's own walls; otherwise it
+ * shines through them onto the trees and the street. Reach is half the room's diagonal plus a margin.
+ */
+const LAMP_REACH_MARGIN = 0.6;
 const DOWNLIGHT_RADIUS = 0.07;
 /** Downlights glow brighter than white so they read as lights after tone mapping. */
 const DOWNLIGHT_GLOW = 3;
-/** After dark a warm pool of light falls on the porch from the gate lamps. */
-const PORCH_LIGHT = { intensity: 10, range: 8, height: 2.2, from: 0.3 };
+/**
+ * After dark a warm pool of light falls on the porch from a downlight under the canopy. It points
+ * straight down in a cone, so it lights the floor and walls but never the tree canopies above it.
+ */
+const PORCH_LIGHT = { intensity: 10, range: 6, height: 2.2, from: 0.3, coneDeg: 55, penumbra: 0.6 };
 
 const lampColor = new Color().setRGB(...LAMP_TINT, SRGBColorSpace);
 const white = new Color(1, 1, 1);
@@ -29,10 +36,15 @@ const white = new Color(1, 1, 1);
  */
 export function InteriorLights({ house, light }: { house: House; light: LightState }) {
   const downlights = useMemo(() => downlightPositions(house), [house]);
-  const lamps = useMemo(() => lampPositions(house), [house]);
+  const lamps = useMemo(() => lampPositions(house).map((lamp) => {
+    const room = house.rooms.find((r) => r.id === lamp.roomId);
+    return { ...lamp, reach: room ? Math.hypot(room.w, room.d) / 2 + LAMP_REACH_MARGIN : LAMP_REACH_MARGIN };
+  }), [house]);
   const presenceRef = usePresence();
   const litRef = useLitRooms(house, presenceRef);
   const mesh = useRef<InstancedMesh>(null);
+  // The spot aims at this point on the porch floor; it has to be in the scene for its position to count.
+  const porchTarget = useMemo(() => new Object3D(), []);
   const lights = useRef<(PointLight | null)[]>([]);
   const material = useMemo(() => new MeshBasicMaterial({ color: lampColor.clone().multiplyScalar(DOWNLIGHT_GLOW) }), []);
 
@@ -78,6 +90,7 @@ export function InteriorLights({ house, light }: { house: House; light: LightSta
       pointLight.visible = Boolean(entry);
       if (!entry) return;
       pointLight.position.set(...entry.lamp.position);
+      pointLight.distance = entry.lamp.reach;
       pointLight.intensity = LAMP_INTENSITY * light.lampIntensity * lit.level(entry.lamp.roomId);
     });
   });
@@ -89,10 +102,14 @@ export function InteriorLights({ house, light }: { house: House; light: LightSta
       </instancedMesh>
       {Array.from({ length: LIVE_LAMPS }, (_, i) => (
         <pointLight key={i} ref={(pointLight) => { lights.current[i] = pointLight; }} color={lampColor}
-          intensity={LAMP_INTENSITY * light.lampIntensity} distance={LAMP_RANGE} decay={2} />
+          intensity={LAMP_INTENSITY * light.lampIntensity} decay={2} />
       ))}
       {porch && 1 - light.day > PORCH_LIGHT.from && (
-        <pointLight position={porch} color={lampColor} intensity={PORCH_LIGHT.intensity * (1 - light.day)} distance={PORCH_LIGHT.range} decay={2} />
+        <>
+          <primitive object={porchTarget} position={[porch[0], 0, porch[2]]} />
+          <spotLight position={porch} target={porchTarget} color={lampColor} intensity={PORCH_LIGHT.intensity * (1 - light.day)}
+            distance={PORCH_LIGHT.range} decay={2} angle={MathUtils.degToRad(PORCH_LIGHT.coneDeg)} penumbra={PORCH_LIGHT.penumbra} />
+        </>
       )}
     </>
   );

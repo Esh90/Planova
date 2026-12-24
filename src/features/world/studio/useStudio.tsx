@@ -75,27 +75,27 @@ export function useStudio(props: WorldProps, ready: boolean, { onFamilyStart, da
   const map = useMemo(() => (showSun ? sunlightMap(shown, neighbours, date) : null), [showSun, shown, neighbours, date]);
   const tools: StudioTool[] = [];
   if (orbit) {
-    tools.push({ id: "build", label: building ? "Stop building" : "Watch it built", icon: "🏗", active: Boolean(building),
+    tools.push({ id: "build", label: building ? "Stop building" : "Watch it built", icon: "build", active: Boolean(building),
       onClick: () => setBuilding(building ? null : { stage: null, step: 0, steps: 0 }) });
   }
   if (orbit) {
-    tools.push({ id: "family", label: "A day at home", icon: "👪", active: family, onClick: () => {
+    tools.push({ id: "family", label: "A day at home", icon: "family", active: family, onClick: () => {
       if (!family) onFamilyStart();
       setFamily(!family);
     } });
   }
-  if (ready) tools.push({ id: "styles", label: "Try styles", icon: "🎨", active: stylesOpen, onClick: () => setStylesOpen(!stylesOpen) });
+  if (ready) tools.push({ id: "styles", label: "Try styles", icon: "styles", active: stylesOpen, onClick: () => setStylesOpen(!stylesOpen) });
   if (ready && compare.before) {
-    tools.push({ id: "compare", label: compare.showingBefore ? "Show after" : "Show before", icon: "⇄", active: compare.showingBefore,
+    tools.push({ id: "compare", label: compare.showingBefore ? "Show after" : "Show before", icon: "compare", active: compare.showingBefore,
       onClick: () => compare.setShowingBefore(!compare.showingBefore) });
   }
   if (ready) {
-    tools.push({ id: "video", label: recording ? "Stop recording" : orbit ? "Tour video" : "Record", icon: "🎬", active: recording !== null,
+    tools.push({ id: "video", label: recording ? "Stop recording" : orbit ? "Tour video" : "Record", icon: recording ? "stop" : "video", active: recording !== null,
       onClick: () => (recording ? capture.stop() : capture.start(orbit ? "tour" : "live")) });
-    tools.push({ id: "photo", label: "Photo", icon: "📷", active: false, onClick: capture.takePhoto });
+    tools.push({ id: "photo", label: "Photo", icon: "photo", active: false, onClick: capture.takePhoto });
   }
-  if (orbit) tools.push({ id: "sun", label: "Sun map", icon: "☀", active: sunOn, onClick: () => setSunOn(!sunOn) });
-  if (orbit) tools.push({ id: "measure", label: "Measure", icon: "📏", active: measure, onClick: () => setMeasure(!measure) });
+  if (orbit) tools.push({ id: "sun", label: "Sun map", icon: "sun", active: sunOn, onClick: () => setSunOn(!sunOn) });
+  if (orbit) tools.push({ id: "measure", label: "Measure", icon: "measure", active: measure, onClick: () => setMeasure(!measure) });
 
   const labels = Object.fromEntries(shown.rooms.map((room) => [room.id, room.label]));
   const panel = ready && stylesOpen
