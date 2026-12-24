@@ -59,7 +59,7 @@ export const STOREY_HEIGHT = 3.2;
 
 export const STYLE_FINISHES: Record<string, House["finishes"]> = {
   "warm-minimal": { style: "warm-minimal", wall: "warm-white", floor: "marble", accent: "walnut" },
-  modern: { style: "modern", wall: "white", floor: "terrazzo", accent: "black" },
+  modern: { style: "modern", wall: "white", floor: "marble", accent: "teak" },
   classic: { style: "classic", wall: "cream", floor: "marble", accent: "teak" },
 };
 

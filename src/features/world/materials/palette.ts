@@ -16,6 +16,8 @@ export interface SurfaceLook {
   pattern?: Pattern;
   /** Strength of the relief drawn from the pattern. */
   bump?: number;
+  /** Makes the surface give off its own light, at this strength: lamps, LED strips. */
+  glow?: number;
   /**
    * How much sky light the surface takes. Sky light ignores walls, so indoor finishes take less and
    * the warm lamps give the rooms their light instead.
@@ -51,9 +53,24 @@ export const SURFACE_LOOKS: Record<Surface, SurfaceLook> = {
   ceramic: { tint: [0.95, 0.95, 0.94], roughness: 0.15, sky: 0.6 },
   appliance: { tint: [0.76, 0.77, 0.78], roughness: 0.35, metalness: 0.7, sky: 0.6 },
   plant: { tint: [0.27, 0.42, 0.22], roughness: 0.8 },
+  teak: { tint: [0.62, 0.4, 0.24], roughness: 0.55, pattern: "wood", bump: 0.4, sky: 0.7 },
+  stone: { tint: [0.86, 0.78, 0.64], roughness: 0.9, pattern: "concrete", bump: 1.5 },
+  trim: { tint: [0.96, 0.93, 0.86], roughness: 0.8, pattern: "plaster", bump: 0.3 },
+  glow: { tint: [1, 0.86, 0.66], roughness: 1, glow: 2.4 },
+  cove: { tint: [1, 0.84, 0.6], roughness: 1, glow: 4 },
+  art: { tint: [1, 1, 1], roughness: 0.6, sky: 0.5 },
+  bark: { tint: [0.55, 0.47, 0.4], roughness: 1, pattern: "wood", bump: 1 },
+  leaves: { tint: [0.7, 0.85, 0.55], roughness: 0.8 },
   planting: { tint: [0.34, 0.4, 0.24], roughness: 1, pattern: "grass", bump: 2.5 },
   rug: { tint: [0.62, 0.47, 0.36], roughness: 1, sky: 0.5 },
   neighbourRoof: { tint: [0.62, 0.6, 0.57], roughness: 0.95, pattern: "concrete", bump: 1 },
+};
+
+/** Outside plaster colour for each house style: crisp white, warm cream, or sandy classic. */
+export const EXTERIOR_BY_STYLE: Record<string, Tint> = {
+  modern: [0.97, 0.96, 0.94],
+  "warm-minimal": [0.95, 0.9, 0.82],
+  classic: [0.93, 0.84, 0.66],
 };
 
 /** Named wall paints and accents the user can choose by voice or text. Unknown names keep the default. */
@@ -82,3 +99,12 @@ export function findNamed<T>(table: Record<string, T>, name: string): T | undefi
 
 /** Warm white of an indoor bulb, about 3000 K. */
 export const LAMP_TINT: Tint = [1, 0.82, 0.62];
+
+/** Velvet upholstery: a deep navy sofa and burnt-orange accent chairs, as in many modern living rooms. */
+export const VELVET_NAVY: Tint = [0.07, 0.1, 0.24];
+export const VELVET_ORANGE: Tint = [0.88, 0.36, 0.1];
+
+/** Daylight: a warm late-morning sun, blue sky fill from above and warm bounce from the ground. */
+export const SUN_TINT: Tint = [1, 0.94, 0.84];
+export const SKY_FILL: Tint = [0.72, 0.82, 1];
+export const GROUND_FILL: Tint = [0.62, 0.55, 0.45];

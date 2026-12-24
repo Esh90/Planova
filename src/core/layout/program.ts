@@ -3,6 +3,12 @@ import { STYLE_FINISHES } from "./constants";
 
 export interface BedroomSpec { label: string; ownerName?: string; elder: boolean }
 
+/**
+ * The overall shape of the plan. "l-shaped" leaves an open garden at one back corner; "courtyard"
+ * puts an open court in the middle of the house, with rooms in front of it and behind it.
+ */
+export type PlanShape = "standard" | "l-shaped" | "courtyard";
+
 /** What the family needs, worked out from the brief, with defaults where the brief is silent. */
 export interface Program {
   bedrooms: BedroomSpec[];
@@ -12,6 +18,7 @@ export interface Program {
   extras: { type: RoomType; label: string }[];
   floors: 1 | 2 | undefined;
   hasCar: boolean;
+  shape: PlanShape;
   finishes: House["finishes"];
 }
 
@@ -45,6 +52,14 @@ function bedrooms(brief: Brief): BedroomSpec[] {
   return [...rooms.filter((r) => r.elder), ...rooms.filter((r) => !r.elder)];
 }
 
+/** The shape the family asked for, in their own words. A garden on its own makes an L-shaped plan. */
+function shapeOf(brief: Brief): PlanShape {
+  const wants = brief.mustHaves.join(" ").toLowerCase();
+  if (/court ?yard|atrium|open court/.test(wants)) return "courtyard";
+  if (/\bl[- ]?shaped?\b|garden|lawn/.test(wants)) return "l-shaped";
+  return "standard";
+}
+
 function extras(brief: Brief): Program["extras"] {
   const wants = brief.mustHaves.join(" ").toLowerCase();
   const list: Program["extras"] = [];
@@ -63,6 +78,7 @@ export function programFor(brief: Brief): Program {
     extras: extras(brief),
     floors: brief.floors === 1 || brief.floors === 2 ? brief.floors : undefined,
     hasCar: cars.length > 0,
+    shape: shapeOf(brief),
     finishes: STYLE_FINISHES[brief.style ?? "warm-minimal"] ?? STYLE_FINISHES["warm-minimal"],
   };
 }

@@ -33,7 +33,6 @@ export function useLookInput(inputRef: RefObject<WalkInput>): void {
       dragging = event.pointerId;
       last = [event.clientX, event.clientY];
       scale = event.pointerType === "mouse" ? 1 : TOUCH_LOOK_SCALE;
-      canvas.setPointerCapture?.(event.pointerId);
       canvas.style.cursor = "grabbing";
     };
     const onPointerMove = (event: PointerEvent) => {

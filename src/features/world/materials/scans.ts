@@ -11,28 +11,35 @@ import type { Surface } from "./surfaces";
  */
 export interface Scan { id: string; metres: number; tint?: Tint; lookTint?: number; reliefOnly?: boolean }
 
-const WARM_STUCCO: Tint = [0.97, 0.93, 0.86];
 const WARM_GREY: Tint = [0.95, 0.92, 0.86];
+/** The grass photo is quite yellow; this pulls it back to a watered green. */
+const LAWN_GREEN: Tint = [0.6, 0.74, 0.48];
+/** The concrete photo is brownish; roofs and kerbs read better as neutral grey. */
+const NEUTRAL_CONCRETE: Tint = [0.85, 0.86, 0.88];
+/** The teak photo is very orange; a little less red gives a walnut-teak like the cladding in modern homes. */
+const WARM_TEAK: Tint = [0.78, 0.62, 0.52];
 
 export const SCANS: Partial<Record<Surface, Scan>> = {
   wallInterior: { id: "white_plaster_02", metres: 1, lookTint: 1, reliefOnly: true },
   accent: { id: "laminate_floor_02", metres: 1.2, lookTint: 1.9 },
   slats: { id: "laminate_floor_02", metres: 1.2, lookTint: 1.9 },
   ceiling: { id: "white_plaster_02", metres: 1, lookTint: 1, reliefOnly: true },
-  wallExterior: { id: "white_stucco_02", metres: 1.8, tint: WARM_STUCCO },
-  boundary: { id: "grey_plaster_02", metres: 1, tint: WARM_GREY },
-  roof: { id: "smooth_concrete_floor", metres: 2 },
+  wallExterior: { id: "white_stucco_02", metres: 1.8, lookTint: 1.04 },
+  boundary: { id: "white_stucco_02", metres: 1.8, tint: WARM_GREY },
+  roof: { id: "grey_plaster_02", metres: 1.5, tint: NEUTRAL_CONCRETE },
   concrete: { id: "smooth_concrete_floor", metres: 2 },
-  kerb: { id: "smooth_concrete_floor", metres: 2 },
+  kerb: { id: "concrete_pavers", metres: 1.92, tint: NEUTRAL_CONCRETE },
   marble: { id: "marble_01", metres: 1.5 },
   wood: { id: "laminate_floor_02", metres: 1.7 },
   tile: { id: "large_grey_tiles", metres: 3 },
   terrazzo: { id: "terrazzo_tiles", metres: 2 },
   pavers: { id: "concrete_pavers", metres: 1.92 },
   terraceTile: { id: "terracotta_floor_tiles", metres: 2.08 },
-  ground: { id: "leafy_grass", metres: 2 },
-  planting: { id: "leafy_grass", metres: 2 },
+  ground: { id: "leafy_grass", metres: 2, tint: LAWN_GREEN },
+  planting: { id: "leafy_grass", metres: 2, tint: LAWN_GREEN },
   street: { id: "clean_asphalt", metres: 2.1 },
+  teak: { id: "teak_veneer", metres: 1, tint: WARM_TEAK },
+  stone: { id: "sandstone_blocks_08", metres: 1.5 },
 };
 
 export interface ScanTextures { map: Texture; normal: Texture; rough: Texture }

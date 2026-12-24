@@ -7,7 +7,11 @@ export type Surface =
   | "marble" | "wood" | "tile" | "terrazzo" | "concrete" | "pavers" | "terraceTile"
   | "accent" | "frame" | "metal" | "glass" | "frostedGlass" | "slats"
   | "ground" | "street" | "kerb" | "neighbour" | "neighbourRoof"
-  | "fabric" | "linen" | "ceramic" | "appliance" | "plant" | "rug" | "planting";
+  | "fabric" | "linen" | "ceramic" | "appliance" | "plant" | "rug" | "planting"
+  | "teak" | "stone" | "trim" | "glow" | "cove" | "art" | "bark" | "leaves";
+
+/** Yards at least this wide on both sides are gardens, laid to lawn. */
+const GARDEN_LAWN = 2;
 
 export type FloorSurface = Extract<Surface, "marble" | "wood" | "tile" | "terrazzo" | "concrete" | "pavers" | "terraceTile" | "planting">;
 
@@ -29,8 +33,8 @@ export function floorSurfaceFor(room: Room, house: House): FloorSurface {
     case "porch":
       return "pavers";
     case "yard":
-      // A strip too narrow to stand in is a planted gap for light and air, not a paved yard.
-      return isWalkableRoom(room) ? "pavers" : "planting";
+      // A strip too narrow to stand in is a planted gap for light and air; a big yard is a lawn.
+      return !isWalkableRoom(room) || Math.min(room.w, room.d) >= GARDEN_LAWN ? "planting" : "pavers";
     case "terrace":
       return "terraceTile";
     case "washroom":

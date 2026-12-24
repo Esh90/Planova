@@ -22,6 +22,8 @@ export const FURNITURE = {
   basin: { w: 0.55, d: 0.45, h: 0.85 },
   shower: { w: 0.9, d: 0.9, h: 0.05 },
   plant: { w: 0.45, d: 0.45, h: 1.1 },
+  /** A large leafy plant in a pot, for living-room corners. */
+  bigPlant: { w: 1.0, d: 1.0, h: 1.3 },
   prayerRug: { w: 0.7, d: 1.2, h: 0.01 },
   shelf: { w: 1.0, d: 0.4, h: 1.8 },
   /** A small table with two folding chairs, as one piece. */

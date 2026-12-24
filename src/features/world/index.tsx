@@ -44,7 +44,7 @@ export function World(props: WorldProps) {
       <Canvas
         shadows dpr={QUALITY_DPR[quality]} fallback={<NoWebGl />}
         camera={{ fov: CAMERA_FOV, near: 0.05, far: 800, position: overviewPosition(props.house) }}
-        // AgX tone mapping runs as the last post effect, so the renderer itself must not tone map.
+        // Tone mapping runs as a post effect, so the renderer itself must not tone map.
         onCreated={({ gl }) => { gl.toneMapping = NoToneMapping; gl.localClippingEnabled = true; }}
       >
         <Scene {...props} walkInputRef={walkInputRef} quality={quality} onSlow={onSlow}

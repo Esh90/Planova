@@ -1,6 +1,6 @@
 import { Color, DoubleSide, type Material, MeshPhysicalMaterial, MeshStandardMaterial, SRGBColorSpace } from "three";
 import type { House } from "@/core/contracts";
-import { ACCENTS, SURFACE_LOOKS, type SurfaceLook, WALL_PAINTS, findNamed } from "./palette";
+import { ACCENTS, EXTERIOR_BY_STYLE, SURFACE_LOOKS, type SurfaceLook, WALL_PAINTS, findNamed } from "./palette";
 import { patternTextures } from "./proceduralTextures";
 import { SCANS, type Scan, loadScan } from "./scans";
 import type { Surface } from "./surfaces";
@@ -12,6 +12,10 @@ const colorOf = ([r, g, b]: SurfaceLook["tint"]) => new Color().setRGB(r, g, b, 
 function standard(look: SurfaceLook): MeshStandardMaterial {
   const material = new MeshStandardMaterial({ color: colorOf(look.tint), roughness: look.roughness, metalness: look.metalness ?? 0 });
   material.envMapIntensity = look.sky ?? 1;
+  if (look.glow) {
+    material.emissive = colorOf(look.tint);
+    material.emissiveIntensity = look.glow;
+  }
   if (look.pattern) {
     const { map, bump } = patternTextures(look.pattern);
     material.map = map;
@@ -56,6 +60,7 @@ export function surfaceLooks(finishes: House["finishes"]): Record<Surface, Surfa
   return {
     ...SURFACE_LOOKS,
     wallInterior: paint ? { ...SURFACE_LOOKS.wallInterior, tint: paint } : SURFACE_LOOKS.wallInterior,
+    wallExterior: { ...SURFACE_LOOKS.wallExterior, tint: findNamed(EXTERIOR_BY_STYLE, finishes.style) ?? SURFACE_LOOKS.wallExterior.tint },
     accent: accent ?? SURFACE_LOOKS.accent,
     slats: accent && !accent.metalness ? { ...SURFACE_LOOKS.slats, tint: accent.tint } : SURFACE_LOOKS.slats,
   };

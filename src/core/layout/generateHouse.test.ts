@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { type Brief, House } from "@/core/contracts";
 import { sampleBrief, samplePlot } from "@/core/fixtures";
-import { OUTSIDE, rectCenter, routeWaypoints, simulateWalk } from "@/core/geometry";
+import { OUTSIDE, overlapArea, rectCenter, routeWaypoints, simulateWalk } from "@/core/geometry";
 import { generateHouse } from "./generateHouse";
 import { findLayoutProblem, isTooSmall, reachableRooms } from "./validate";
 
@@ -20,6 +20,8 @@ const BRIEFS: Record<string, Brief> = {
     mustHaves: ["prayer room"],
   },
   "couple, closed kitchen, no car": { people: [], bedrooms: 1, cars: ["none"], kitchenStyle: "closed", style: "modern", mustHaves: [] },
+  "L-shaped with a garden": { ...sampleBrief, floors: undefined, bedrooms: 3, style: "modern", mustHaves: ["L-shaped house with a garden"] },
+  "courtyard house": { ...sampleBrief, floors: undefined, bedrooms: 3, style: "classic", mustHaves: ["an open courtyard in the middle"] },
 };
 
 for (const [plotName, plot] of Object.entries(PLOTS)) {
@@ -48,10 +50,40 @@ for (const [plotName, plot] of Object.entries(PLOTS)) {
   }
 }
 
+describe("plan shapes", () => {
+  const wide = PLOTS["35 x 65 ft"];
+
+  it("builds an L-shaped plan with an open garden when asked", () => {
+    const house = generateHouse(wide, BRIEFS["L-shaped with a garden"]);
+    const garden = house.rooms.find((r) => r.id === "garden");
+    assert.ok(garden && garden.type === "yard", "no garden");
+    assert.ok(house.openings.some((o) => o.between.includes("garden")), "no way into the garden");
+    assert.ok(house.openings.some((o) => o.id.endsWith("-garden") && o.kind === "window"), "no window onto the garden");
+  });
+
+  it("builds a courtyard with rooms in front of it and behind it", () => {
+    const house = generateHouse(wide, BRIEFS["courtyard house"]);
+    const court = house.rooms.find((r) => r.id === "courtyard");
+    assert.ok(court, "no courtyard");
+    const column = house.rooms.filter((r) => r.floor === 0 && r.x === court.x && r.id !== court.id && r.type !== "yard");
+    assert.ok(column.some((r) => r.y + r.d <= court.y + 1e-6) && column.some((r) => r.y >= court.y + court.d - 1e-6));
+  });
+
+  it("never puts an upstairs room over open ground", () => {
+    for (const brief of [BRIEFS["L-shaped with a garden"], BRIEFS["courtyard house"]]) {
+      const house = generateHouse(wide, { ...brief, floors: 2, bedrooms: 4 });
+      const open = house.rooms.filter((r) => r.type === "yard");
+      for (const room of house.rooms.filter((r) => r.floor === 1 && r.type !== "terrace")) {
+        for (const yard of open) assert.ok(overlapArea(room, yard) < 1e-6, `${room.id} hangs over ${yard.id}`);
+      }
+    }
+  });
+});
+
 describe("generateHouse choices", () => {
   it("gives different briefs different houses", () => {
     const shapes = Object.values(BRIEFS).map((brief) => {
-      const house = generateHouse(PLOTS["25 x 45 ft"], brief);
+      const house = generateHouse(PLOTS["35 x 65 ft"], brief);
       return `${house.templateId}:${house.rooms.map((r) => `${r.type}${r.floor}`).sort().join(",")}`;
     });
     assert.equal(new Set(shapes).size, shapes.length);

@@ -5,6 +5,8 @@ import { type FurnitureItem, type RoomSpace, type Wall, fits, footprintSize } fr
 const OPPOSITE: Record<Wall, Wall> = { front: "back", back: "front", left: "right", right: "left" };
 /** Spots along a wall to try, as fractions of the free length: centred first, then nearer the ends. */
 const ALONG = [0.5, 0.2, 0.8, 0.35, 0.65, 0, 1];
+/** Spots for corner pieces such as big plants: the ends first. */
+export const CORNERS = [0, 1, 0.1, 0.9];
 
 export const opposite = (wall: Wall) => OPPOSITE[wall];
 
@@ -30,11 +32,11 @@ export function tryPlace(space: RoomSpace, kind: FurnitureKind, rect: Rect, faci
 }
 
 /** Puts a piece with its back to a wall, trying spots along it. `width` overrides the catalogue width. */
-export function againstWall(space: RoomSpace, kind: FurnitureKind, wall: Wall, width?: number): FurnitureItem | null {
+export function againstWall(space: RoomSpace, kind: FurnitureKind, wall: Wall, width?: number, spots = ALONG): FurnitureItem | null {
   const facing = opposite(wall);
   const { w, d } = footprintSize(kind, facing, width);
   const { x, y, w: iw, d: id } = space.inner;
-  for (const t of ALONG) {
+  for (const t of spots) {
     const rect = wall === "front" || wall === "back"
       ? { x: x + (iw - w) * t, y: wall === "front" ? y : y + id - d, w, d }
       : { x: wall === "left" ? x : x + iw - w, y: y + (id - d) * t, w, d };
@@ -45,9 +47,9 @@ export function againstWall(space: RoomSpace, kind: FurnitureKind, wall: Wall, w
 }
 
 /** The first wall, in order, that takes the piece. */
-export function againstAnyWall(space: RoomSpace, kind: FurnitureKind, walls: Wall[], width?: number): FurnitureItem | null {
+export function againstAnyWall(space: RoomSpace, kind: FurnitureKind, walls: Wall[], width?: number, spots = ALONG): FurnitureItem | null {
   for (const wall of walls) {
-    const placed = againstWall(space, kind, wall, width);
+    const placed = againstWall(space, kind, wall, width, spots);
     if (placed) return placed;
   }
   return null;

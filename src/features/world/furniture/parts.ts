@@ -13,6 +13,15 @@ const box = (surface: Surface, x0: number, y0: number, z0: number, x1: number, y
 /** A full-size block, for cabinets and other plain pieces. */
 const block = (surface: Surface, w: number, h: number, d: number) => [box(surface, -w / 2, 0, -d / 2, w / 2, h, d / 2)];
 
+/** A table lamp with a glowing shade, standing on whatever is below it. */
+export function tableLamp(surfaceHeight: number): Part[] {
+  return [
+    box("metal", -0.06, surfaceHeight, -0.06, 0.06, surfaceHeight + 0.03, 0.06),
+    box("metal", -0.015, surfaceHeight + 0.03, -0.015, 0.015, surfaceHeight + 0.3, 0.015),
+    box("glow", -0.13, surfaceHeight + 0.26, -0.13, 0.13, surfaceHeight + 0.48, 0.13),
+  ];
+}
+
 /** A wall-hung-style TV on a short stand, sitting on whatever unit is below it. */
 export function tvScreen(unitHeight: number): Part[] {
   return [
@@ -75,6 +84,8 @@ export function partsOf(kind: FurnitureKind, width?: number): Part[] {
     case "prayerRug":
     case "rug":
       return block(kind === "shower" ? "ceramic" : "rug", w, Math.max(h, 0.012), d);
+    case "bigPlant":
+      return [box("terrazzo", -0.25, 0, -0.25, 0.25, 0.45, 0.25), box("plant", -w / 2, 0.45, -d / 2, w / 2, h, d / 2)];
     case "plant":
       return [box("terrazzo", -0.16, 0, -0.16, 0.16, 0.38, 0.16), box("plant", -w / 2, 0.38, -d / 2, w / 2, h, d / 2)];
     case "outdoorSet":
@@ -87,6 +98,7 @@ export function partsOf(kind: FurnitureKind, width?: number): Part[] {
         ]),
       ];
     case "sideTable":
+      return [...block("accent", w, h, d), ...tableLamp(h)];
     case "wardrobe":
     case "smallWardrobe":
     case "shelf":

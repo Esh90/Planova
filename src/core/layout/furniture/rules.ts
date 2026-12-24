@@ -1,6 +1,6 @@
 import type { RoomType } from "@/core/contracts";
 import { FURNITURE } from "./catalog";
-import { againstAnyWall, againstWall, beside, inFront, opposite, wallsByPreference } from "./placement";
+import { CORNERS, againstAnyWall, againstWall, beside, inFront, opposite, wallsByPreference } from "./placement";
 import type { RoomSpace, Wall } from "./space";
 
 /** Gaps in metres between related pieces. */
@@ -30,7 +30,7 @@ function lounge(space: RoomSpace) {
   inFront(space, "coffeeTable", sofa, COFFEE_TABLE_GAP, false);
   // The TV goes on the wall the sofa faces, or failing that wherever it fits.
   if (!againstWall(space, "tvUnit", sofa.facing)) againstAnyWall(space, "tvUnit", otherWalls(space, opposite(sofa.facing)));
-  againstAnyWall(space, "plant", wallsByPreference(space));
+  if (!againstAnyWall(space, "bigPlant", wallsByPreference(space), undefined, CORNERS)) againstAnyWall(space, "plant", wallsByPreference(space));
 }
 
 function guestLounge(space: RoomSpace) {
@@ -38,7 +38,7 @@ function guestLounge(space: RoomSpace) {
   if (!sofa) return;
   inFront(space, "coffeeTable", sofa, COFFEE_TABLE_GAP, false);
   inFront(space, "armchair", sofa, SEATING_GAP, true);
-  againstAnyWall(space, "plant", wallsByPreference(space));
+  if (!againstAnyWall(space, "bigPlant", wallsByPreference(space), undefined, CORNERS)) againstAnyWall(space, "plant", wallsByPreference(space));
 }
 
 function kitchen(space: RoomSpace) {

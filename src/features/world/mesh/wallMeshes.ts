@@ -18,13 +18,16 @@ function isHidden(piece: WallPiece, face: BoxFace, storeyHeight: number): boolea
   return face === "+y" && Math.abs(piece.top - fullTop) < GEOMETRY_TOLERANCE;
 }
 
-/** Walls in three buffers: painted inside faces, plastered outside faces, and low garden walls. */
-export function buildWallMeshes(house: House): WallMeshes {
+/**
+ * Walls in three buffers: painted inside faces, plastered outside faces, and low garden walls.
+ * Walls listed in `leaveOut` are drawn by something else, such as glass balustrades.
+ */
+export function buildWallMeshes(house: House, leaveOut: ReadonlySet<string> = new Set()): WallMeshes {
   const interior = new QuadBuffer();
   const exterior = new QuadBuffer();
   const boundary = new QuadBuffer();
   const half = WALL_THICKNESS / 2;
-  for (const piece of buildWallPieces(house)) {
+  for (const piece of buildWallPieces(house).filter((p) => !leaveOut.has(p.wallId))) {
     const [min, max] = piece.axis === "x"
       ? planBox(piece.from, piece.at - half, piece.to, piece.at + half, piece.bottom, piece.top)
       : planBox(piece.at - half, piece.from, piece.at + half, piece.to, piece.bottom, piece.top);

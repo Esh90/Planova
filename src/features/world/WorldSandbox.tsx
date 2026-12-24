@@ -38,14 +38,25 @@ const SCENES: Record<string, { house: House; test: TestResult | null }> = {
     test: null,
   },
   "Real plot (satellite)": { house: generateHouse(REAL_PLOT, sampleBrief), test: null },
+  "Modern, two floors": { house: generateHouse(samplePlot, { ...sampleBrief, style: "modern", floors: 2, bedrooms: 3 }), test: null },
+  "L-shaped with garden": {
+    house: generateHouse(WIDE_PLOT, { ...sampleBrief, style: "modern", floors: undefined, bedrooms: 3, mustHaves: ["L-shaped with a garden"] }), test: null,
+  },
+  "Courtyard house": {
+    house: generateHouse(WIDE_PLOT, { ...sampleBrief, style: "warm-minimal", floors: undefined, bedrooms: 3, mustHaves: ["courtyard"] }), test: null,
+  },
+  "Classic, two floors": { house: generateHouse(samplePlot, { ...sampleBrief, style: "classic", floors: 2, bedrooms: 3 }), test: null },
 };
 const MODES: WorldMode[] = ["orbit", "walk", "avatar"];
+const NO_NEIGHBOURS: typeof sampleNeighbours = [];
 
 /** Development page for building the 3D world without the rest of the app. */
 export function WorldSandbox() {
   const [scene, setScene] = useState("Sample house");
   const [mode, setMode] = useState<WorldMode>("orbit");
   const { house, test } = SCENES[scene];
+  // The sample neighbours fit the sample plot only; larger test plots stand on their own.
+  const fitsSample = house.plot.width === samplePlot.width && house.plot.depth === samplePlot.depth;
   return (
     <main className="flex h-dvh flex-col">
       <nav className="flex flex-wrap gap-2 p-3">
@@ -58,7 +69,7 @@ export function WorldSandbox() {
             className="rounded border border-sand-300 px-3 py-1 aria-pressed:bg-sand-500 aria-pressed:text-navy-900">{name}</button>
         ))}
       </nav>
-      <div className="min-h-0 flex-1"><World house={house} neighbours={sampleNeighbours} mode={mode} activeTest={test} /></div>
+      <div className="min-h-0 flex-1"><World house={house} neighbours={fitsSample ? sampleNeighbours : NO_NEIGHBOURS} mode={mode} activeTest={test} /></div>
     </main>
   );
 }

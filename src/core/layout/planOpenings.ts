@@ -2,7 +2,7 @@ import type { Opening, Room } from "@/core/contracts";
 import { type Interval, alongWall, containsPoint, findStair, near, sharedWall } from "@/core/geometry";
 import { DOOR_CORNER_GAP, DOOR_WIDTH, INNER_DOOR_WIDTH, KITCHEN_OPENING_MAX, OPEN_PASSAGE_WIDTH, STAIR_ZONE, STOREY_HEIGHT } from "./constants";
 import type { Frame } from "./frame";
-import { doorBetween, outsideOpening, windowOn } from "./openingPlan";
+import { type SideName, doorBetween, outsideOpening, sideOf, windowOn } from "./openingPlan";
 
 const present = <T,>(value: T | null | undefined): value is T => value !== null && value !== undefined;
 const NO_WINDOWS = new Set(["porch", "yard", "hall", "terrace", "stairs"]);
@@ -32,6 +32,24 @@ function windows(rooms: Room[], frame: Frame, doors: Opening[], stairZone: Inter
     if (near(room.y + room.d, frame.backEnd)) list.push(windowOn(`w-${room.id}-back`, room, "back"));
     return list;
   });
+}
+
+/** Smallest open yard we treat as a garden worth looking out on. */
+const GARDEN_MIN_SIDE = 2;
+
+/** Windows onto gardens and courtyards, on the part of the wall each room shares with them. */
+function gardenWindows(rooms: Room[], doors: Opening[]): (Opening | null)[] {
+  const gardens = rooms.filter((r) => r.type === "yard" && Math.min(r.w, r.d) >= GARDEN_MIN_SIDE);
+  return rooms.filter((room) => !NO_WINDOWS.has(room.type)).flatMap((room) => gardens.map((garden) => {
+    const wall = sharedWall(room, garden);
+    if (!wall) return null;
+    const side: SideName = wall.axis === "x" ? (near(wall.at, room.y) ? "front" : "back") : (near(wall.at, room.x) ? "left" : "right");
+    const edge = sideOf(room, side);
+    const taken = doors.filter((o) => o.between.includes(room.id) && o.axis === edge.axis
+      && near(o.axis === "x" ? o.center[1] : o.center[0], edge.at))
+      .map((o) => ({ from: alongWall(o) - o.width / 2, to: alongWall(o) + o.width / 2 }));
+    return windowOn(`w-${room.id}-${garden.id}`, room, side, [{ from: edge.from, to: wall.from }, { from: wall.to, to: edge.to }, ...taken]);
+  }));
 }
 
 /** Where the stair comes up through the terrace, an open passage leads into the room behind it. */
@@ -77,5 +95,5 @@ export function planOpenings(rooms: Room[], frame: Frame, openKitchen: boolean):
   }
   doors.push(...hallDoors(rooms, (room) => room.type === "kitchen" && kitchenOffLounge), stairArrival(rooms));
   const placed = doors.filter(present);
-  return [...placed, ...windows(rooms, frame, placed, stairZone).filter(present)];
+  return [...placed, ...windows(rooms, frame, placed, stairZone).filter(present), ...gardenWindows(rooms, placed).filter(present)];
 }

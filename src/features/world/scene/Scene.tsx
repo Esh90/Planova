@@ -10,6 +10,7 @@ import { Evidence } from "../evidence/Evidence";
 import { evidenceFocus } from "../evidence/focus";
 import { NeighbourCamera } from "../evidence/NeighbourCamera";
 import { HouseModel } from "../house/HouseModel";
+import { Landscape } from "../landscape/Landscape";
 import { CUT_ABOVE_FLOOR, cutawayHeight, useCutaway } from "../hooks/useCutaway";
 import { useFurniture } from "../hooks/useFurniture";
 import { useSurfaceMaterials } from "../hooks/useSurfaceMaterials";
@@ -70,6 +71,7 @@ export function Scene(props: Props) {
       <Lighting house={house} quality={quality} />
       <Ground house={house} materials={materials} satellite={satellite} />
       {!satellite && <Street house={house} materials={materials} />}
+      <Landscape house={house} materials={materials} onFootpath={!satellite} />
       <Neighbours neighbours={neighbours} materials={materials} />
       <Rise riseRef={riseRef}>
         <HouseModel house={house} furniture={furniture.items} materials={materials} cutHeight={cut} />

@@ -2,30 +2,66 @@ import type { Room, RoomType } from "@/core/contracts";
 import { FRONT_BAND_DEPTH, PRIVACY } from "./constants";
 import type { FloorItems } from "./allocate";
 import type { Frame } from "./frame";
-import { placeStack, stackDepths, type StackItem, withFiller } from "./stacks";
+import { placeStack, stackDepths, stackMinimum, type StackItem, withFiller } from "./stacks";
 
 const room = (id: string, type: RoomType, label: string, floor: number, x: number, y: number, w: number, d: number): Room =>
   ({ id, type, label, floor, x, y, w, d, privacy: PRIVACY[type] });
 
 const UPPER_TERRACE: Omit<StackItem, "id"> = { type: "terrace", label: "Terrace" };
 
-/** The two columns beside the hall. Null if they don't fit; an empty upper column becomes terrace. */
+/** The stretches of a column that hold rooms: all of it, or the parts either side of a garden. */
+function segmentsOf(frame: Frame, column: "left" | "right"): [number, number][] {
+  const { garden, frontEnd, backEnd } = frame;
+  if (!garden || garden.column !== column) return [[frontEnd, backEnd]];
+  return ([[frontEnd, garden.from], [garden.to, backEnd]] as [number, number][]).filter(([a, b]) => b - a > 0.3);
+}
+
+/** Splits a column's rooms between its stretches, front to back, filling each before the next. */
+function shareOut(list: StackItem[], segments: [number, number][], width: number): StackItem[][] | null {
+  const shares: StackItem[][] = segments.map(() => []);
+  let s = 0;
+  for (const item of list) {
+    while (s < segments.length && stackMinimum([...shares[s], item], width) > segments[s][1] - segments[s][0]) s++;
+    if (s === segments.length) return null;
+    shares[s].push(item);
+  }
+  return shares;
+}
+
+/**
+ * The two columns beside the hall. Null if they don't fit. An empty stretch upstairs becomes terrace;
+ * downstairs it becomes a sitting room or store.
+ */
 function columns(frame: Frame, items: FloorItems, floor: number): Room[] | null {
-  const available = frame.backEnd - frame.frontEnd;
   const rooms: Room[] = [];
-  const sides: [StackItem[], number, number, string][] = [
+  const sides: [StackItem[], number, number, "left" | "right"][] = [
     [items.left, 0, frame.leftWidth, "left"],
     [items.right, frame.rightX, frame.rightWidth, "right"],
   ];
   for (const [list, x, w, name] of sides) {
     if (w <= 0) continue;
-    const base = list.length > 0 || floor === 0 ? list : [{ ...UPPER_TERRACE, id: `terrace-${name}` }];
-    const stack = withFiller(base, w, available, name, floor);
-    const depths = stackDepths(stack, w, available);
-    if (!depths) return null;
-    rooms.push(...placeStack(stack, depths, x, w, frame.frontEnd, floor));
+    const segments = segmentsOf(frame, name);
+    const shares = shareOut(list, segments, w);
+    if (!shares) return null;
+    for (const [i, [from, to]] of segments.entries()) {
+      const tag = segments.length > 1 ? `${name}-${i + 1}` : name;
+      const base = shares[i].length > 0 || floor === 0 ? shares[i] : [{ ...UPPER_TERRACE, id: `terrace-${tag}` }];
+      const stack = withFiller(base, w, to - from, tag, floor);
+      const depths = stackDepths(stack, w, to - from);
+      if (!depths) return null;
+      rooms.push(...placeStack(stack, depths, x, w, from, floor));
+    }
   }
   return rooms;
+}
+
+/** The garden or courtyard itself: open ground, entered from the hall. */
+function gardenRoom(frame: Frame): Room[] {
+  const { garden } = frame;
+  if (!garden) return [];
+  const [x, w] = garden.column === "left" ? [0, frame.leftWidth] : [frame.rightX, frame.rightWidth];
+  const label = garden.kind === "garden" ? "Garden" : "Courtyard";
+  return [room(garden.kind, "yard", label, 0, x, garden.from, w, garden.to - garden.from)];
 }
 
 /** Porch, guest lounge and lounge, hall, the two columns of rooms, and the back yard. */
@@ -44,6 +80,7 @@ export function groundFloor(frame: Frame, items: FloorItems): Room[] | null {
     ...front,
     room("hall", "hall", "Hall", 0, frame.hallX, frontEnd, frame.hallWidth, backEnd - frontEnd),
     ...stacks,
+    ...gardenRoom(frame),
     ...(depth - backEnd > 0 ? [room("yard", "yard", "Back yard", 0, 0, backEnd, width, depth - backEnd)] : []),
   ];
 }
