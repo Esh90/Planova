@@ -1,14 +1,15 @@
 import { Environment, Sky } from "@react-three/drei";
 import type { House } from "@/core/contracts";
 import { planToWorld } from "@/core/geometry";
+import { QUALITY_SHADOW_MAP, type Quality } from "./quality";
 
 /** Sun direction in plan terms: from the back-left, high in the sky. Our choice for a pleasant look. */
 const SUN_OFFSET: [number, number, number] = [-18, 14, 30];
 const SHADOW_EXTENT = 22;
-const SHADOW_MAP = 2048;
 
 /** Sky, image-based light from that sky, and one soft-shadowed sun. */
-export function Lighting({ house }: { house: House }) {
+export function Lighting({ house, quality }: { house: House; quality: Quality }) {
+  const shadowMap = QUALITY_SHADOW_MAP[quality];
   const { width, depth } = house.plot;
   const center = planToWorld([width / 2, depth / 2, 0]);
   const sun = planToWorld([width / 2 + SUN_OFFSET[0], depth / 2 + SUN_OFFSET[1], SUN_OFFSET[2]]);
@@ -18,10 +19,10 @@ export function Lighting({ house }: { house: House }) {
       <Environment resolution={256} frames={1} environmentIntensity={0.9}>
         <Sky sunPosition={sun} turbidity={6} rayleigh={1.2} distance={450} />
       </Environment>
-      <hemisphereLight args={[undefined, undefined, 0.35]} />
+      <hemisphereLight args={[undefined, undefined, 0.2]} />
       <directionalLight
         position={sun} intensity={2.6} castShadow
-        shadow-mapSize={[SHADOW_MAP, SHADOW_MAP]} shadow-bias={-0.0004} shadow-normalBias={0.03}
+        shadow-mapSize={[shadowMap, shadowMap]} shadow-bias={-0.0004} shadow-normalBias={0.03}
         shadow-camera-left={-SHADOW_EXTENT} shadow-camera-right={SHADOW_EXTENT}
         shadow-camera-top={SHADOW_EXTENT} shadow-camera-bottom={-SHADOW_EXTENT}
         shadow-camera-near={1} shadow-camera-far={120}

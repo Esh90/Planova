@@ -1,6 +1,7 @@
 import { Color, DoubleSide, type Material, MeshPhysicalMaterial, MeshStandardMaterial, SRGBColorSpace } from "three";
 import type { House } from "@/core/contracts";
 import { ACCENTS, SURFACE_LOOKS, type SurfaceLook, WALL_PAINTS, findNamed } from "./palette";
+import { patternTextures } from "./proceduralTextures";
 import type { Surface } from "./surfaces";
 
 export type SurfaceMaterials = Record<Surface, Material>;
@@ -8,7 +9,17 @@ export type SurfaceMaterials = Record<Surface, Material>;
 const colorOf = ([r, g, b]: SurfaceLook["tint"]) => new Color().setRGB(r, g, b, SRGBColorSpace);
 
 function standard(look: SurfaceLook): MeshStandardMaterial {
-  return new MeshStandardMaterial({ color: colorOf(look.tint), roughness: look.roughness, metalness: look.metalness ?? 0 });
+  const material = new MeshStandardMaterial({ color: colorOf(look.tint), roughness: look.roughness, metalness: look.metalness ?? 0 });
+  material.envMapIntensity = look.sky ?? 1;
+  if (look.pattern) {
+    const { map, bump } = patternTextures(look.pattern);
+    material.map = map;
+    if (look.bump) {
+      material.bumpMap = bump;
+      material.bumpScale = look.bump;
+    }
+  }
+  return material;
 }
 
 function glass(look: SurfaceLook): MeshPhysicalMaterial {

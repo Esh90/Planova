@@ -2,8 +2,9 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { type RefObject, useEffect, useMemo, useRef } from "react";
 import { PerspectiveCamera } from "three";
 import type { House, Neighbour } from "@/core/contracts";
-import { buildColliders, floorHeightAt, planToWorld, resolveMove, streetStart } from "@/core/geometry";
+import { buildColliders, floorHeightAt, planToWorld, rectCenter, resolveMove, streetStart } from "@/core/geometry";
 import { CAMERA_FOV, EYE_HEIGHT } from "../constants";
+import { startRoomId } from "../urlOptions";
 import { type WalkInput, wantedMove } from "./walkInput";
 
 /** Indoor field of view, wider than the overview so rooms don't feel cramped. */
@@ -32,7 +33,9 @@ export function useWalker(house: House, neighbours: Neighbour[], inputRef: RefOb
 
   useEffect(() => {
     const { camera } = get();
-    const [x, y, feet] = streetStart(houseRef.current);
+    const plan = houseRef.current;
+    const room = plan.rooms.find((r) => r.id === startRoomId());
+    const [x, y, feet] = room ? [...rectCenter(room), room.floor * plan.storeyHeight] : streetStart(plan);
     walker.current = { x, y, feet, yaw: 0, pitch: 0 };
     camera.rotation.order = "YXZ";
     if (camera instanceof PerspectiveCamera) {
