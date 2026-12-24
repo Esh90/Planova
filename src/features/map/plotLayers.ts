@@ -28,8 +28,8 @@ export function addPlotLayers(map: MapLibreMap): void {
   map.addLayer({
     id: NEIGHBOUR_BLOCKS, type: "fill-extrusion", source: "neighbours",
     paint: {
-      "fill-extrusion-color": ["case", ["get", "selected"], token("sand-500"), token("navy-100")],
-      "fill-extrusion-height": ["get", "height"], "fill-extrusion-opacity": 0.85,
+      "fill-extrusion-color": ["case", ["get", "selected"], token("sand-500"), token("navy-50")],
+      "fill-extrusion-height": ["get", "height"], "fill-extrusion-opacity": 0.55,
     },
   });
 }

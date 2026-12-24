@@ -12,7 +12,7 @@ import { StudioHeader } from "./StudioHeader";
 
 const MapStep = dynamic(() => import("@/features/map").then((module) => module.MapStep), { ssr: false });
 
-export function Studio({ startWithSample = false }: { startWithSample?: boolean }) {
+export function Studio({ startWithSample = false, find }: { startWithSample?: boolean; find?: string }) {
   const { plot, brief, house, loadSample, setPlot, setHouse, updateBrief } = useProject();
   const assistant = useAssistant();
   const [assumptions, setAssumptions] = useState<string[]>([]);
@@ -35,7 +35,7 @@ export function Studio({ startWithSample = false }: { startWithSample?: boolean 
     <div className="flex h-dvh flex-col">
       <StudioHeader step={step} isAvailable={isAvailable} onStep={setStep} />
       <main className="min-h-0 flex-1">
-        {step === "plot" && <MapStep initialPlot={plot} onConfirm={(next, around) => { setPlot(next, around); setStep("family"); }} />}
+        {step === "plot" && <MapStep initialPlot={plot} find={find} onConfirm={(next, around) => { setPlot(next, around); setStep("family"); }} />}
         {step === "family" && <FamilyStep assistant={assistant} onDraw={draw} />}
         {step === "plan" && house && (
           <PlanStep house={house} assumptions={assumptions} onApprove={() => setStep("house")} onBack={() => setStep("family")} />

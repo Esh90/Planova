@@ -15,13 +15,15 @@ import { useNeighbours } from "./useNeighbours";
 
 interface MapStepProps {
   initialPlot: Plot | null;
+  /** An address typed on the landing page. */
+  find?: string;
   onConfirm: (plot: Plot, neighbours: Neighbour[]) => void;
 }
 
 const [DEFAULT_SIZE] = PLOT_PRESETS;
 
 /** Step 1: find the plot, place it, turn it and set its size. */
-export function MapStep({ initialPlot, onConfirm }: MapStepProps) {
+export function MapStep({ initialPlot, find, onConfirm }: MapStepProps) {
   const [plot, setPlot] = useState<Plot | null>(initialPlot);
   const [flyKey, setFlyKey] = useState(initialPlot ? 1 : 0);
   const [mapFailed, setMapFailed] = useState(false);
@@ -46,7 +48,7 @@ export function MapStep({ initialPlot, onConfirm }: MapStepProps) {
         footer={plot
           ? <Button variant="primary" className="w-full" disabled={loading} onClick={() => onConfirm(plot, neighbours)}>Use this plot<Icon name="arrowRight" /></Button>
           : <Button className="w-full" onClick={showDemo}>Show me the demo area</Button>}>
-        <AddressSearch onChoose={({ position, label }) => jumpTo(position, label)} />
+        <AddressSearch startWith={plot ? undefined : find} onChoose={({ position, label }) => jumpTo(position, label)} />
         {satelliteOff && <Notice>Satellite images are off right now, so you see a street map. You can still place your plot.</Notice>}
         {mapFailed && <Notice>Part of the map didn&apos;t load. You can still place your plot.</Notice>}
         {selected && (

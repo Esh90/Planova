@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Button, FIELD, Icon, Notice } from "@/ui";
 import { ARCGIS_KEY, hasSatellite } from "./basemap";
 import { parseCoordinates, type Place, searchPlaces } from "./geocode";
@@ -8,16 +8,15 @@ import { parseCoordinates, type Place, searchPlaces } from "./geocode";
 const NOT_FOUND = "We couldn't find that address. Move the map and tap your plot instead.";
 const NO_SEARCH = "Address search is off right now. Enter coordinates such as 33.6495, 72.9968, or tap your plot on the map.";
 
-export function AddressSearch({ onChoose }: { onChoose: (place: Place) => void }) {
-  const [query, setQuery] = useState("");
+export function AddressSearch({ startWith = "", onChoose }: { startWith?: string; onChoose: (place: Place) => void }) {
+  const [query, setQuery] = useState(startWith);
   const [places, setPlaces] = useState<Place[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
 
   const choose = (place: Place) => { setPlaces([]); setMessage(null); onChoose(place); };
 
-  async function search(event: FormEvent) {
-    event.preventDefault();
+  async function search() {
     const exact = parseCoordinates(query);
     if (exact) return choose(exact);
     setPlaces([]);
@@ -35,8 +34,14 @@ export function AddressSearch({ onChoose }: { onChoose: (place: Place) => void }
     }
   }
 
+  const searchAtStart = useEffectEvent(() => { if (startWith.trim()) void search(); });
+  useEffect(() => {
+    const timer = setTimeout(() => searchAtStart());
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
-    <form onSubmit={search} className="space-y-2">
+    <form onSubmit={(event) => { event.preventDefault(); void search(); }} className="space-y-2">
       <label htmlFor="address" className="block text-sm font-semibold text-navy-900">Find your plot</label>
       <div className="flex gap-2">
         <input id="address" value={query} onChange={(event) => setQuery(event.target.value)} maxLength={200} required
