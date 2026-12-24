@@ -2,6 +2,8 @@ import type { House } from "@/core/contracts";
 import { OUTDOOR_ROOM_TYPES, SLAB_THICKNESS, WALL_THICKNESS, planToWorld, rectCenter } from "@/core/geometry";
 
 type V3 = [number, number, number];
+/** A light and the room it belongs to, so rooms can be lit one at a time. */
+export interface RoomLight { roomId: string; position: V3 }
 
 /** Downlights sit on a grid this far apart, kept this far from walls. */
 const DOWNLIGHT_SPACING = 1.6;
@@ -19,16 +21,16 @@ function spread(start: number, length: number): number[] {
 }
 
 /** Ceiling downlight positions in every indoor room, just under the ceiling. */
-export function downlightPositions(house: House): V3[] {
+export function downlightPositions(house: House): RoomLight[] {
   return house.rooms.filter((room) => !OUTDOOR_ROOM_TYPES.has(room.type)).flatMap((room) => {
     const z = ceilingOf(house, room.floor) - 0.005;
     const inner = { x: room.x + WALL_THICKNESS / 2, y: room.y + WALL_THICKNESS / 2, w: room.w - WALL_THICKNESS, d: room.d - WALL_THICKNESS };
-    return spread(inner.x, inner.w).flatMap((x) => spread(inner.y, inner.d).map((y) => planToWorld([x, y, z])));
+    return spread(inner.x, inner.w).flatMap((x) => spread(inner.y, inner.d).map((y) => ({ roomId: room.id, position: planToWorld([x, y, z]) })));
   });
 }
 
 /** One warm lamp position per indoor room, in world coordinates. */
-export function lampPositions(house: House): V3[] {
+export function lampPositions(house: House): RoomLight[] {
   return house.rooms.filter((room) => !OUTDOOR_ROOM_TYPES.has(room.type))
-    .map((room) => planToWorld([...rectCenter(room), ceilingOf(house, room.floor) - LAMP_DROP]));
+    .map((room) => ({ roomId: room.id, position: planToWorld([...rectCenter(room), ceilingOf(house, room.floor) - LAMP_DROP]) }));
 }

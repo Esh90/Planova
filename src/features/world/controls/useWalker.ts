@@ -4,6 +4,7 @@ import { PerspectiveCamera } from "three";
 import type { House, Neighbour } from "@/core/contracts";
 import { type Collider, buildColliders, floorHeightAt, planToWorld, rectCenter, resolveMove, streetStart } from "@/core/geometry";
 import { CAMERA_FOV, EYE_HEIGHT } from "../constants";
+import { usePresence } from "../smart/presence";
 import { startRoomId } from "../urlOptions";
 import { type WalkInput, wantedMove } from "./walkInput";
 
@@ -36,8 +37,10 @@ export function useWalker(house: House, neighbours: Neighbour[], furniture: Coll
   const colliders = useMemo(() => buildColliders(house, neighbours, furniture), [house, neighbours, furniture]);
   const houseRef = useRef(house);
   const walker = useRef<Walker | null>(null);
+  const presenceRef = usePresence();
 
   useEffect(() => { houseRef.current = house; }, [house]);
+  useEffect(() => () => { presenceRef.current.point = null; }, [presenceRef]);
 
   useEffect(() => {
     const { camera } = get();
@@ -93,6 +96,7 @@ export function useWalker(house: House, neighbours: Neighbour[], furniture: Coll
     const eased = w.feet + (floor - w.feet) * Math.min(1, dt * FEET_EASE);
     w.feet = floor > w.feet ? Math.max(eased, floor - MAX_CLIMB_LAG) : eased;
 
+    presenceRef.current.point = [w.x, w.y, w.feet];
     camera.position.set(...planToWorld([w.x, w.y, w.feet + EYE_HEIGHT]));
     camera.rotation.set(w.pitch, w.yaw, 0, "YXZ");
   });

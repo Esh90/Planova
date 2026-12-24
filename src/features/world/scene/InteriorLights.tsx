@@ -6,6 +6,8 @@ import type { LightState } from "../daylight/daylight";
 import { LAMP_TINT } from "../materials/palette";
 import { downlightPositions, lampPositions } from "../mesh/lightLayout";
 import { gatePillars } from "../mesh/openingLayout";
+import { usePresence } from "../smart/presence";
+import { useLitRooms } from "../smart/useLitRooms";
 
 /** Real lights are costly, so only the rooms nearest the camera get one. */
 const LIVE_LAMPS = 3;
@@ -18,14 +20,18 @@ const DOWNLIGHT_GLOW = 3;
 const PORCH_LIGHT = { intensity: 10, range: 8, height: 2.2, from: 0.3 };
 
 const lampColor = new Color().setRGB(...LAMP_TINT, SRGBColorSpace);
+const white = new Color(1, 1, 1);
 
 /**
- * Glowing ceiling downlights everywhere, up to three warm lights in the rooms closest to you, and a
- * porch light after dark. They brighten on their own as daylight fades.
+ * Glowing ceiling downlights, up to three warm lights in the nearest lit rooms, and a porch light
+ * after dark. Looking from above every room is lit; walking the house at night, each room's lights
+ * come on as you step into it.
  */
 export function InteriorLights({ house, light }: { house: House; light: LightState }) {
   const downlights = useMemo(() => downlightPositions(house), [house]);
   const lamps = useMemo(() => lampPositions(house), [house]);
+  const presenceRef = usePresence();
+  const litRef = useLitRooms(house, presenceRef);
   const mesh = useRef<InstancedMesh>(null);
   const lights = useRef<(PointLight | null)[]>([]);
   const material = useMemo(() => new MeshBasicMaterial({ color: lampColor.clone().multiplyScalar(DOWNLIGHT_GLOW) }), []);
@@ -42,25 +48,37 @@ export function InteriorLights({ house, light }: { house: House; light: LightSta
   useEffect(() => {
     if (!mesh.current) return;
     const dummy = new Object3D();
-    downlights.forEach((position, i) => {
+    downlights.forEach(({ position }, i) => {
       dummy.position.set(...position);
       dummy.rotation.set(Math.PI / 2, 0, 0);
       dummy.updateMatrix();
       mesh.current?.setMatrixAt(i, dummy.matrix);
+      mesh.current?.setColorAt(i, white);
     });
     mesh.current.instanceMatrix.needsUpdate = true;
+    if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true;
     mesh.current.computeBoundingSphere();
   }, [downlights]);
 
   useFrame(({ camera }) => {
+    const lit = litRef.current;
+    const instanced = mesh.current;
+    if (instanced) {
+      const shade = new Color();
+      downlights.forEach(({ roomId }, i) => instanced.setColorAt(i, shade.setScalar(lit.level(roomId))));
+      if (instanced.instanceColor) instanced.instanceColor.needsUpdate = true;
+    }
     const nearest = lamps
-      .map((position) => ({ position, distance: camera.position.distanceToSquared({ x: position[0], y: position[1], z: position[2] }) }))
+      .filter(({ roomId }) => lit.level(roomId) > 0.05)
+      .map((lamp) => ({ lamp, distance: camera.position.distanceToSquared({ x: lamp.position[0], y: lamp.position[1], z: lamp.position[2] }) }))
       .sort((a, b) => a.distance - b.distance);
-    lights.current.forEach((light, i) => {
-      if (!light) return;
-      const lamp = nearest[i];
-      light.visible = Boolean(lamp);
-      if (lamp) light.position.set(...lamp.position);
+    lights.current.forEach((pointLight, i) => {
+      if (!pointLight) return;
+      const entry = nearest[i];
+      pointLight.visible = Boolean(entry);
+      if (!entry) return;
+      pointLight.position.set(...entry.lamp.position);
+      pointLight.intensity = LAMP_INTENSITY * light.lampIntensity * lit.level(entry.lamp.roomId);
     });
   });
 
@@ -70,7 +88,7 @@ export function InteriorLights({ house, light }: { house: House; light: LightSta
         <circleGeometry args={[DOWNLIGHT_RADIUS, 16]} />
       </instancedMesh>
       {Array.from({ length: LIVE_LAMPS }, (_, i) => (
-        <pointLight key={i} ref={(light) => { lights.current[i] = light; }} color={lampColor}
+        <pointLight key={i} ref={(pointLight) => { lights.current[i] = pointLight; }} color={lampColor}
           intensity={LAMP_INTENSITY * light.lampIntensity} distance={LAMP_RANGE} decay={2} />
       ))}
       {porch && 1 - light.day > PORCH_LIGHT.from && (

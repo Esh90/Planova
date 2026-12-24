@@ -3,17 +3,17 @@ import type { House } from "@/core/contracts";
 import { WALL_THICKNESS } from "@/core/geometry";
 import { FRAME_SIZE, GATE_PILLAR } from "../constants";
 import type { SurfaceMaterials } from "../materials/createMaterials";
-import { GATE_PILLAR_HEIGHT, doorFrames, doorLeaves, gatePillars } from "../mesh/openingLayout";
+import { GATE_PILLAR_HEIGHT, doorFrames, gatePillars } from "../mesh/openingLayout";
+import { DoorLeaves } from "../smart/DoorLeaves";
 
 interface Props { house: House; materials: SurfaceMaterials }
 
 /** Casing depth: slightly proud of both wall faces. */
 const CASING_DEPTH = WALL_THICKNESS + 0.02;
 
-/** Door casings, open door leaves and the street gate pillars. */
+/** Door casings, door leaves and the street gate pillars. */
 export function Doors({ house, materials }: Props) {
   const frames = useMemo(() => doorFrames(house), [house]);
-  const leaves = useMemo(() => doorLeaves(house), [house]);
   const pillars = useMemo(() => gatePillars(house), [house]);
   return (
     <>
@@ -29,11 +29,7 @@ export function Doors({ house, materials }: Props) {
           ))}
         </group>
       ))}
-      {leaves.map((leaf) => (
-        <mesh key={leaf.id} position={leaf.position} rotation={[0, leaf.rotationY, 0]} material={materials.accent} castShadow>
-          <boxGeometry args={leaf.size} />
-        </mesh>
-      ))}
+      <DoorLeaves house={house} materials={materials} />
       {pillars.map((position, i) => (
         <mesh key={i} position={position} material={materials.boundary} castShadow receiveShadow>
           <boxGeometry args={[GATE_PILLAR, GATE_PILLAR_HEIGHT, GATE_PILLAR]} />

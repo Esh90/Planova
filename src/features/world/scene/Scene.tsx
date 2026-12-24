@@ -15,6 +15,9 @@ import { CUT_ABOVE_FLOOR, cutawayHeight, useCutaway } from "../hooks/useCutaway"
 import { useFurniture } from "../hooks/useFurniture";
 import { useSurfaceMaterials } from "../hooks/useSurfaceMaterials";
 import type { Satellite } from "../satellite/useSatellite";
+import { PresenceContext, usePresenceStore } from "../smart/presence";
+import { BuildSequence } from "../build/BuildSequence";
+import type { BuildStage } from "../build/buildStages";
 import { Effects } from "./Effects";
 import { Ground } from "./Ground";
 import { InteriorLights } from "./InteriorLights";
@@ -38,15 +41,18 @@ interface Props extends WorldProps {
   viewingNeighbour: boolean;
   /** Sun, sky and lamps for the chosen day and hour. */
   light: LightState;
+  /** While the build time-lapse plays: called as each step starts, and with null when it ends. */
+  build: { onStage: (stage: BuildStage | null, step: number, steps: number) => void; furnished: boolean } | null;
 }
 
 /** Everything inside the canvas. */
 export function Scene(props: Props) {
-  const { house, neighbours, mode, activeTest, walkInputRef, quality, onSlow, satellite, introDone, onIntroDone, viewingNeighbour, light } = props;
+  const { house, neighbours, mode, activeTest, walkInputRef, quality, onSlow, satellite, introDone, onIntroDone, viewingNeighbour, light, build } = props;
   const rays = activeTest?.evidence.rays;
   const materials = useSurfaceMaterials(house.finishes);
   const riseRef = useRef(introDone ? 1 : 0);
   const furniture = useFurniture(house);
+  const presenceRef = usePresenceStore();
   useGlow(materials, light.glow);
   const route = useMemo(() => (mode === "avatar" ? avatarRoute(house, activeTest) : null), [mode, house, activeTest]);
   const [reached, setReached] = useState<ReadonlySet<string>>(new Set());
@@ -56,7 +62,7 @@ export function Scene(props: Props) {
   const onRestart = useCallback(() => setReached(new Set()), []);
 
   // From above, the roof would hide a test's evidence, so the house opens like a doll's house.
-  const cut = viewingNeighbour ? null
+  const cut = viewingNeighbour || build ? null
     : mode === "orbit" ? cutawayHeight(house, activeTest)
       : mode === "avatar" ? routeCutHeight(house, route, CUT_ABOVE_FLOOR) : null;
   useCutaway(materials, cut);
@@ -71,7 +77,7 @@ export function Scene(props: Props) {
   }, [introDone]);
 
   return (
-    <>
+    <PresenceContext value={presenceRef}>
       <PerformanceMonitor onDecline={onSlow} flipflops={2} onFallback={onSlow} />
       <Lighting house={house} quality={quality} light={light} />
       <Ground house={house} materials={materials} satellite={satellite} />
@@ -79,8 +85,10 @@ export function Scene(props: Props) {
       <Landscape house={house} materials={materials} onFootpath={!satellite} />
       <Neighbours neighbours={neighbours} materials={materials} />
       <Rise riseRef={riseRef}>
-        <HouseModel house={house} furniture={furniture.items} materials={materials} cutHeight={cut} />
-        {cut === null && <InteriorLights house={house} light={light} />}
+        {/* While building, the furniture waits for the last step; a cut below the ground hides it. */}
+        <HouseModel house={house} furniture={furniture.items} materials={materials} cutHeight={build && !build.furnished ? -1 : cut} />
+        {cut === null && !build && <InteriorLights house={house} light={light} />}
+        {build && <BuildSequence house={house} materials={materials} onStage={build.onStage} />}
       </Rise>
       {activeTest && <Evidence house={house} test={activeTest} fromNeighbour={viewingNeighbour} reachedRooms={route ? reached : undefined} />}
       {viewingNeighbour && rays ? <NeighbourCamera rays={rays} /> : (
@@ -95,6 +103,6 @@ export function Scene(props: Props) {
         </>
       )}
       <Effects quality={quality} />
-    </>
+    </PresenceContext>
   );
 }

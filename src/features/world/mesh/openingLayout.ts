@@ -1,6 +1,6 @@
 import type { House, Opening } from "@/core/contracts";
 import { BOUNDARY_WALL_HEIGHT, OUTSIDE, alongWall, acrossWall, gateOpening, planToWorld, rectCenter } from "@/core/geometry";
-import { DOOR_LEAF_THICKNESS, DOOR_OPEN_ANGLE, GATE_PILLAR } from "../constants";
+import { DOOR_LEAF_THICKNESS, GATE_PILLAR } from "../constants";
 
 type V3 = [number, number, number];
 
@@ -18,7 +18,13 @@ export interface FramePlacement {
   screen: Opening["screen"];
 }
 
-export interface LeafPlacement { id: string; position: V3; rotationY: number; size: V3 }
+/**
+ * A door leaf turning on its hinge. At angle a it turns `closedYaw + spin * a`, swinging into the room
+ * it serves; `center` and `level` say where the doorway is, in plan metres, for opening on approach.
+ */
+export interface LeafPlacement {
+  id: string; hinge: V3; closedYaw: number; spin: 1 | -1; size: V3; center: [number, number]; level: number;
+}
 
 /** Rotation that turns local +x into the given plan direction. */
 const yawOf = (dx: number, dy: number) => Math.atan2(dy, dx);
@@ -51,26 +57,23 @@ function frameOf(house: House, opening: Opening): FramePlacement {
 export const windowFrames = (house: House) => house.openings.filter((o) => o.kind === "window").map((o) => frameOf(house, o));
 export const doorFrames = (house: House) => house.openings.filter((o) => o.kind === "door").map((o) => frameOf(house, o));
 
-/** Door leaves stand open into the room they serve, hinged at their low end. */
+/** Door leaves hinged at their low end, turning into the room they serve. */
 export function doorLeaves(house: House): LeafPlacement[] {
   return house.openings.filter((o) => o.kind === "door").map((door) => {
     const side = sideTowards(house, door, door.between[1]);
-    const along: [number, number] = door.axis === "x" ? [1, 0] : [0, 1];
-    const across: [number, number] = door.axis === "x" ? [0, side] : [side, 0];
     const start = alongWall(door) - door.width / 2;
     const hinge: [number, number] = door.axis === "x" ? [start, door.center[1]] : [door.center[0], start];
-    const dir: [number, number] = [
-      Math.cos(DOOR_OPEN_ANGLE) * along[0] + Math.sin(DOOR_OPEN_ANGLE) * across[0],
-      Math.cos(DOOR_OPEN_ANGLE) * along[1] + Math.sin(DOOR_OPEN_ANGLE) * across[1],
-    ];
-    const length = door.width - DOOR_LEAF_THICKNESS;
-    const height = door.head - 0.01;
     const base = door.floor * house.storeyHeight;
+    // Closed, a leaf lies along the wall; yawOf turns local +x onto the plan direction it points.
+    const closedYaw = door.axis === "x" ? yawOf(1, 0) : yawOf(0, 1);
     return {
       id: door.id,
-      position: planToWorld([hinge[0] + (dir[0] * length) / 2, hinge[1] + (dir[1] * length) / 2, base + height / 2]),
-      rotationY: yawOf(dir[0], dir[1]),
-      size: [length, height, DOOR_LEAF_THICKNESS],
+      hinge: planToWorld([hinge[0], hinge[1], base]),
+      closedYaw,
+      spin: (door.axis === "x" ? side : -side) as 1 | -1,
+      size: [door.width - DOOR_LEAF_THICKNESS, door.head - 0.01, DOOR_LEAF_THICKNESS],
+      center: [door.center[0], door.center[1]],
+      level: base,
     };
   });
 }

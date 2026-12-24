@@ -5,6 +5,7 @@ import { type AnimationAction, AnimationMixer, type Group, Vector3 } from "three
 import type { House, Vec3 } from "@/core/contracts";
 import { planToWorld } from "@/core/geometry";
 import type { SurfaceMaterials } from "../materials/createMaterials";
+import { usePresence } from "../smart/presence";
 import type { AvatarKind } from "./avatarAssets";
 import { measurePath, pointAt } from "./pathMotion";
 import { roomAt } from "./route";
@@ -36,6 +37,7 @@ interface Props {
 /** A person walking a route through the house, then pausing, then walking it again. */
 export function Avatar({ house, kind, path, label, materials, walkerRef, onRoom, onRestart }: Props) {
   const model = useAvatarModel(kind);
+  const presenceRef = usePresence();
   const group = useRef<Group>(null);
   const route = useMemo(() => measurePath(path), [path]);
   const progress = useRef({ distance: 0, paused: 0, room: null as string | null, yaw: 0 });
@@ -43,6 +45,7 @@ export function Avatar({ house, kind, path, label, materials, walkerRef, onRoom,
 
   const restartRef = useRef(onRestart);
   useEffect(() => { restartRef.current = onRestart; }, [onRestart]);
+  useEffect(() => () => { presenceRef.current.point = null; }, [presenceRef]);
   // A new route starts the walk again from the beginning.
   useEffect(() => {
     progress.current = { distance: 0, paused: 0, room: null, yaw: 0 };
@@ -83,6 +86,7 @@ export function Avatar({ house, kind, path, label, materials, walkerRef, onRoom,
       group.current.rotation.y = state.yaw;
     }
     walkerRef.current = { position: world, facing, walking };
+    presenceRef.current.point = position;
 
     const room = roomAt(house, position);
     if (room !== state.room) {
