@@ -44,7 +44,7 @@ export function ChatPanel({ assistant, suggestions, placeholder, greeting, onSta
         ))}
         {busy && lines.at(-1)?.role === "user" && <p className={classNames("w-fit animate-pulse motion-reduce:animate-none", onStage ? `rounded-2xl rounded-bl-md ${STAGE_GROUND} px-5 py-3 text-[17px]` : "text-navy-400")}>Planova is thinking…</p>}
         {unavailable && <Notice>The assistant isn&apos;t available right now. The form and buttons still work.</Notice>}
-        {failed && <Notice>That message didn&apos;t go through. Please try again, or use the form.</Notice>}
+        {failed && <Notice>{assistant.failure ?? "That message didn’t go through. Please try again."}</Notice>}
         <div ref={end} />
       </div></div>
       <div className={classNames("mx-auto w-full space-y-3 px-5 pb-4 pt-2", wide, onStage && "lg:pb-8")}>

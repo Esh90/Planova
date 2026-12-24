@@ -6,12 +6,27 @@
   --lp-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* The first-visit curtain, drawn by the server on a first visit only; never for less motion. */
+.lp-curtain[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .lp-curtain { display: none; } }
+
 @media (prefers-reduced-motion: no-preference) {
   /* The opening: the photo settles, the name rises out of the dusk, then the words and buttons come in. */
-  .lp-zoom { animation: lp-zoom 2.8s var(--lp-ease) backwards; }
-  .lp-rise { animation: lp-rise 1.7s var(--lp-ease) 0.25s backwards; }
-  .lp-fade-down { animation: lp-fade-down 0.9s var(--lp-ease) var(--lp-delay, 0s) backwards; }
-  .lp-fade-up { animation: lp-fade-up 1.1s var(--lp-ease) var(--lp-delay, 0s) backwards; }
+  /* Behind the curtain the opening waits, so the house zooms in just as the curtain parts. */
+  .lp-page[data-intro] { --lp-start: 1.55s; }
+  .lp-zoom { animation: lp-zoom 2.8s var(--lp-ease) var(--lp-start, 0s) backwards; }
+  .lp-rise { animation: lp-rise 1.7s var(--lp-ease) calc(var(--lp-start, 0s) + 0.25s) backwards; }
+  .lp-fade-down { animation: lp-fade-down 0.9s var(--lp-ease) calc(var(--lp-start, 0s) + var(--lp-delay, 0s)) backwards; }
+  .lp-fade-up { animation: lp-fade-up 1.1s var(--lp-ease) calc(var(--lp-start, 0s) + var(--lp-delay, 0s)) backwards; }
+
+  /* The curtain: a house draws itself, its lights come on, the name focuses, then the screen opens. */
+  .lp-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: lp-draw 0.9s var(--lp-ease) var(--lp-delay, 0s) forwards; }
+  .lp-glow { opacity: 0; animation: lp-in 0.5s ease var(--lp-delay, 0s) forwards; }
+  .lp-word { animation: lp-word 1.1s var(--lp-ease) 0.45s backwards; }
+  .lp-sweep { transform-origin: left; animation: lp-sweep 1s var(--lp-ease) 0.55s backwards; }
+  .lp-curtain-mark { animation: lp-mark-out 0.45s ease-in 1.35s forwards; }
+  .lp-curtain-top { animation: lp-open-up 0.95s cubic-bezier(0.76, 0, 0.24, 1) 1.5s forwards; }
+  .lp-curtain-bottom { animation: lp-open-down 0.95s cubic-bezier(0.76, 0, 0.24, 1) 1.5s forwards; }
 
   /* Scrolling the opening: the photo drifts, the name sinks behind the roof, the words make way. */
   .lp-depth-photo { transform: translate3d(0, calc(var(--hero-y, 0px) * 0.35), 0); will-change: transform; }
@@ -20,13 +35,15 @@
 
   /* Blocks further down glide in as they come into view, once. */
   [data-reveal] {
-    transition: opacity 1s var(--lp-ease), translate 1s var(--lp-ease), scale 1.1s var(--lp-ease), clip-path 1.3s var(--lp-ease);
+    transition: opacity 1s var(--lp-ease), translate 1s var(--lp-ease), scale 1.1s var(--lp-ease);
     transition-delay: var(--lp-delay, 0s);
   }
   [data-reveal="hidden"][data-variant="up"] { opacity: 0; translate: 0 2.75rem; }
   [data-reveal="hidden"][data-variant="fade"] { opacity: 0; }
   [data-reveal="hidden"][data-variant="scale"] { opacity: 0; scale: 0.95; }
-  [data-reveal="hidden"][data-variant="wipe"] { clip-path: inset(100% 0 0 0); }
+  /* The picture inside is clipped, not the block: a clipped block would never count as in view. */
+  [data-variant="wipe"] > * { transition: clip-path 1.4s var(--lp-ease), scale 1.8s var(--lp-ease); }
+  [data-reveal="hidden"][data-variant="wipe"] > * { clip-path: inset(100% 0 0 0); scale: 1.12; }
 
   /* Small signs of life in the step pictures and the checks. */
   .lp-wave { animation: lp-wave 1.3s ease-in-out var(--lp-delay, 0s) infinite alternate; transform-origin: center; }
@@ -43,7 +60,14 @@
   .lp-details[open]::details-content { block-size: auto; }
 }
 
-@keyframes lp-zoom { from { scale: 1.12; } }
+@keyframes lp-zoom { from { scale: 1.18; } }
+@keyframes lp-draw { to { stroke-dashoffset: 0; } }
+@keyframes lp-in { to { opacity: 1; } }
+@keyframes lp-word { from { opacity: 0; letter-spacing: 0.6em; filter: blur(8px); } }
+@keyframes lp-sweep { from { scale: 0 1; } }
+@keyframes lp-mark-out { to { opacity: 0; scale: 1.06; } }
+@keyframes lp-open-up { to { translate: 0 -100%; } }
+@keyframes lp-open-down { to { translate: 0 100%; } }
 @keyframes lp-rise { from { opacity: 0; translate: 0 22%; filter: blur(14px); } }
 @keyframes lp-fade-down { from { opacity: 0; translate: 0 -0.9rem; } }
 @keyframes lp-fade-up { from { opacity: 0; translate: 0 1.75rem; } }

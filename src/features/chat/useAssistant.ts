@@ -45,7 +45,20 @@ export interface Assistant {
   /** No AI provider answered, so the form should be offered. */
   unavailable: boolean;
   failed: boolean;
+  /** What went wrong, in words the server gave, when it said. */
+  failure: string | null;
   send: (text: string) => void;
+}
+
+/** The reason the server gave for refusing a message, such as too many messages, if it sent one. */
+function serverWords(text: string): string | null {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return parsed && typeof parsed === "object" && "message" in parsed && typeof parsed.message === "string" ? parsed.message : null;
+  } catch {
+    // Not JSON, so the server sent no reason to show; the chat says the message didn't go through.
+    return null;
+  }
 }
 
 /** One conversation for the whole studio. Edits and answers go straight to the project store. */
@@ -97,5 +110,5 @@ export function useAssistant(): Assistant {
     clearError();
     void sendMessage({ text: text.trim() });
   };
-  return { lines, busy, topic, ready, unavailable, failed: error !== undefined, send };
+  return { lines, busy, topic, ready, unavailable, failed: error !== undefined, failure: error ? serverWords(error.message) : null, send };
 }
