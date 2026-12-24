@@ -18,14 +18,15 @@ interface ChatPanelProps {
 }
 
 const LONG_ANSWER = 160;
-const STAGE_GROUND = "bg-navy-900/90";
+/** Both sides of the conversation share one look. The side of the screen shows who is speaking. */
+const STAGE_GROUND = "bg-sand-100 text-navy-900";
 
 function lineLook(fromUser: boolean, onStage: boolean, newest: boolean, text: string): string {
   if (!onStage) return classNames("leading-relaxed", fromUser ? "ml-auto max-w-[80%] rounded-lg bg-navy-500 px-4 py-2.5 text-white" : "max-w-[95%] text-navy-900");
   // Every line has its own solid ground, so the photo never runs through the words.
-  if (fromUser) return "ml-auto max-w-[80%] rounded-2xl rounded-br-md bg-sand-100 px-5 py-3 text-[17px] font-medium leading-relaxed text-navy-900";
-  if (!newest) return `max-w-[85%] rounded-2xl rounded-bl-md ${STAGE_GROUND} px-5 py-3 text-[17px] leading-relaxed text-white`;
-  return classNames("text-balance rounded-3xl rounded-bl-md px-5 py-4 font-medium tracking-[-0.015em] text-white lg:px-7 lg:py-6", STAGE_GROUND, text.length > LONG_ANSWER ? "text-xl leading-snug lg:text-2xl" : "text-2xl leading-[1.2] lg:text-[2.25rem]");
+  if (fromUser) return `ml-auto max-w-[80%] rounded-2xl rounded-br-md ${STAGE_GROUND} px-5 py-3 text-[17px] font-medium leading-relaxed`;
+  if (!newest) return `max-w-[85%] rounded-2xl rounded-bl-md ${STAGE_GROUND} px-5 py-3 text-[17px] font-medium leading-relaxed`;
+  return classNames("text-balance rounded-3xl rounded-bl-md px-5 py-4 font-medium tracking-[-0.015em] lg:px-7 lg:py-6", STAGE_GROUND, text.length > LONG_ANSWER ? "text-xl leading-snug lg:text-2xl" : "text-2xl leading-[1.2] lg:text-[2.25rem]");
 }
 
 export function ChatPanel({ assistant, suggestions, placeholder, greeting, onStage = false, onSuggestion }: ChatPanelProps) {
@@ -41,7 +42,7 @@ export function ChatPanel({ assistant, suggestions, placeholder, greeting, onSta
         {lines.map(({ id, role, text }, index) => (
           <p key={id} className={classNames("w-fit whitespace-pre-wrap transition-all duration-500 starting:translate-y-3 starting:opacity-0 motion-reduce:transition-none", lineLook(role === "user", onStage, index === lines.length - 1, text))}>{id === GREETING_ID ? greeting ?? text : text}</p>
         ))}
-        {busy && lines.at(-1)?.role === "user" && <p className={classNames("w-fit animate-pulse motion-reduce:animate-none", onStage ? `rounded-2xl rounded-bl-md ${STAGE_GROUND} px-5 py-3 text-[17px] text-white` : "text-navy-400")}>Planova is thinking…</p>}
+        {busy && lines.at(-1)?.role === "user" && <p className={classNames("w-fit animate-pulse motion-reduce:animate-none", onStage ? `rounded-2xl rounded-bl-md ${STAGE_GROUND} px-5 py-3 text-[17px]` : "text-navy-400")}>Planova is thinking…</p>}
         {unavailable && <Notice>The assistant isn&apos;t available right now. The form and buttons still work.</Notice>}
         {failed && <Notice>That message didn&apos;t go through. Please try again, or use the form.</Notice>}
         <div ref={end} />
