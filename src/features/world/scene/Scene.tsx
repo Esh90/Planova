@@ -19,6 +19,8 @@ import { PresenceContext, usePresenceStore } from "../smart/presence";
 import { BuildSequence } from "../build/BuildSequence";
 import type { BuildStage } from "../build/buildStages";
 import { TapeMeasure } from "../studio/TapeMeasure";
+import { PhotoCapture } from "../studio/PhotoCapture";
+import { CinematicTour } from "../studio/CinematicTour";
 import { FamilyDay, familyCutHeight } from "../family/FamilyDay";
 import { SunHeatMap } from "../sunmap/SunHeatMap";
 import type { SunlightMap } from "@/core/geometry";
@@ -55,11 +57,15 @@ interface Props extends WorldProps {
   familyHour: number | null;
   /** Hours of sun painted on one storey's floors; null when not shown. */
   sunMap: { map: SunlightMap; floor: number } | null;
+  /** Each photo asked for, and where the finished photo goes. */
+  photo: { request: number; onPhoto: (blob: Blob) => void };
+  /** While a tour video records: the camera flies round the house, then this is called. */
+  onTourDone: (() => void) | null;
 }
 
 /** Everything inside the canvas. */
 export function Scene(props: Props) {
-  const { house, neighbours, mode, activeTest, walkInputRef, quality, onSlow, satellite, introDone, onIntroDone, viewingNeighbour, light, build, measuring, viewTest, familyHour, sunMap } = props;
+  const { house, neighbours, mode, activeTest, walkInputRef, quality, onSlow, satellite, introDone, onIntroDone, viewingNeighbour, light, build, measuring, viewTest, familyHour, sunMap, photo, onTourDone } = props;
   const rays = activeTest?.evidence.rays;
   const materials = useSurfaceMaterials(house.finishes);
   const riseRef = useRef(introDone ? 1 : 0);
@@ -117,11 +123,13 @@ export function Scene(props: Props) {
           {mode === "avatar" && route && (
             <AvatarMode house={house} route={route} neighbours={neighbours} furniture={furniture.colliders} materials={materials} onRoom={onRoom} onRestart={onRestart} />
           )}
-          {(mode === "orbit" || (mode === "avatar" && !route)) && (introDone
+          {onTourDone && mode === "orbit" && <CinematicTour house={house} onDone={onTourDone} />}
+          {!(onTourDone && mode === "orbit") && (mode === "orbit" || (mode === "avatar" && !route)) && (introDone
             ? <OrbitRig house={house} focus={focus} />
             : <Intro house={house} riseRef={riseRef} onDone={onIntroDone} />)}
         </>
       )}
+      <PhotoCapture request={photo.request} onPhoto={photo.onPhoto} />
       <Effects quality={quality} />
     </PresenceContext>
   );

@@ -8,7 +8,9 @@ import { BuildBanner } from "../build/BuildBanner";
 import type { BuildStage } from "../build/buildStages";
 import type { StudioTool } from "./StudioBar";
 import { SunLegend } from "../sunmap/SunLegend";
+import { useCapture } from "./useCapture";
 import { StylePicker } from "./StylePicker";
+
 import { useBeforeAfter } from "./useBeforeAfter";
 
 type Build = { stage: BuildStage | null; step: number; steps: number };
@@ -28,15 +30,19 @@ export interface Studio {
   tools: StudioTool[];
   panel: ReactNode;
   banner: ReactNode;
+  /** Each photo asked for, and where the finished photo goes. */
+  photo: { request: number; onPhoto: (blob: Blob) => void };
+  /** While a tour video records, the camera flies round; this ends it. */
+  onTourDone: (() => void) | null;
 }
 
 /**
  * The studio tools: watch the house being built, try other styles on it, compare it with how it was
  * before a fix, and measure it. None of them changes the plan.
  */
-interface Options { onFamilyStart: () => void; date: [number, number, number] }
+interface Options { onFamilyStart: () => void; date: [number, number, number]; getCanvas: () => HTMLCanvasElement | null }
 
-export function useStudio(props: WorldProps, ready: boolean, { onFamilyStart, date }: Options): Studio {
+export function useStudio(props: WorldProps, ready: boolean, { onFamilyStart, date, getCanvas }: Options): Studio {
   const { house, mode, neighbours } = props;
   const [building, setBuilding] = useState<Build | null>(null);
   const [preview, setPreview] = useState<{ house: House; style: string } | null>(null);
@@ -45,6 +51,8 @@ export function useStudio(props: WorldProps, ready: boolean, { onFamilyStart, da
   const [family, setFamily] = useState(false);
   const [sunOn, setSunOn] = useState(false);
   const [sunFloor, setSunFloor] = useState(0);
+  const capture = useCapture(getCanvas);
+  const { recording } = capture;
   const compare = useBeforeAfter(house);
   // A style being tried on belongs to the plan it was tried on; a new plan shows its own style.
   const previewStyle = preview && preview.house === house ? preview.style : null;
@@ -81,6 +89,11 @@ export function useStudio(props: WorldProps, ready: boolean, { onFamilyStart, da
     tools.push({ id: "compare", label: compare.showingBefore ? "Show after" : "Show before", icon: "⇄", active: compare.showingBefore,
       onClick: () => compare.setShowingBefore(!compare.showingBefore) });
   }
+  if (ready) {
+    tools.push({ id: "video", label: recording ? "Stop recording" : orbit ? "Tour video" : "Record", icon: "🎬", active: recording !== null,
+      onClick: () => (recording ? capture.stop() : capture.start(orbit ? "tour" : "live")) });
+    tools.push({ id: "photo", label: "Photo", icon: "📷", active: false, onClick: capture.takePhoto });
+  }
   if (orbit) tools.push({ id: "sun", label: "Sun map", icon: "☀", active: sunOn, onClick: () => setSunOn(!sunOn) });
   if (orbit) tools.push({ id: "measure", label: "Measure", icon: "📏", active: measure, onClick: () => setMeasure(!measure) });
 
@@ -88,11 +101,16 @@ export function useStudio(props: WorldProps, ready: boolean, { onFamilyStart, da
   const panel = ready && stylesOpen
     ? <StylePicker current={house.finishes.style} preview={previewStyle} onPreview={(style) => setPreview(style ? { house, style } : null)} />
     : map ? <SunLegend map={map} labels={labels} date={date} floors={floors} floor={floor} onFloor={setSunFloor} /> : null;
-  const banner = building?.stage ? <BuildBanner stage={building.stage} step={building.step} steps={building.steps} />
+  const banner = recording ? <StatusBanner text="● Recording" detail={recording === "tour" ? "The camera flies once round the house." : "Press “Stop recording” when you are done."} />
+    : capture.failed ? <StatusBanner text="This browser cannot record video" detail="Try a recent Chrome, Edge or Firefox." />
+    : building?.stage ? <BuildBanner stage={building.stage} step={building.step} steps={building.steps} />
     : compare.showingBefore ? <StatusBanner text="Before the fix" detail="Press “Show after” to see the change." />
       : orbit && measure ? <StatusBanner text="Measure" detail="Click two points on the house or ground." />
         : null;
-  return { house: shown, showTest: !compare.showingBefore, build: orbit ? build : null, measuring: orbit && measure, family: orbit && family, sun: map ? { map, floor } : null, tools, panel, banner };
+  return { house: shown, showTest: !compare.showingBefore, build: orbit ? build : null, measuring: orbit && measure, family: orbit && family, sun: map ? { map, floor } : null, tools, panel, banner,
+    photo: { request: capture.photoRequest, onPhoto: capture.onPhoto },
+    onTourDone: recording === "tour" && orbit ? capture.stop : null,
+  };
 }
 
 function StatusBanner({ text, detail }: { text: string; detail: string }) {
