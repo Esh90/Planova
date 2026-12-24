@@ -7,7 +7,7 @@ import { feetToMetres, metresToFeet } from "@/ui/units";
 import { ARRIVE, BOX, FOCUS } from "./glass";
 import { clampFeet, CUSTOM_SIZE_FEET, PLOT_PRESETS, type PlotSize } from "./plotSizes";
 
-interface SizeBoxProps { plot: Plot; onChange: (size: PlotSize) => void }
+interface SizeBoxProps { plot: Pick<Plot, "width" | "depth">; onChange: (size: PlotSize) => void }
 
 /** The picture of each size is drawn to this scale, in pixels for each metre. */
 const SCALE = 1.25;

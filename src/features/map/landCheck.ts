@@ -70,7 +70,7 @@ export function groundAround(plot: Plot, buildings: LngLat[][], roads: Road[]): 
 }
 
 /** What stands on a plot moved by (dx, dy) metres in its own directions. */
-function statusAt(ground: Ground, plot: Plot, dx: number, dy: number): Exclude<LandStatus, "unknown"> {
+export function statusAt(ground: Ground, plot: Plot, dx: number, dy: number): Exclude<LandStatus, "unknown"> {
   const { width: w, depth: d } = plot;
   for (const { outline, box } of ground.buildings) {
     if (box.maxX - dx < EDGE || box.minX - dx > w - EDGE || box.maxY - dy < EDGE || box.minY - dy > d - EDGE) continue;

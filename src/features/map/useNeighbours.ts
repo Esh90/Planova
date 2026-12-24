@@ -17,6 +17,10 @@ const Answer = z.object({
   buildings: z.array(z.array(z.tuple([z.number(), z.number()]))).default([]),
   /** Parks, sports grounds, helipads, schools and other land that is not for houses. */
   publicLand: z.array(z.object({ kind: z.string(), outline: z.array(z.tuple([z.number(), z.number()])) })).default([]),
+  /** Areas mapped as residential, where houses may be built. */
+  residential: z.array(z.array(z.tuple([z.number(), z.number()]))).default([]),
+  /** How far around the plot the buildings are known, in metres. */
+  reach: z.number().default(60),
 });
 type Found = z.infer<typeof Answer> & { plot: Plot };
 
@@ -61,7 +65,9 @@ export function useNeighbours(plot: Plot | null) {
     neighbours, failed, origin: found?.origin ?? null,
     /** Null until buildings around the plot's current spot are known, so a moved plot is never judged on old ground. */
     buildings: plot && found && metresApart(found.plot.center, plot.center) <= STILL_COVERED ? found.buildings : null,
-    publicLand: plot && found && metresApart(found.plot.center, plot.center) <= STILL_COVERED ? found.publicLand : null, loading: plot !== null && !failed && found?.plot !== plot,
+    publicLand: plot && found && metresApart(found.plot.center, plot.center) <= STILL_COVERED ? found.publicLand : null,
+    residential: plot && found && metresApart(found.plot.center, plot.center) <= STILL_COVERED ? found.residential : null,
+    reach: found?.reach ?? 0, loading: plot !== null && !failed && found?.plot !== plot,
     setFloors: (id: string, count: number) => setFloors((current) => ({ ...current, [id]: count })),
     remove: (id: string) => setRemoved((current) => [...current, id]),
   };

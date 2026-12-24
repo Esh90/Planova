@@ -5,6 +5,7 @@ import { token } from "./mapStyle";
 
 export const PLOT_FILL = "plot-fill";
 export const NEIGHBOUR_FILL = "neighbour-fill";
+export const SPOT_FILL = "spot-fill";
 const SHADOWS = "shadows";
 const SHADOW_THICKNESS = 0.05;
 /** Shadows of houses that touch at a corner are drawn slightly larger, so no bright line shows between them. */
@@ -24,7 +25,10 @@ const polygon = (plot: Plot, points: Vec2[], properties: GeoJSON.GeoJsonProperti
 };
 
 export function addPlotLayers(map: MapLibreMap): void {
-  for (const id of ["neighbours", "plot", "road", SHADOWS]) map.addSource(id, { type: "geojson", data: collection() });
+  for (const id of ["neighbours", "plot", "road", SHADOWS, "spots"]) map.addSource(id, { type: "geojson", data: collection() });
+  // Plots on offer: a light fill and outline, brighter for the one chosen.
+  map.addLayer({ id: SPOT_FILL, type: "fill", source: "spots", paint: { "fill-color": token("plot"), "fill-opacity": ["case", ["get", "chosen"], 0, 0.22] } });
+  map.addLayer({ id: "spot-line", type: "line", source: "spots", paint: { "line-color": token("plot"), "line-width": 1.6, "line-opacity": 0.9 } });
   map.addLayer({ id: NEIGHBOUR_FILL, type: "fill", source: "neighbours", paint: { "fill-color": token("sand-500"), "fill-opacity": ["case", ["get", "selected"], 0.28, 0.06] } });
   map.addLayer({
     id: "neighbour-line", type: "line", source: "neighbours", filter: ["!", ["get", "selected"]],
@@ -51,6 +55,11 @@ export function drawPlot(map: MapLibreMap, plot: Plot | null, blocked = false): 
 
 export function drawNeighbours(map: MapLibreMap, plot: Plot | null, neighbours: Neighbour[], selectedId: string | null): void {
   setData(map, "neighbours", collection(plot ? neighbours.map(({ id, footprint }) => polygon(plot, footprint, { id, selected: id === selectedId })) : []));
+}
+
+/** The plots on offer, as outlines on the ground. */
+export function drawSpots(map: MapLibreMap, spots: { id: string; plot: Plot }[], chosenId: string | null): void {
+  setData(map, "spots", collection(spots.map(({ id, plot }) => polygon(plot, plotCorners(plot), { id, chosen: id === chosenId }))));
 }
 
 /** The shade of the neighbours, only where it falls on the plot. The pictures already show the real shadows of the street. */

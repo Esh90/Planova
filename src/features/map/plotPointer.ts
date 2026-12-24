@@ -1,40 +1,26 @@
-import type { Map as MapLibreMap, MapMouseEvent, MapTouchEvent } from "maplibre-gl";
-import type { Plot } from "@/core/contracts";
+import type { Map as MapLibreMap } from "maplibre-gl";
 import type { LngLat } from "./geo";
-import { NEIGHBOUR_FILL, PLOT_FILL } from "./plotLayers";
+import { NEIGHBOUR_FILL, PLOT_FILL, SPOT_FILL } from "./plotLayers";
 
 interface PointerActions {
-  getPlot: () => Plot | null;
+  /** Look for plots around a tapped place. */
   onPlace: (position: LngLat) => void;
   onSelect: (neighbourId: string) => void;
+  onChooseSpot: (spotId: string) => void;
 }
 
-/** Tap a neighbour to select it, tap the ground to place the plot, drag the plot to move it. */
-export function trackPlotPointer(map: MapLibreMap, { getPlot, onPlace, onSelect }: PointerActions): void {
+/**
+ * Tap a plot on offer to choose it, a neighbour to set its floors, or anywhere else to look for plots
+ * there. Plots can't be dragged: real plots stay where they are.
+ */
+export function trackPlotPointer(map: MapLibreMap, { onPlace, onSelect, onChooseSpot }: PointerActions): void {
   map.on("click", (event) => {
-    const [feature] = map.queryRenderedFeatures(event.point, { layers: [PLOT_FILL, NEIGHBOUR_FILL] });
+    const [feature] = map.queryRenderedFeatures(event.point, { layers: [SPOT_FILL, PLOT_FILL, NEIGHBOUR_FILL] });
     if (feature?.layer.id === PLOT_FILL) return;
+    if (feature?.layer.id === SPOT_FILL) return onChooseSpot(String(feature.properties.id));
     if (feature) return onSelect(String(feature.properties.id));
-    if (!getPlot()) onPlace([event.lngLat.lng, event.lngLat.lat]);
+    onPlace([event.lngLat.lng, event.lngLat.lat]);
   });
-
-  const startDrag = (start: MapMouseEvent | MapTouchEvent) => {
-    const plot = getPlot();
-    if (!plot || ("points" in start && start.points.length > 1)) return;
-    start.preventDefault();
-    const offset = { lng: plot.center.lng - start.lngLat.lng, lat: plot.center.lat - start.lngLat.lat };
-    const move = ({ lngLat }: MapMouseEvent | MapTouchEvent) => onPlace([lngLat.lng + offset.lng, lngLat.lat + offset.lat]);
-    map.on("mousemove", move);
-    map.on("touchmove", move);
-    const stop = () => {
-      map.off("mousemove", move);
-      map.off("touchmove", move);
-    };
-    map.once("mouseup", stop);
-    map.once("touchend", stop);
-  };
-  map.on("mousedown", PLOT_FILL, startDrag);
-  map.on("touchstart", PLOT_FILL, startDrag);
-  map.on("mouseenter", PLOT_FILL, () => { map.getCanvas().style.cursor = "move"; });
-  map.on("mouseleave", PLOT_FILL, () => { map.getCanvas().style.cursor = ""; });
+  map.on("mouseenter", SPOT_FILL, () => { map.getCanvas().style.cursor = "pointer"; });
+  map.on("mouseleave", SPOT_FILL, () => { map.getCanvas().style.cursor = ""; });
 }

@@ -13,7 +13,9 @@ import { MapMarks } from "./MapMarks";
 import { showSatellite } from "./mapStyle";
 import { MapTools } from "./MapTools";
 import { openMap } from "./openMap";
-import { drawNeighbours, drawPlot, drawShade } from "./plotLayers";
+import { drawNeighbours, drawPlot, drawShade, drawSpots } from "./plotLayers";
+import type { PlotSpot } from "./plotFinder";
+import { SpotMarkers } from "./SpotMarkers";
 import { trackPlotPointer } from "./plotPointer";
 import type { Road } from "./roadList";
 
@@ -38,12 +40,18 @@ interface PlotMapProps {
   onError: () => void;
   /** The plot stands on a building or a road. */
   blocked?: boolean;
+  /** Where the camera goes: the chosen plot, or the area being looked at. */
+  focus: Plot | null;
+  /** Plots on offer, and the one chosen. */
+  spots: PlotSpot[];
+  chosenId: string | null;
+  onChooseSpot: (spot: PlotSpot) => void;
 }
 
 /** The street map already has its street names. */
 const NO_ROADS: Road[] = [];
 
-export function PlotMap({ basemap, plot, neighbours, roads, shade, opening, selectedId, trip, reached, onReached, hasTools, onPlace, onSelectNeighbour, onError, blocked = false }: PlotMapProps) {
+export function PlotMap({ basemap, plot, neighbours, roads, shade, opening, selectedId, trip, reached, onReached, hasTools, onPlace, onSelectNeighbour, onError, blocked = false, focus, spots, chosenId, onChooseSpot }: PlotMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [satellite, setSatellite] = useState(basemap.satellite !== null);
@@ -51,14 +59,14 @@ export function PlotMap({ basemap, plot, neighbours, roads, shade, opening, sele
   const select = useEffectEvent(onSelectNeighbour);
   const reportError = useEffectEvent(onError);
   const reach = useEffectEvent(onReached);
-  const currentPlot = useEffectEvent(() => plot);
+  const chooseSpot = useEffectEvent((id: string) => { const spot = spots.find((s) => s.id === id); if (spot) onChooseSpot(spot); });
 
   useEffect(() => {
     if (!container.current) return;
     const instance = openMap({
       container: container.current, basemap, camera: START, onError: () => reportError(),
       onReady: (ready) => {
-        trackPlotPointer(ready, { getPlot: () => currentPlot(), onPlace: (position) => place(position), onSelect: (id) => select(id) });
+        trackPlotPointer(ready, { onPlace: (position) => place(position), onSelect: (id) => select(id), onChooseSpot: (id) => chooseSpot(id) });
         setMap(ready);
       },
     });
@@ -70,15 +78,16 @@ export function PlotMap({ basemap, plot, neighbours, roads, shade, opening, sele
   useEffect(() => { if (map) drawPlot(map, plot, blocked); }, [map, plot, blocked]);
   useEffect(() => { if (map) drawNeighbours(map, plot, neighbours, selectedId); }, [map, plot, neighbours, selectedId]);
   useEffect(() => { if (map) drawShade(map, plot, shade); }, [map, plot, shade]);
+  useEffect(() => { if (map) drawSpots(map, spots, chosenId); }, [map, spots, chosenId]);
 
   useEffect(() => {
     if (map && basemap.satellite) showSatellite(map, satellite);
   }, [map, basemap, satellite]);
 
-  const explore = useEffectEvent(() => (map && !plot ? lookAround(map) : undefined));
+  const explore = useEffectEvent(() => (map && !focus ? lookAround(map) : undefined));
   useEffect(() => (opening ? undefined : explore()), [map, opening]);
 
-  const go = useEffectEvent(() => (map && plot ? arriveAt(map, plot, trip.far, () => reach(trip.key)) : undefined));
+  const go = useEffectEvent(() => (map && focus ? arriveAt(map, focus, trip.far, () => reach(trip.key)) : undefined));
   useEffect(() => (trip.key > 0 ? go() : undefined), [map, trip.key]);
 
   return (
@@ -86,6 +95,7 @@ export function PlotMap({ basemap, plot, neighbours, roads, shade, opening, sele
       <div ref={container} inert={opening} role="region" aria-label="Map for placing your plot" className="absolute! inset-0 bg-navy-900 font-[inherit]!" />
       {satellite && <div className="pointer-events-none absolute inset-0 bg-radial-[120%_110%_at_58%_45%] from-transparent from-45% to-navy-900/40" />}
       {map && plot && reached === trip.key && <MapMarks key={trip.key} map={map} plot={plot} neighbours={neighbours} roads={satellite ? roads : NO_ROADS} selectedId={selectedId} onSelect={onSelectNeighbour} />}
+      {map && reached === trip.key && <SpotMarkers map={map} spots={spots} chosenId={chosenId} onChoose={onChooseSpot} />}
       {map && hasTools && <MapTools map={map} satellite={satellite} canSwitch={basemap.satellite !== null} onSatellite={setSatellite} />}
       {!opening && <MapCredit map={map} basemap={basemap} onLight={!satellite} />}
     </>

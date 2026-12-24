@@ -4,12 +4,16 @@ import { askOverpass } from "@/server/overpass";
 
 /** Land that is not for building a house on, with what it is in plain words. */
 export interface PublicLand { kind: string; outline: LngLat[] }
+/** What the map says about land use around a point: where houses may go, and where they may not. */
+export interface LandUse { publicLand: PublicLand[]; residential: LngLat[][] }
 
 const TIMEOUT_MS = 9000;
-const RADIUS_METRES = 120;
+const RADIUS_METRES = 160;
 const GRID_DECIMALS = 4;
 /** A helipad or other mapped point is taken to cover a square this many degrees across: about 20 m. */
 const POINT_HALF = 0.0001;
+/** Marks a residential area among the others while they are read. */
+const RESIDENTIAL = "residential";
 
 /** OpenStreetMap tags for land a family can't build a house on, and how to say each one. */
 const KINDS: Record<string, Record<string, string>> = {
@@ -47,8 +51,8 @@ function kindOf(tags: Record<string, string>): string | null {
   return null;
 }
 
-/** The public and non-residential land around a point, from OpenStreetMap. */
-export async function publicLandNear({ lat, lng }: { lat: number; lng: number }): Promise<PublicLand[]> {
+/** Residential areas, and the public and non-residential land, around a point, from OpenStreetMap. */
+export async function landUseNear({ lat, lng }: { lat: number; lng: number }): Promise<LandUse> {
   const point = `${lat.toFixed(GRID_DECIMALS)},${lng.toFixed(GRID_DECIMALS)}`;
   const near = `around:${RADIUS_METRES},${point}`;
   // Plain key filters are indexed and cheap. Areas the plot stands inside come whatever their size;
@@ -58,8 +62,8 @@ export async function publicLandNear({ lat, lng }: { lat: number; lng: number })
   const query = `[out:json][timeout:8];is_in(${point})->.inside;(${ways}node(${near})[aeroway=helipad];);out geom;(${relations});out bb tags;`;
   const { remark, elements } = Response.parse(await askOverpass(query, TIMEOUT_MS));
   if (remark && !elements.length) throw new Error(`Overpass: ${remark}`);
-  return elements.flatMap((element): PublicLand[] => {
-    const kind = kindOf(element.tags);
+  const areas = elements.flatMap((element): PublicLand[] => {
+    const kind = element.tags.landuse === "residential" ? RESIDENTIAL : kindOf(element.tags);
     if (!kind) return [];
     const points = (element.geometry ?? []).filter((p) => p !== null);
     if (element.type === "way" && points.length >= 4) return [{ kind, outline: points.slice(0, -1).map(({ lat: y, lon: x }) => [x, y]) }];
@@ -72,4 +76,8 @@ export async function publicLandNear({ lat, lng }: { lat: number; lng: number })
     const [x, y] = [element.lon, element.lat];
     return [{ kind, outline: [[x - POINT_HALF, y - POINT_HALF], [x + POINT_HALF, y - POINT_HALF], [x + POINT_HALF, y + POINT_HALF], [x - POINT_HALF, y + POINT_HALF]] }];
   });
+  return {
+    publicLand: areas.filter(({ kind }) => kind !== RESIDENTIAL),
+    residential: areas.filter(({ kind }) => kind === RESIDENTIAL).map(({ outline }) => outline),
+  };
 }

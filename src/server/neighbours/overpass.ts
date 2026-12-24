@@ -3,7 +3,8 @@ import { askOverpass } from "@/server/overpass";
 import type { MappedBuilding, NeighbourSource } from "./types";
 
 const TIMEOUT_MS = 4000;
-const RADIUS_METRES = 90;
+/** How far around the plot buildings are fetched, in metres. Plots are only offered within it. */
+export const RADIUS_METRES = 150;
 /** Nearby requests share one cached answer: 4 decimals is about 11 m. */
 const GRID_DECIMALS = 4;
 
