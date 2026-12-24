@@ -123,3 +123,9 @@ export function rampTint(ramp: readonly Tint[], share: number): Tint {
   const [a, b] = [ramp[i], ramp[i + 1]];
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
 }
+
+/**
+ * House colours common on Pakistani streets, as multipliers on the neighbour facade: off-white, warm
+ * beige, sand, pale grey and a muted terracotta. Each neighbour takes one, so the street varies.
+ */
+export const STREET_TINTS: readonly Tint[] = [[1, 1, 1], [1.02, 0.95, 0.84], [0.98, 0.9, 0.74], [0.86, 0.87, 0.88], [0.95, 0.78, 0.66]];

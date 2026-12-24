@@ -1,6 +1,6 @@
-import { type BufferGeometry, ShapeUtils, Vector2 } from "three";
+import { type BufferGeometry, Float32BufferAttribute, ShapeUtils, Vector2 } from "three";
 import type { Neighbour } from "@/core/contracts";
-import { planToWorld } from "@/core/geometry";
+import { planToWorld, worldToPlan } from "@/core/geometry";
 import { FACADE_STOREY } from "../materials/proceduralTextures";
 import { QuadBuffer } from "./quadBuffer";
 
@@ -20,8 +20,11 @@ function counterClockwise(footprint: [number, number][]): [number, number][] {
   return area >= 0 ? footprint : [...footprint].reverse();
 }
 
-/** Every neighbour as a block: facade walls with windows, and a flat roof. Two draw calls in all. */
-export function buildNeighbourMeshes(neighbours: Neighbour[]): NeighbourMeshes {
+/**
+ * Every neighbour as a block: facade walls with windows, and a flat roof. Two draw calls in all.
+ * `roofUv`, when given, maps a plan point to the satellite photo, so each roof shows its real rooftop.
+ */
+export function buildNeighbourMeshes(neighbours: Neighbour[], roofUv?: (point: [number, number]) => [number, number]): NeighbourMeshes {
   const walls = new QuadBuffer();
   const roofs = new QuadBuffer();
   for (const neighbour of neighbours) {
@@ -40,5 +43,14 @@ export function buildNeighbourMeshes(neighbours: Neighbour[]): NeighbourMeshes {
       roofs.addTriangle(pa, pb, pc, true);
     }
   }
-  return { walls: walls.toGeometry(), roofs: roofs.toGeometry() };
+  const roofGeometry = roofs.toGeometry();
+  if (roofUv) {
+    const corners = roofGeometry.getAttribute("position");
+    const uvs = Array.from({ length: corners.count }, (_, i) => {
+      const [x, y] = worldToPlan([corners.getX(i), corners.getY(i), corners.getZ(i)]);
+      return roofUv([x, y]);
+    }).flat();
+    roofGeometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+  }
+  return { walls: walls.toGeometry(), roofs: roofGeometry };
 }

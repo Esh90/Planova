@@ -35,6 +35,7 @@ import { Neighbours } from "./Neighbours";
 import type { Quality } from "./quality";
 import { Rise } from "./Rise";
 import { Street } from "./Street";
+import { Haze } from "./Haze";
 
 interface Props extends WorldProps {
   walkInputRef: RefObject<WalkInput>;
@@ -102,11 +103,12 @@ export function Scene(props: Props) {
     <PresenceContext value={presenceRef}>
       <PerformanceMonitor onDecline={onSlow} flipflops={2} onFallback={onSlow} />
       <Lighting house={house} quality={quality} light={light} />
+      {satellite && <Haze light={light} />}
       <TapeMeasure active={measuring}>
         <Ground house={house} materials={materials} satellite={satellite} />
         {!satellite && <Street house={house} materials={materials} />}
         <Landscape house={house} materials={materials} onFootpath={!satellite} />
-        <Neighbours neighbours={neighbours} materials={materials} />
+        <Neighbours house={house} neighbours={neighbours} materials={materials} satellite={satellite} />
         <Rise riseRef={riseRef}>
           {/* While building, the furniture waits for the last step; a cut below the ground hides it. */}
           <HouseModel house={house} furniture={furniture.items} materials={materials} cutHeight={(build && !build.furnished) || sun ? -1 : cut} />
