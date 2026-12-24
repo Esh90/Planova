@@ -39,7 +39,7 @@ export function ChatPanel({ assistant, suggestions, placeholder, onSuggestion }:
         )}
         <ChatInput busy={busy} placeholder={placeholder} onSend={send} />
         <p className="text-xs text-navy-400">
-          Chat is sent to an AI provider. We don&apos;t store it on our own servers.
+          Voice is sent to Deepgram and chat to an AI provider. We don&apos;t store either on our own servers.
         </p>
       </div>
     </section>
