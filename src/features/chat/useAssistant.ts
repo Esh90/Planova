@@ -8,8 +8,9 @@ import { useProject } from "@/store/project";
 import { messageText } from "./messageText";
 import { nextOpenTopic, QUESTIONS } from "./questions";
 
+export const GREETING_ID = "greeting";
 const GREETING: ChatMessage = {
-  id: "greeting", role: "assistant",
+  id: GREETING_ID, role: "assistant",
   parts: [{ type: "text", text: "Hi! Tell me about your home, the way you'd tell a friend. Who will live in it?" }],
 };
 const MAX_SENT_MESSAGES = 40;

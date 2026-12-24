@@ -15,6 +15,8 @@ export const BriefUpdate = Brief.extend({
   people: z.array(z.object({ name: z.string().max(40), role: PersonRole })).max(15),
   mustHaves: z.array(z.string().max(80)).max(10),
   cars: z.array(CarModel).max(4),
+  bedrooms: Brief.shape.bedrooms.unwrap().describe("Number of bedrooms, only if the user said it"),
+  washrooms: Brief.shape.washrooms.unwrap().describe("Number of washrooms or bathrooms, only if the user said it. Never the bedroom count"),
 }).partial();
 export type BriefUpdate = z.infer<typeof BriefUpdate>;
 

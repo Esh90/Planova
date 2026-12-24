@@ -19,6 +19,7 @@ const VIEWS: { id: WorldMode | "plan"; label: string }[] = [
 ];
 const TABS = [{ id: "tests", label: "Family tests" }, { id: "chat", label: "Ask for a change" }] as const;
 const CHANGE_IDEAS = ["Add a bedroom upstairs for me", "Open the washroom from the hall", "Why did the guest test fail?"];
+const GREETING = "Here is your house. Tell me what to change, or ask about a test result.";
 const neverChanges = () => () => undefined;
 
 /** Step 4: see the house, test it and change it. */
@@ -34,7 +35,7 @@ export function HouseStep({ house, assistant }: { house: House; assistant: Assis
   };
 
   return (
-    <div className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[1fr_26rem] lg:grid-rows-1">
+    <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-1">
       <div className="flex min-h-0 min-w-0 flex-col">
         <div className="flex gap-2 overflow-x-auto border-b border-navy-50 bg-sand-50 px-3 py-2 *:shrink-0" role="group" aria-label="View">
           {VIEWS.map(({ id, label }) => (
@@ -56,7 +57,7 @@ export function HouseStep({ house, assistant }: { house: House; assistant: Assis
         </div>
         {tab === "tests"
           ? <div className="min-h-0 flex-1 overflow-y-auto p-4"><TestsPanel /></div>
-          : <div className="min-h-0 flex-1"><ChatPanel assistant={assistant} suggestions={CHANGE_IDEAS} placeholder="Describe a change" /></div>}
+          : <div className="min-h-0 flex-1"><ChatPanel assistant={assistant} suggestions={CHANGE_IDEAS} placeholder="Describe a change" greeting={GREETING} /></div>}
         <p className="border-t border-navy-50 px-4 py-2 text-xs text-navy-400">Concept plan. Not for construction. Have a licensed engineer or architect check it.</p>
       </aside>
     </div>
