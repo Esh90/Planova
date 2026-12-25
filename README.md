@@ -43,7 +43,11 @@ So the truth comes too late. On paper, moving a wall takes a minute. After the c
 
 Then Planova proves what works. Three family tests measure your guest's route, your neighbour's view and your car's space, and show you exactly where a problem is. Every fix is tried on a copy of your house first, and you see it only if it solves the problem and makes no other test worse. "I hope this works" becomes a result you can see and measure.
 
-Planova is shaped by how families build in Pakistan: city plots with neighbours close by, and a separate lounge for welcoming guests. Islamabad is mapped in the most detail, with its buildings, streets and open plots ready to explore.
+### Islamabad first, any city next
+
+**Today, Planova focuses on Pakistan, with Islamabad as its first fully mapped city.** It is shaped by how families build here: city plots with neighbours close by, and a separate lounge for welcoming guests. Islamabad's buildings, streets and open plots are already prepared and ready to explore.
+
+**The map already covers the world.** You can search for any place, and Planova reads the streets and houses there live from OpenStreetMap, wherever they are mapped. Once a city's detailed data is prepared and added, showing its buildings, streets and open land, Planova can work there just as fully as it does in Islamabad.
 
 ## See it
 
