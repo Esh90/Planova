@@ -39,11 +39,11 @@ So the truth comes too late. On paper, moving a wall takes a minute. After the c
 
 ## The solution
 
-**Planova lets a family test their house before they build it.** Pick a real plot, and the street, the sun and the houses next door become part of the design from the first step. Say who will live there in your own words. AI turns that into a brief, and geometry code turns the brief into floor plans you can walk through in 3D before the first brick is laid.
+**Planova puts your house to the test before a single brick is laid.** Choose a real plot, and the street, the sun and the houses next door shape your home from the very first step. Describe your family in your own words. AI understands what you need, geometry code draws the floor plan, and you walk through your future home in 3D.
 
-Then Planova proves what works. Three family tests measure your guest's route, your neighbour's view and your car's space, and show you exactly where a problem is. Every fix is tried on a copy of your house first, and you see it only if it solves the problem and makes no other test worse. "I hope this works" becomes a result you can see and measure.
+Then comes what a drawing can never give you: **proof.** Planova follows your guest to the washroom, looks in from your neighbour's window and measures your porch for your car. If something is wrong, it shows you exactly where. It never guesses at a fix either. Every fix is tested on a copy of your house first, and you see it only if it solves the problem without making another test worse.
 
-### Islamabad first, any city next
+You find the mistakes while they are still lines on a screen, not walls you have already paid for.
 
 **Right now, Planova is built for Pakistan, starting with Islamabad.** It is shaped by how families build here: city plots with neighbours close by, and a separate lounge for welcoming guests. Islamabad's buildings, streets and open plots are already in the app, ready to explore.
 
