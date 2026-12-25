@@ -31,11 +31,27 @@ Planova is a web app that helps a family plan a house on a real city plot. You c
 | **What the AI never does** | Measure, draw or approve anything. Ordinary geometry code does that |
 | **Status** | Working prototype. It runs on your computer, even without any keys |
 
-## Problem and solution
+## The problem
 
-Families spend their savings on a house they have only seen as lines on paper. The mistakes show up after the concrete is poured: a guest washroom reached through a bedroom, a neighbour's window facing yours, a car that doesn't fit in the porch.
+**Many families approve the biggest purchase of their lives from a drawing they can't fully read.** The plan looks fine on paper. The mistakes appear when they move in.
 
-These are hard to see on a drawing, but they can be measured. Planova checks them while the house is still a plan and easy to change. It was designed around city plots in Pakistan, including homes with a separate guest lounge, and has detailed map data for Islamabad.
+- **Drawings hide daily life.** A plan shows walls and sizes. It doesn't show how a guest will walk through the house, or what a neighbour will see.
+- **Privacy is lost by accident.** The only way to the guest washroom goes through a bedroom. A window next door looks straight at your bed.
+- **Small gaps become daily trouble.** A porch that is slightly too short leaves the car outside the gate, every day.
+- **The street is left out.** The houses next door decide how much sun and privacy you get, but a floor plan stops at the boundary wall.
+- **The truth comes too late.** On paper, moving a wall takes a minute. After the concrete is poured, it means breaking the house you just paid for.
+
+## The solution
+
+**Planova lets a family test their house before they build it.** It turns "I hope this works" into a result you can see and measure.
+
+- **It starts with your real plot.** The street, the sun and the houses next door are part of the design from the first step.
+- **It understands your family.** Say who will live there in your own words. AI turns that into a brief, and geometry code turns the brief into floor plans.
+- **It lets you walk in before the first brick.** Step inside in 3D, follow a person through the rooms, or look back at your house from the neighbour's window.
+- **It proves what works.** Three family tests measure your guest's route, your neighbour's view and your car's space, and show you exactly where a problem is.
+- **It never offers an untested fix.** Every fix is tried on a copy of your house first. You see it only if it solves the problem and makes no other test worse.
+
+Planova was designed around city plots in Pakistan, including homes with a separate guest lounge, and has detailed map data for Islamabad.
 
 ## See it
 
