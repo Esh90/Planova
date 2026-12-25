@@ -45,9 +45,9 @@ Then Planova proves what works. Three family tests measure your guest's route, y
 
 ### Islamabad first, any city next
 
-**Today, Planova focuses on Pakistan, with Islamabad as its first fully mapped city.** It is shaped by how families build here: city plots with neighbours close by, and a separate lounge for welcoming guests. Islamabad's buildings, streets and open plots are already prepared and ready to explore.
+**Right now, Planova is built for Pakistan, starting with Islamabad.** It is shaped by how families build here: city plots with neighbours close by, and a separate lounge for welcoming guests. Islamabad's buildings, streets and open plots are already in the app, ready to explore.
 
-**The map already covers the world.** You can search for any place, and Planova reads the streets and houses there live from OpenStreetMap, wherever they are mapped. Once a city's detailed data is prepared and added, showing its buildings, streets and open land, Planova can work there just as fully as it does in Islamabad.
+**The next city starts with a query.** The map already covers the world, and its street data is open. A city's buildings, streets and land use can be collected with a query on [Overpass Turbo](https://overpass-turbo.eu/), then enriched with sources such as Google Open Buildings, Microsoft building footprints and ESA WorldCover where they cover the area. Add that data, and Planova can work there as fully as it does in Islamabad.
 
 ## See it
 
