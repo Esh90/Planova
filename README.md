@@ -29,29 +29,20 @@ Planova is a web app that helps a family plan a house on a real city plot. You c
 | **Who it is for** | Families planning a home on a city plot, before construction starts |
 | **What the AI does** | Understands the family, asks the next useful question, and turns everyday requests into changes to the plan |
 | **What the AI never does** | Measure, draw or approve anything. Ordinary geometry code does that |
+| **Where it works** | Worldwide, wherever OpenStreetMap has the streets mapped |
 | **Status** | Working prototype. It runs on your computer, even without any keys |
 
 ## The problem
 
-**Many families approve the biggest purchase of their lives from a drawing they can't fully read.** The plan looks fine on paper. The mistakes appear when they move in.
+**Many families approve the biggest purchase of their lives from a drawing they can't fully read.** A floor plan shows walls and sizes, but it hides daily life. It doesn't show that the only way to the guest washroom goes through a bedroom, that a window next door looks straight at your bed, or that the porch is slightly too short for your car. It also stops at the boundary wall, although the houses next door decide how much sun and privacy you get.
 
-- **Drawings hide daily life.** A plan shows walls and sizes. It doesn't show how a guest will walk through the house, or what a neighbour will see.
-- **Privacy is lost by accident.** The only way to the guest washroom goes through a bedroom. A window next door looks straight at your bed.
-- **Small gaps become daily trouble.** A porch that is slightly too short leaves the car outside the gate, every day.
-- **The street is left out.** The houses next door decide how much sun and privacy you get, but a floor plan stops at the boundary wall.
-- **The truth comes too late.** On paper, moving a wall takes a minute. After the concrete is poured, it means breaking the house you just paid for.
+So the truth comes too late. On paper, moving a wall takes a minute. After the concrete is poured, it means breaking the house you just paid for.
 
 ## The solution
 
-**Planova lets a family test their house before they build it.** It turns "I hope this works" into a result you can see and measure.
+**Planova lets a family test their house before they build it.** Pick a real plot anywhere in the world, and the street, the sun and the houses next door become part of the design from the first step. Say who will live there in your own words. AI turns that into a brief, and geometry code turns the brief into floor plans you can walk through in 3D before the first brick is laid.
 
-- **It starts with your real plot.** The street, the sun and the houses next door are part of the design from the first step.
-- **It understands your family.** Say who will live there in your own words. AI turns that into a brief, and geometry code turns the brief into floor plans.
-- **It lets you walk in before the first brick.** Step inside in 3D, follow a person through the rooms, or look back at your house from the neighbour's window.
-- **It proves what works.** Three family tests measure your guest's route, your neighbour's view and your car's space, and show you exactly where a problem is.
-- **It never offers an untested fix.** Every fix is tried on a copy of your house first. You see it only if it solves the problem and makes no other test worse.
-
-Planova was designed around city plots in Pakistan, including homes with a separate guest lounge, and has detailed map data for Islamabad.
+Then Planova proves what works. Three family tests measure your guest's route, your neighbour's view and your car's space, and show you exactly where a problem is. Every fix is tried on a copy of your house first, and you see it only if it solves the problem and makes no other test worse. "I hope this works" becomes a result you can see and measure.
 
 ## See it
 
@@ -89,10 +80,10 @@ You stay in charge at two points. Nothing is built in 3D until you approve the f
 
 | Feature | What it gives you |
 |---|---|
-| **Start from real land** | Search for any place. Choose a plot of 25 × 45, 35 × 65 or 50 × 90 ft, enter your own size, or import a society's official plot layout |
+| **Start from real land** | Search for any place in the world. Choose a plot of 25 × 45, 35 × 65 or 50 × 90 ft, enter your own size, or import an official plot layout |
 | **Know the plot first** | See whether the land is open, which way it faces, how many bedrooms fit, and how much sun the neighbours leave |
 | **Speak, type or tap** | Voice, chat and a form all fill in the same family details |
-| **Compare layouts** | Planova tries up to 17 layout ideas and ranks them by the rooms you asked for, garden, winter sun and room sizes. Houses can have up to 4 floors |
+| **Compare layouts** | Planova tries up to 17 layout ideas and ranks them by the rooms you asked for, garden, December sun and room sizes. Houses can have up to 4 floors |
 | **Change it by asking** | Ask for a bigger kitchen or another washroom. Every change is checked, and you can undo it |
 | **Live in it before it exists** | Walk inside, follow a person, watch a day at home, change the time of day, or try 6 styles |
 | **Look closer** | See the sun map, measure between two points, or stand at your neighbour's window and look back at your house |
@@ -153,7 +144,7 @@ One set of rules runs everywhere. The browser and the server share the same core
 - **Browser** holds the design. It creates the layouts, runs the tests and draws the map, floor plan and 3D house.
 - **Server** keeps the secret keys. It handles the AI chat, neighbour buildings, nearby roads and voice tokens. There is no database and no sign-in.
 - **Voice** goes straight from the browser to Deepgram, using a token the server requests that expires after 30 seconds.
-- **Islamabad data** covers the Islamabad Capital Territory: buildings, roads, land use and open plots, prepared from open map data. The browser reads these files too. Elsewhere, buildings come live from OpenStreetMap.
+- **Map data** comes live from OpenStreetMap for any place in the world. Islamabad is the first city with its own prepared data, which the browser reads too.
 
 | Part | Built with |
 |---|---|
@@ -175,7 +166,7 @@ One set of rules runs everywhere. The browser and the server share the same core
 | **Fixes** | Each idea is applied to a copy of the house and all the tests run again. Up to two that pass are shown, those with the fewest changes first |
 | **Sun map** | The sun's position over your plot is calculated for every half hour of the day. Rays from each half-metre patch of floor show where walls and neighbours block it |
 | **Walking in 3D** | You can't walk through walls, and stairs work. Furniture is placed by rules that keep doors and windows clear |
-| **Neighbours** | Up to 40 real buildings within 45 m, from the Islamabad data or OpenStreetMap |
+| **Neighbours** | Up to 40 real buildings within 45 m, live from OpenStreetMap or from a city's prepared data |
 | **Protection** | Every request is checked and size-limited, visitors have hourly limits, and secret keys never reach the browser |
 | **Quality** | 362 automated tests, strict TypeScript, and the same checks on every pull request |
 
@@ -190,7 +181,9 @@ One set of rules runs everywhere. The browser and the server share the same core
 | Live neighbour data | Uses typical houses, and says so |
 | 3D on an older device | Keeps the floor plan and the tests |
 
-### Islamabad, mapped in detail
+### Worldwide, with one city in extra detail
+
+Planova works wherever OpenStreetMap has the streets mapped, using live data. A city can also be prepared ahead of time, so its open plots appear at once. Islamabad is the first one:
 
 | Plot size | Open places found |
 |---|---|
@@ -249,14 +242,15 @@ Keys that start with `NEXT_PUBLIC_` are visible in the browser, so limit them to
 - Planova makes concept plans, not construction drawings. It doesn't check structural safety or local building rules. Have a licensed engineer or architect review any plan.
 - An open plot on the map is not proof of who owns it, or that it is for sale or approved for building.
 - Neighbours' windows, unmapped building heights and a 7 ft boundary wall are estimates. You can correct a neighbour's floors on the map.
-- Outside Islamabad, where no houses are mapped, Planova shows typical ones and says so.
+- Map detail differs from place to place. If the live map has no houses nearby, Planova shows typical ones and says so.
+- Layouts are ranked by the sun on 21 December, which is winter only north of the equator.
 - Voice is sent to Deepgram, and chat to an AI provider: Anthropic, Google or Groq.
 
 ## Team
 
 | Name | Built |
 |---|---|
-| **Esha Shabbir** | Layout engine and geometry, 3D house and walkthrough, Islamabad map data |
+| **Esha Shabbir** | Layout engine and geometry, 3D house and walkthrough, city map data |
 | **Abeera Amir** | Landing page and studio, AI chat and voice, family tests and fixes |
 | **Together** | Map, floor plan and server |
 
