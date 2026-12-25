@@ -28,11 +28,15 @@ export const PersonRole = z.enum(["parent", "elder", "adult", "child", "helper"]
 export const CarModel = z.enum(["hatchback", "sedan", "suv", "pickup", "none"]);
 export type CarModel = z.infer<typeof CarModel>;
 
+/** The most a family can ask for. Raised from 5 bedrooms and 2 floors so larger homes can be planned. */
+export const MAX_ROOMS_ASKED = 10;
+export const MAX_FLOORS = 4;
+
 export const Brief = z.object({
   people: z.array(z.object({ name: z.string(), role: PersonRole })).default([]),
-  bedrooms: z.number().int().min(1).max(5).optional(),
-  washrooms: z.number().int().min(1).max(5).optional(),
-  floors: z.number().int().min(1).max(2).optional(),
+  bedrooms: z.number().int().min(1).max(MAX_ROOMS_ASKED).optional(),
+  washrooms: z.number().int().min(1).max(MAX_ROOMS_ASKED).optional(),
+  floors: z.number().int().min(1).max(MAX_FLOORS).optional(),
   cars: z.array(CarModel).optional(),
   guestsVisitOften: z.boolean().optional(),
   separateGuestLounge: z.boolean().optional(),
@@ -42,9 +46,10 @@ export const Brief = z.object({
 });
 export type Brief = z.infer<typeof Brief>;
 
+/** "room" is any other room a family asks for, such as a gym, study or dining room: its label says which. */
 export const RoomType = z.enum([
   "porch", "guestLounge", "lounge", "hall", "kitchen", "bedroom",
-  "washroom", "stairs", "terrace", "yard", "prayer", "store",
+  "washroom", "stairs", "terrace", "yard", "prayer", "store", "room",
 ]);
 export type RoomType = z.infer<typeof RoomType>;
 
@@ -52,7 +57,7 @@ export const Room = z.object({
   id: z.string(),
   type: RoomType,
   label: z.string(),
-  floor: z.number().int().min(0).max(1),
+  floor: z.number().int().min(0).max(MAX_FLOORS - 1),
   x: z.number(),
   y: z.number(),
   w: z.number().positive(),
@@ -98,9 +103,13 @@ export const PatchOp = z.discriminatedUnion("op", [
   /** Positive delta grows the room towards that side; neighbours on that side shrink. */
   z.object({ op: z.literal("resizeRoom"), roomId: z.string(), side: Side, delta: z.number() }),
   z.object({
-    op: z.literal("addRoom"), type: RoomType, floor: z.number().int().min(0).max(1),
+    op: z.literal("addRoom"), type: RoomType, floor: z.number().int().min(0).max(MAX_FLOORS - 1),
     overRoomId: z.string().optional(), label: z.string(),
   }),
+  /** Turns a room into another kind or name in place, keeping its walls, doors and windows: a store into a dirty kitchen. */
+  z.object({ op: z.literal("changeRoom"), roomId: z.string(), type: RoomType.optional(), label: z.string() }),
+  /** Takes a strip "size" metres deep off one side of a room for a new room, with a door between the two. */
+  z.object({ op: z.literal("splitRoom"), roomId: z.string(), side: Side, size: z.number().positive(), type: RoomType, label: z.string() }),
   z.object({ op: z.literal("setScreen"), openingId: z.string(), screen: Screen }),
   z.object({ op: z.literal("moveWindow"), openingId: z.string(), toSide: Side }),
   z.object({ op: z.literal("setFinish"), key: z.enum(["wall", "floor", "accent"]), value: z.string() }),

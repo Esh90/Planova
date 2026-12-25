@@ -1,12 +1,29 @@
-import Image from "next/image";
-import Link from "next/link";
+import { About } from "./About";
+import { Checks } from "./Checks";
+import { Ending } from "./Ending";
+import { Hero } from "./Hero";
+import { IntroCurtain } from "./IntroCurtain";
+import { HowItWorks } from "./HowItWorks";
+import { Questions } from "./Questions";
+import { SmoothScroll } from "./SmoothScroll";
+import { WhyItMatters } from "./WhyItMatters";
+import "./motion.css";
 
-/** Placeholder until the full landing page (A2) replaces it. */
+/** The landing page. Every visit, in every tab and on every refresh, opens with the curtain. */
 export function Landing() {
   return (
-    <main className="grid min-h-dvh place-content-center justify-items-center gap-8 bg-navy-500 p-6">
-      <Image src="/brand/logo-full-on-navy.svg" alt="Planova. Speak your vision. Walk your home." width={480} height={122} priority unoptimized />
-      <Link href="/studio" className="rounded-lg bg-sand-500 px-5 py-3 font-semibold text-navy-900">Open the studio</Link>
-    </main>
+    <div id="top" data-intro="" className="lp-page bg-page text-navy-950">
+      <IntroCurtain />
+      <SmoothScroll />
+      <Hero />
+      <main>
+        <About />
+        <HowItWorks />
+        <Checks />
+        <WhyItMatters />
+        <Questions />
+      </main>
+      <Ending />
+    </div>
   );
 }

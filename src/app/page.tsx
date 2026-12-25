@@ -1,5 +1,6 @@
 import { Landing } from "@/features/landing";
+import { PAGE_FONT } from "@/ui/font";
 
 export default function Page() {
-  return <Landing />;
+  return <div className={PAGE_FONT}><Landing /></div>;
 }
