@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { classNames, Icon } from "@/ui";
+import { Icon } from "@/ui";
 import { BACK, type StepId } from "./steps";
 
 interface StudioHeaderProps { step: keyof typeof BACK; onStep: (step: StepId) => void }
@@ -12,11 +12,7 @@ export function StudioHeader({ step, onStep }: StudioHeaderProps) {
   return (
     <header className="flex h-13 shrink-0 items-center justify-between gap-4 px-4 text-[15px] font-medium text-navy-950 lg:h-15 lg:px-7">
       <button type="button" onClick={() => onStep(to)} className={LINK}><Icon name="arrowLeft" className="size-4" />{label}</button>
-      <p className="flex items-center gap-3">
-        <Link href="/" className={LINK}>Home</Link>
-        <span aria-hidden="true" className="max-lg:hidden">·</span>
-        <Link href="/studio?sample=1" className={classNames(LINK, "max-lg:hidden")}>Open a sample home<Icon name="arrowUpRight" className="size-4" /></Link>
-      </p>
+      <Link href="/" className={LINK}>Home</Link>
     </header>
   );
 }

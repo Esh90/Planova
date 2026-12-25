@@ -20,13 +20,13 @@ const LAYOUTS_PER_PAGE = 3;
 const PLAN_CHANGE_IDEAS = ["Turn the store into a gym", "Make the lounge bigger", "Add a dirty kitchen behind the kitchen"];
 const PLAN_GREETING = "Tell me what to change in this plan, and I will redraw it here as you watch.";
 
-export function Studio({ startWithSample = false, find }: { startWithSample?: boolean; find?: string }) {
-  const { plot, brief, house, history, loadSample, setPlot, setHouse, updateBrief, undo } = useProject();
+export function Studio({ find }: { find?: string }) {
+  const { plot, brief, house, history, setPlot, setHouse, updateBrief, undo } = useProject();
   // The answers the house was last drawn from. Drawing again from the same answers keeps changes made in the chat.
   const drawnFor = useRef<string | null>(null);
   const assistant = useAssistant();
   const [assumptions, setAssumptions] = useState<string[]>([]);
-  const [step, setStep] = useState<StepId>(startWithSample ? "house" : "plot");
+  const [step, setStep] = useState<StepId>("plot");
   // Other layouts for the same plot and family, shown on the plan step; each page is the next best three.
   const [layoutPage, setLayoutPage] = useState(0);
   const [chosenLayout, setChosenLayout] = useState<string | null>(null);
@@ -37,7 +37,6 @@ export function Studio({ startWithSample = false, find }: { startWithSample?: bo
   const sameRooms = (a: House, b: House) => JSON.stringify(a.rooms) === JSON.stringify(b.rooms);
   const shownLayout = chosenLayout ?? (house ? options.find((option) => sameRooms(option.house, house))?.id ?? null : null);
 
-  useEffect(() => { if (startWithSample) loadSample(); }, [startWithSample, loadSample]);
   // The street's satellite pictures start downloading while the family looks at the floor plan, so the 3D view opens on them.
   useEffect(() => {
     if (!plot || step === "plot") return;

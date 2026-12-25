@@ -10,7 +10,7 @@ import { Tag } from "./Tag";
 const CROSSES = ["left-[3%] top-14", "left-[14.5%] top-14", "left-[7%] top-42", "left-[18.5%] top-42", "right-[3%] top-14", "right-[14.5%] top-14", "right-[7%] top-42", "right-[18.5%] top-42"];
 const LINKS = [
   { title: "Planova", links: [{ href: "#how", label: "How it works" }, { href: "#checks", label: "Checks" }, { href: "#questions", label: "Questions" }] },
-  { title: "Start", links: [{ href: "/studio", label: "Find my plot" }, { href: "/studio?sample=1", label: "Open a sample home" }] },
+  { title: "Start", links: [{ href: "/studio", label: "Find my plot" }] },
 ];
 
 /** The last invitation, which fades into the footer. */
@@ -35,7 +35,6 @@ export function Ending() {
         </Reveal>
         <Reveal delay={0.2} className="mt-10.5 flex flex-wrap gap-3">
           <ButtonLink href="/studio" variant="primary" className={classNames("min-h-13 px-7 text-[17px] lg:min-h-[3.7rem]", ARROW_NUDGE)}>Start with your plot<Icon name="arrowRight" /></ButtonLink>
-          <ButtonLink href="/studio?sample=1" variant="onNavy" className="min-h-13 px-7 text-[17px] lg:min-h-[3.7rem]">Open a sample home</ButtonLink>
         </Reveal>
         </div>
         </div>

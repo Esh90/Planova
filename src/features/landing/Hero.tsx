@@ -48,8 +48,7 @@ export function Hero() {
           Put your plot on its real street. Tell Planova how your family lives. Then walk through your home before it is built.
         </p>
         <div style={{ "--lp-delay": "1.05s" } as CSSProperties} className="lp-fade-up flex flex-wrap gap-3">
-          <ButtonLink href="/studio" variant="primary" className={classNames("min-h-13 px-7 text-[17px] lg:min-h-[3.7rem] lg:order-2", ARROW_NUDGE)}>Start with your plot<Icon name="arrowRight" /></ButtonLink>
-          <ButtonLink href="/studio?sample=1" variant="onNavy" className="min-h-13 px-7 text-[17px] lg:min-h-[3.7rem]">Open a sample home</ButtonLink>
+          <ButtonLink href="/studio" variant="primary" className={classNames("min-h-13 px-7 text-[17px] lg:min-h-[3.7rem]", ARROW_NUDGE)}>Start with your plot<Icon name="arrowRight" /></ButtonLink>
         </div>
       </div>
     </HeroScroll>
