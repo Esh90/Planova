@@ -16,7 +16,17 @@
 </p>
 
 <p align="center">
-  <a href="#from-empty-plot-to-tested-home">Screenshots</a> · <a href="#how-it-works">How it works</a> · <a href="#what-you-can-do">Features</a> · <a href="#how-planova-uses-ai">AI</a> · <a href="#ai-suggests-geometry-proves">Family tests</a> · <a href="#architecture">Architecture</a> · <a href="#technical-details">Technical details</a> · <a href="#run-it">Run it</a>
+  <a href="#the-problem"><img src="docs/images/nav/problem.svg" alt="Problem" height="28"></a>
+  <a href="#the-solution"><img src="docs/images/nav/solution.svg" alt="Solution" height="28"></a>
+  <a href="#from-empty-plot-to-tested-home"><img src="docs/images/nav/screenshots.svg" alt="Screenshots" height="28"></a>
+  <a href="#how-it-works"><img src="docs/images/nav/how-it-works.svg" alt="How it works" height="28"></a>
+  <a href="#what-you-can-do"><img src="docs/images/nav/features.svg" alt="Features" height="28"></a>
+  <br>
+  <a href="#how-planova-uses-ai"><img src="docs/images/nav/ai.svg" alt="AI" height="28"></a>
+  <a href="#ai-suggests-geometry-proves"><img src="docs/images/nav/family-tests.svg" alt="Family tests" height="28"></a>
+  <a href="#architecture"><img src="docs/images/nav/architecture.svg" alt="Architecture" height="28"></a>
+  <a href="#technical-details"><img src="docs/images/nav/technical-details.svg" alt="Technical details" height="28"></a>
+  <a href="#run-it"><img src="docs/images/nav/run-it.svg" alt="Run it" height="28"></a>
 </p>
 
 ## Overview
@@ -164,7 +174,7 @@ One set of rules runs everywhere. The browser and the server share the same core
 
 | Part | How it works |
 |---|---|
-| **Layouts** | Rooms are sorted into columns or rows around a hall, courtyard or open plan. Every room type has a minimum size. If everything doesn't fit, Planova tries a second floor when you haven't chosen the number of floors, then leaves out the least important rooms |
+| **Layouts** | Rooms are sorted into columns or rows around a hall, courtyard or open plan. Every room type has a minimum size. If everything doesn't fit, Planova tries a second and then a third floor when you haven't chosen the number of floors, then leaves out the least important rooms |
 | **Changes** | There are 8 kinds of change, up to 5 at a time, and either all of them apply or none do. Rooms must stay inside the plot, not overlap, keep their minimum size and stay reachable on foot |
 | **Guest test** | A shortest-path search from door to door, first without entering any private room |
 | **Neighbour test** | Lines of sight from each estimated neighbour window, through each bedroom window, to 36 points in the room. The boundary wall, other houses, the rest of your house and privacy screens can block them |
@@ -173,7 +183,7 @@ One set of rules runs everywhere. The browser and the server share the same core
 | **Walking in 3D** | You can't walk through walls, and stairs work. Furniture is placed by rules that keep doors and windows clear |
 | **Neighbours** | Up to 40 real buildings within 45 m, from the Islamabad data or OpenStreetMap |
 | **Protection** | Every request is checked and size-limited, visitors have hourly limits, and secret keys never reach the browser |
-| **Quality** | 362 automated tests, strict TypeScript, and the same checks on every pull request |
+| **Quality** | 373 automated tests, strict TypeScript, and the same checks on every pull request |
 
 ### It keeps working when something fails
 
