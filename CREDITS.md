@@ -11,8 +11,9 @@ Every third-party library, API, dataset, model, texture and AI tool used in Plan
 | gpt-oss-120b on Groq | Second backup chat assistant | Apache 2.0 model, Groq terms |
 | Deepgram Nova-3 | Speech to text | Deepgram terms |
 | Google Maps Platform (Map Tiles API) | Satellite pictures and street map, when a key is set | Google Maps Platform terms, "Google Maps" |
-| ArcGIS Location Platform (Esri and its data providers) | Satellite images and address search | Esri terms, "Powered by Esri" |
+| ArcGIS Location Platform (Esri and its data providers) | Satellite pictures on the map and under the 3D house | Esri terms, "Powered by Esri" |
 | OpenStreetMap | Neighbour buildings, street names, the saved demo area and the backup street map | © OpenStreetMap contributors, ODbL |
+| Photon (komoot) and Nominatim | Place search on the map | Public services, © OpenStreetMap contributors, ODbL data |
 | Overpass API | Reading OpenStreetMap buildings and roads | Public service, ODbL data |
 | Geofabrik OpenStreetMap extract for Pakistan | Islamabad roads, land use and buildings for the vacant-plot data | © OpenStreetMap contributors, ODbL |
 | Google Open Buildings v3 | Islamabad building outlines detected from satellite pictures | CC BY 4.0 and ODbL |
@@ -24,8 +25,14 @@ Every third-party library, API, dataset, model, texture and AI tool used in Plan
 | Tailwind CSS | Styling | MIT |
 | Vercel AI SDK | AI provider interface and streaming | Apache-2.0 |
 | MapLibre GL JS | Map | BSD-3-Clause |
+| three.js, React Three Fiber, drei, @react-three/postprocessing | 3D house | MIT |
+| postprocessing | Visual effects in 3D | Zlib |
+| Poly Haven | Furniture, textures, tree bark and leaves, and sky. Full list in [public/models/CREDITS.md](public/models/CREDITS.md) | CC0 |
+| Adobe Mixamo | People in the 3D house. The files are not in this repository | Adobe Mixamo terms |
 | Zod | Checking data | MIT |
 | Zustand | App state | MIT |
+| Canva | README diagrams and their icons | Canva terms |
+| Technology logos (Simple Icons) and README badges (Shields.io) | README | CC0. Each logo is a trademark of its owner |
 | Outfit (Google Fonts) | Typeface | SIL Open Font License 1.1 |
 | House at dusk, photo by Lissete Laverde (unsplash.com/photos/7OFTxbGWqwk), colours changed | Landing page | Unsplash License |
 | Living room, photo by Lissete Laverde (unsplash.com/photos/v6QALWIY4o8), colours changed | Landing page and family step | Unsplash License |
