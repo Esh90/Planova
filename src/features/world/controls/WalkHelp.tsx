@@ -1,59 +1,48 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { classNames } from "@/ui";
-import { BAR, BAR_ITEM, CARD } from "../ui/look";
+import { FOCUS_RING, GLASS_PILL } from "../ui/look";
 
-/** Where the card sits: top right on phones, clear of the tools button; top left on wide screens, above the studio tools and clear of the turn bar. */
-const PLACE = "absolute right-3 top-3 lg:left-6 lg:right-auto lg:top-5";
-/** The same width at which the studio puts its panel beside the view. */
-const WIDE = "(min-width: 64rem)";
+/** Top centre of the view, small, clear of the tools on the left and the panel on the right. */
+const PLACE = "absolute left-1/2 top-3 z-10 w-max -translate-x-1/2 lg:top-4";
+/** The hint shows for this long, in milliseconds, then folds to a small "?" that brings it back. */
+const SHOWN_MS = 7000;
 
 function Key({ children }: { children: ReactNode }) {
-  return (
-    <kbd className="inline-grid min-w-6 place-items-center rounded-md border border-b-2 border-navy-100 bg-sand-50 px-1.5 py-0.5 font-sans text-[11px] font-semibold text-navy-900">
-      {children}
-    </kbd>
-  );
+  return <kbd className="rounded border border-b-2 border-navy-100 bg-white px-1 font-sans text-[10.5px] font-semibold leading-4 text-navy-900">{children}</kbd>;
 }
 
-/** Two keys that do the same thing, such as W and the up arrow. */
-const Or = () => <span aria-hidden className="self-center text-[11px] text-navy-300">/</span>;
-
-function Row({ keys, label }: { keys: ReactNode; label: string }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="flex gap-1">{keys}</span>
-      <span className="text-xs text-navy-500">{label}</span>
-    </div>
-  );
+/** One action: its keys, then what they do. */
+function Tip({ keys, children }: { keys: ReactNode; children: string }) {
+  return <span className="flex items-center gap-1 whitespace-nowrap"><span className="flex gap-0.5">{keys}</span>{children}</span>;
 }
 
 /**
- * A small card of controls at the top of the view. It can be folded away to a single button, and
- * shows touch instructions instead on phones and tablets.
+ * A one-line hint at the top of the view. It folds away by itself after a few seconds, or with its
+ * close button, into a small "?" button. Phones and tablets get touch instructions instead.
  */
-function HelpCard({ title, children, touch }: { title: string; children: ReactNode; touch: string }) {
-  // Open on wide screens; on phones it starts folded, so it never covers the view.
-  const [open, setOpen] = useState(() => typeof window === "undefined" || window.matchMedia(WIDE).matches);
+function HelpLine({ title, children, touch }: { title: string; children: ReactNode; touch: string }) {
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(() => setOpen(false), SHOWN_MS);
+    return () => clearTimeout(timer);
+  }, [open]);
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} aria-label={`Show ${title.toLowerCase()}`}
-        className={classNames(PLACE, BAR, BAR_ITEM, "text-navy-500 hover:text-navy-900")}>
-        {title}
+      <button type="button" onClick={() => setOpen(true)} aria-label={`Show ${title.toLowerCase()}`} title={title}
+        className={classNames(PLACE, GLASS_PILL, FOCUS_RING, "grid size-8 place-items-center text-sm font-semibold text-navy-700 hover:text-navy-950")}>
+        ?
       </button>
     );
   }
   return (
-    <section aria-label={title} className={classNames(PLACE, CARD, "max-w-[calc(100%-1.5rem)] p-3 lg:w-auto")}>
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-navy-900">{title}</h2>
-        <button type="button" onClick={() => setOpen(false)} className="rounded-full px-2.5 py-1 text-xs font-medium text-navy-500 transition-colors hover:bg-navy-50">
-          Hide
-        </button>
-      </div>
-      <div className="grid gap-x-5 gap-y-1.5 pointer-coarse:hidden lg:grid-cols-2">{children}</div>
-      <p className="hidden text-xs text-navy-500 pointer-coarse:block">{touch}</p>
+    <section aria-label={title} className={classNames(PLACE, GLASS_PILL, "flex max-w-[calc(100%-1.5rem)] items-center gap-3 py-1.5 pl-3.5 pr-1.5 text-[12px] text-navy-700")}>
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 pointer-coarse:hidden">{children}</span>
+      <span className="hidden pointer-coarse:inline">{touch}</span>
+      <button type="button" onClick={() => setOpen(false)} aria-label={`Hide ${title.toLowerCase()}`}
+        className={classNames(FOCUS_RING, "grid size-6 shrink-0 place-items-center rounded-full text-navy-400 hover:bg-navy-50 hover:text-navy-900")}>×</button>
     </section>
   );
 }
@@ -61,25 +50,24 @@ function HelpCard({ title, children, touch }: { title: string; children: ReactNo
 /** Controls for walking through the house. */
 export function WalkHelp() {
   return (
-    <HelpCard title="Walking controls" touch="Drag to look around. Use the circle to walk and the buttons to turn or look up and down.">
-      <Row keys={<><Key>W</Key><Or /><Key>↑</Key></>} label="Walk forward" />
-      <Row keys={<><Key>S</Key><Or /><Key>↓</Key></>} label="Walk back" />
-      <Row keys={<><Key>A</Key><Or /><Key>D</Key></>} label="Step left or right" />
-      <Row keys={<><Key>←</Key><Or /><Key>Q</Key><Key>→</Key><Or /><Key>E</Key></>} label="Turn" />
-      <Row keys={<><Key>R</Key><Or /><Key>F</Key></>} label="Look up or down" />
-      <Row keys={<Key>Shift</Key>} label="Hurry" />
-      <Row keys={<Key>Drag</Key>} label="Look around" />
-    </HelpCard>
+    <HelpLine title="Walking controls" touch="Drag to look, use the circle to walk.">
+      <Tip keys={<><Key>W</Key><Key>↑</Key></>}>walk</Tip>
+      <Tip keys={<><Key>S</Key><Key>↓</Key></>}>back</Tip>
+      <Tip keys={<><Key>A</Key><Key>D</Key></>}>step</Tip>
+      <Tip keys={<><Key>←</Key><Key>→</Key></>}>turn</Tip>
+      <Tip keys={<><Key>R</Key><Key>F</Key></>}>look up, down</Tip>
+      <Tip keys={<Key>Shift</Key>}>hurry</Tip>
+    </HelpLine>
   );
 }
 
 /** Controls for watching someone walk. */
 export function AvatarHelp() {
   return (
-    <HelpCard title="Camera controls" touch="Drag to look round them and pinch to zoom.">
-      <Row keys={<Key>Drag</Key>} label="Look round them" />
-      <Row keys={<Key>Scroll</Key>} label="Zoom in and out" />
-      <Row keys={<Key>Double-click</Key>} label="Reset the view" />
-    </HelpCard>
+    <HelpLine title="Camera controls" touch="Drag to look round, pinch to zoom.">
+      <Tip keys={<Key>Drag</Key>}>look round</Tip>
+      <Tip keys={<Key>Scroll</Key>}>zoom</Tip>
+      <Tip keys={<Key>Double-click</Key>}>reset view</Tip>
+    </HelpLine>
   );
 }
