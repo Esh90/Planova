@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="#see-it">See it</a> · <a href="#how-it-works">How it works</a> · <a href="#what-you-can-do">Features</a> · <a href="#how-planova-uses-ai">AI</a> · <a href="#ai-suggests-geometry-proves">Family tests</a> · <a href="#architecture">Architecture</a> · <a href="#technical-details">Technical details</a> · <a href="#run-it">Run it</a>
+  <a href="#from-empty-plot-to-tested-home">Screenshots</a> · <a href="#how-it-works">How it works</a> · <a href="#what-you-can-do">Features</a> · <a href="#how-planova-uses-ai">AI</a> · <a href="#ai-suggests-geometry-proves">Family tests</a> · <a href="#architecture">Architecture</a> · <a href="#technical-details">Technical details</a> · <a href="#run-it">Run it</a>
 </p>
 
 ## Overview
@@ -49,7 +49,7 @@ Then Planova proves what works. Three family tests measure your guest's route, y
 
 **The next city starts with a query.** The map already covers the world, and its street data is open. A city's buildings, streets and land use can be collected with a query on [Overpass Turbo](https://overpass-turbo.eu/), then enriched with sources such as Google Open Buildings, Microsoft building footprints and ESA WorldCover where they cover the area. Add that data, and Planova can work there as fully as it does in Islamabad.
 
-## See it
+## From empty plot to tested home
 
 ![The Planova landing page: a house at dusk under the name Planova, with a button that says Start with your plot](docs/images/landing.jpg)
 
