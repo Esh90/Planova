@@ -47,7 +47,7 @@ You find the mistakes while they are still lines on a screen, not walls you have
 
 **Right now, Planova is built for Pakistan, starting with Islamabad.** It is shaped by how families build here: city plots with neighbours close by, and a separate lounge for welcoming guests. Islamabad's buildings, streets and open plots are already in the app, ready to explore.
 
-**The next city starts with a query.** The map already covers the world, and its street data is open. A city's buildings, streets and land use can be collected with a query on [Overpass Turbo](https://overpass-turbo.eu/), then enriched with sources such as Google Open Buildings, Microsoft building footprints and ESA WorldCover where they cover the area. Add that data, and Planova can work there as fully as it does in Islamabad.
+**The next city starts with a query.** The map already covers the world, and its street data is open. A city's buildings, streets and land use can be collected with a query on Overpass Turbo, then enriched with sources such as Google Open Buildings, Microsoft building footprints and ESA WorldCover where they cover the area. Add that data, and Planova can work there as fully as it does in Islamabad.
 
 ## From empty plot to tested home
 
