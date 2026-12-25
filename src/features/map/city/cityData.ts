@@ -148,3 +148,27 @@ export function citySpotsIn(city: City, preset: PresetId, place: CityPlace, most
     && place.outlines.some((ring) => inside(ring, [lng, lat])) ? [index] : []))
     .slice(0, most).flatMap((index) => citySpot(city, preset, index) ?? []);
 }
+
+/** A CDA sector or sub-sector name, such as "F-7" or "G-11/2". */
+const SECTOR_NAME = /^[A-I]-\d{1,2}(\/\d)?$/i;
+const MOST_LOCAL = 6;
+
+/**
+ * Islamabad's sectors, sub-sectors and societies that match what has been typed, from the data saved
+ * with the app, so suggestions appear at once and work when the online place search is down.
+ * Names that start with the typed words come first.
+ */
+export function suggestCityPlaces(city: City, query: string): { name: string; context: string; kind: string; position: LngLat }[] {
+  const wanted = normal(query.replace(/,?\s*islamabad\s*$/i, ""));
+  if (wanted.length < 2) return [];
+  const scored = city.places.flatMap((place) => {
+    const name = normal(place.name);
+    const at = name.indexOf(wanted);
+    return at < 0 ? [] : [{ place, score: (name === wanted ? 0 : at === 0 ? 1 : 2) * 1000 + name.length }];
+  });
+  scored.sort((a, b) => a.score - b.score);
+  return scored.slice(0, MOST_LOCAL).map(({ place }) => {
+    const [west, south, east, north] = boundsOf(place);
+    return { name: place.name, context: "Islamabad", kind: SECTOR_NAME.test(place.name) ? "Sector" : "Society", position: [(west + east) / 2, (south + north) / 2] as LngLat };
+  });
+}

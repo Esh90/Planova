@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import { categoryOf, kindOf } from "../landKinds";
 import { PLOT_PRESETS } from "../plotSizes";
-import { type City, citySpot, citySpotsIn, citySpotsNear, findPlace, inCity, isCitySpot, presetOf } from "./cityData";
+import { type City, citySpot, citySpotsIn, citySpotsNear, findPlace, inCity, isCitySpot, presetOf, suggestCityPlaces } from "./cityData";
 
 const [small, medium] = PLOT_PRESETS;
 // A square "city" about 1 km across with three medium plots: two close together, one 600 m away.
@@ -68,4 +68,11 @@ it("otherwise outlines the smallest place the spot lies in", () => {
 
 it("lists the plots inside a place", () => {
   assert.deepEqual(citySpotsIn(city, "medium", city.places[1], 10).map(({ id }) => id), ["city-medium-0", "city-medium-1"]);
+});
+
+it("suggests Islamabad places from the saved data, names that start with the words first", () => {
+  assert.deepEqual(suggestCityPlaces(city, "g-11").map(({ name }) => name), ["G-11", "G-11/2"]);
+  assert.deepEqual(suggestCityPlaces(city, "G 11/2, Islamabad").map(({ name }) => name), ["G-11/2"]);
+  assert.equal(suggestCityPlaces(city, "g").length, 0, "too short to suggest");
+  assert.equal(suggestCityPlaces(city, "g-11/2")[0]?.kind, "Sector");
 });

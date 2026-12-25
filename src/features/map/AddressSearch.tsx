@@ -5,6 +5,7 @@ import { Button, classNames, Icon } from "@/ui";
 import type { LngLat } from "./geo";
 import { parseCoordinates, type Place } from "./geocode";
 import { BOX, FOCUS } from "./glass";
+import { loadCity, suggestCityPlaces } from "./city/cityData";
 import { searchEverywhere, type Suggestion, suggestPlaces } from "./places";
 
 const NOT_FOUND = "We couldn’t find that place. Try a nearby landmark or area, or choose your plot on the map.";
@@ -53,9 +54,28 @@ export function AddressSearch({ startWith = "", searchNow = false, large = false
     const controller = new AbortController();
     pending.current = controller;
     setSearching(true);
+    // Islamabad's own places come at once from the saved data; the online search adds the rest when it answers.
+    const local = loadCity().then((city) => suggestCityPlaces(city, text)).catch((error: unknown) => {
+      console.warn("Islamabad places could not be read", error);
+      return [];
+    });
+    void local.then((places) => {
+      if (controller.signal.aborted || places.length === 0) return;
+      setFound({ query: text, places }); setActive(0); setMessage(null);
+    });
     suggestPlaces(text, controller.signal, near)
-      .then((places) => { setFound({ query: text, places }); setActive(0); setMessage(null); })
-      .catch((error: unknown) => { if (!controller.signal.aborted) { console.warn("Place suggestions failed", error); setMessage(OFFLINE); } })
+      .then(async (online) => {
+        const mine = await local;
+        const same = (a: Suggestion, b: Suggestion) => a.name.toLowerCase() === b.name.toLowerCase();
+        setFound({ query: text, places: [...mine, ...online.filter((place) => !mine.some((own) => same(own, place)))] });
+        setActive(0); setMessage(null);
+      })
+      .catch(async (error: unknown) => {
+        if (controller.signal.aborted) return;
+        console.warn("Place suggestions failed", error);
+        // With Islamabad places already shown, a busy online search needs no warning.
+        if ((await local).length === 0) setMessage(OFFLINE);
+      })
       .finally(() => { if (pending.current === controller) setSearching(false); });
   });
   useEffect(() => {
