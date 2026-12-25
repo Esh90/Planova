@@ -15,7 +15,11 @@
   <img src="https://img.shields.io/badge/MapLibre-maps-2E3B2F?style=flat-square&logo=maplibre&logoColor=white" alt="MapLibre">
 </p>
 
-Planova turns a real plot and a short conversation into a floor plan and a 3D house you can walk through. It then tests that house for your own family, and offers only fixes that it has tested.
+<p align="center">
+  <a href="#see-it">See it</a> · <a href="#how-it-works">How it works</a> · <a href="#what-you-can-do">Features</a> · <a href="#ai-suggests-geometry-proves">Family tests</a> · <a href="#architecture">Architecture</a> · <a href="#run-it">Run it</a>
+</p>
+
+Planova turns a real plot and a short conversation into a floor plan and a 3D house you can walk through. It then tests that house for your own family, and offers only fixes that it has already tested.
 
 ## The problem
 
@@ -23,26 +27,48 @@ Families spend their savings on a house they have only seen as lines on paper. T
 
 ## See it
 
+![The Planova landing page: a house at dusk under the name Planova, with a button that says Start with your plot](docs/images/landing.jpg)
+
+**It starts here.** No account needed. These are real screens from the app, in the order you meet them.
+
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="docs/images/floor-plan.jpg" alt="Floor plan with sizes, beside three suggested layouts"><br><b>The floor plan.</b> Layouts for your plot, best fit first.</td>
-    <td width="50%" valign="top"><img src="docs/images/house-3d.jpg" alt="The same house in 3D on satellite ground, with its test results"><br><b>The house in 3D.</b> On its real plot, among the buildings around it.</td>
+    <td width="50%" valign="top"><img src="docs/images/plot.jpg" alt="Satellite map with open plots in green and facts about the chosen plot"><br><b>1. Your plot.</b> Its size, direction, sunlight and the houses next door.</td>
+    <td width="50%" valign="top"><img src="docs/images/family.jpg" alt="Chat asking who will live in the house, beside a list of what is known so far"><br><b>2. Your family.</b> Talk as you would to a friend. Defaults are marked as assumed.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><img src="docs/images/test-problem.jpg" alt="Red sight lines from a neighbour's window into the main bedroom"><br><b>A problem.</b> A neighbour can see 42% of the main bedroom.</td>
-    <td width="50%" valign="top"><img src="docs/images/test-fixed.jpg" alt="The same bedroom with a privacy screen and green lines marked Fixed"><br><b>Fixed.</b> A privacy screen breaks the view, and every test ran again.</td>
+    <td width="50%" valign="top"><img src="docs/images/floor-plan.jpg" alt="Floor plan with sizes, beside three suggested layouts"><br><b>3. Your floor plan.</b> Layouts made for your plot, best fit first.</td>
+    <td width="50%" valign="top"><img src="docs/images/house-3d.jpg" alt="The same house in 3D on satellite ground, with its test results"><br><b>4. Your house in 3D.</b> On its real plot, among the buildings around it.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/images/test-problem.jpg" alt="Red sight lines from a neighbour's window into the main bedroom"><br><b>5. A problem.</b> A neighbour can see 42% of the main bedroom.</td>
+    <td width="50%" valign="top"><img src="docs/images/test-fixed.jpg" alt="The same bedroom with a privacy screen and green lines marked Fixed"><br><b>6. Fixed.</b> A privacy screen breaks the view, and every test ran again.</td>
   </tr>
 </table>
 
 ## How it works
 
-![User flow: pick a plot, describe your family by voice, chat or form, see plans, approve one or ask for a change, walk in 3D, run the tests, apply a fix and test again until all is clear](docs/images/user-flow.png)
+A good-looking plan can still be a bad house to live in. So Planova doesn't stop at the drawing: it checks whether the house works for the people who will live in it.
 
-1. **Pick a plot.** Search for a place on the satellite map and choose a plot of 25 × 45, 35 × 65 or 50 × 90 ft, or enter your own size.
-2. **Describe your family.** Speak, type or fill in a form. Anything you don't mention gets a default that is marked as assumed.
-3. **See plans.** Compare layouts made for your plot, with sizes in feet and metres. Ask for a change and the plan is redrawn.
-4. **Walk in 3D.** Look from outside, walk inside or follow a person. Change the style and the time of day, or measure any distance.
-5. **Run the tests and apply a fix.** See each problem on the house itself, choose a fix, and undo it if you change your mind.
+You stay in charge at two points. Nothing is built in 3D until you approve the floor plan, and no fix is applied until you choose it. If you don't like a plan, say so in your own words and watch it change. If a test fails, apply a fix and all the tests run again.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/user-flow-dark.png">
+  <img src="docs/images/user-flow-light.png" alt="User flow: pick a plot, describe your family by voice, chat or form, see plans, approve one or ask for a change, walk in 3D, run the tests, apply a fix and test again until all is clear">
+</picture>
+
+## What you can do
+
+| Feature | What it gives you |
+|---|---|
+| **Start from real land** | Search for any place. Choose a plot of 25 × 45, 35 × 65 or 50 × 90 ft, enter your own size, or import a society's official plot layout |
+| **Know the plot first** | See whether the land is open, which way it faces, how many bedrooms fit, and how much sun the neighbours leave |
+| **Speak, type or tap** | Voice, chat and a form all fill in the same family details |
+| **Compare layouts** | Planova tries up to 17 layout ideas and ranks them by the rooms you asked for, garden, winter sun and room sizes. Houses can have up to 4 floors |
+| **Change it by asking** | Ask for a bigger kitchen or another washroom. Every change is checked, and you can undo it |
+| **Live in it before it exists** | Walk inside, follow a person, watch a day at home, change the time of day, or try 6 styles |
+| **Look closer** | See the sun map, measure between two points, or stand at your neighbour's window and look back at your house |
+| **Show your family** | Watch the house being built, record a tour video or save a photo |
 
 ## AI suggests. Geometry proves.
 
@@ -60,12 +86,17 @@ These limits are our own design choices, not building regulations.
 
 ## Architecture
 
-![Architecture: the browser and the server share one core of layouts, geometry, tests and fixes. The server connects to Deepgram, Claude, Gemini, Groq, OpenStreetMap and the Islamabad data. Live voice and maps go straight from the browser to their services](docs/images/architecture.png)
+One set of rules runs everywhere. The browser and the server share the same core, so a change the AI suggests meets the same checks as a change you make yourself.
 
-- **Core** is plain TypeScript with no AI, network or screen code. The browser and the server run the same code, so they apply the same rules.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
+  <img src="docs/images/architecture-light.png" alt="Architecture: the browser and the server share one core of layouts, geometry, tests and fixes. The server connects to Deepgram, Claude, Gemini, Groq, OpenStreetMap and the Islamabad data. Live voice and maps go straight from the browser to their services">
+</picture>
+
+- **Core** is plain TypeScript with no AI, network or screen code, so its rules can be tested on their own.
 - **Browser** holds the design. It creates the layouts, runs the tests and draws the map, floor plan and 3D house.
 - **Server** keeps the secret keys. It handles the AI chat, neighbour buildings, nearby roads and voice tokens. There is no database and no sign-in.
-- **AI chat** tries Claude, then Gemini, then Groq, and moves on if a provider doesn't start answering within 4 seconds. If none can answer, the form takes over. The AI can act only through six tools, whose inputs are always checked, and a change that breaks a geometry rule is rejected.
+- **AI chat** can act only through six tools, whose inputs are always checked. A change that breaks a geometry rule is rejected, and the AI is told why so it can try another way.
 - **Voice** goes straight from the browser to Deepgram, using a token the server requests that expires after 30 seconds.
 - **Islamabad data** covers the Islamabad Capital Territory: buildings, roads, land use and open plots, prepared from open map data. The browser reads these files too. Elsewhere, buildings come live from OpenStreetMap.
 
@@ -75,6 +106,29 @@ These limits are our own design choices, not building regulations.
 | Map | MapLibre GL JS, Esri or Google satellite pictures, OpenStreetMap, Photon and Nominatim search |
 | 3D | three.js, React Three Fiber, drei, SunCalc |
 | AI and voice | Vercel AI SDK, Claude Haiku, Gemini Flash-Lite, gpt-oss-120b on Groq, Deepgram Nova-3 |
+
+### It keeps working when something fails
+
+| If this fails | Planova does this |
+|---|---|
+| An AI provider | Tries Claude, then Gemini, then Groq, moving on after 4 seconds without an answer |
+| All AI providers | Opens the form, which fills in the same details |
+| Voice | Lets you type |
+| Satellite pictures | Shows a street map |
+| Live neighbour data | Uses typical houses, and says so |
+| 3D on an older device | Keeps the floor plan and the tests |
+
+### Islamabad, mapped in detail
+
+| Plot size | Open places found |
+|---|---|
+| 25 × 45 ft | 32,174 |
+| 35 × 65 ft | 19,073 |
+| 50 × 90 ft | 10,520 |
+
+Each size was counted on its own over the same land, so the numbers can't be added together. The data comes from OpenStreetMap, Microsoft, Google Open Buildings and ESA WorldCover.
+
+### Project folders
 
 ```
 src/core       layouts, geometry, family tests and fixes
