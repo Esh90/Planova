@@ -1,6 +1,6 @@
 import type { UIMessage } from "ai";
 import { z } from "zod";
-import { Brief, CarModel, House, type HousePatch, Neighbour, PersonRole } from "@/core/contracts";
+import { Brief, CarModel, House, type HousePatch, Neighbour, PersonRole, Plot } from "@/core/contracts";
 
 /** What the browser and /api/chat send each other. Safe to import on both sides. */
 export const MAX_MESSAGE_LENGTH = 1000;
@@ -32,6 +32,8 @@ export const ChatRequest = z.object({
   brief: Brief,
   house: House.extend({ rooms: House.shape.rooms.max(MAX_ROOMS), openings: House.shape.openings.max(MAX_OPENINGS) }).nullable(),
   neighbours: z.array(Neighbour).max(MAX_NEIGHBOURS),
+  /** The chosen plot, so a plan can be worked out before it is drawn and the family told what fits. */
+  plot: Plot.nullable().optional(),
 });
 export type ChatRequest = z.infer<typeof ChatRequest>;
 

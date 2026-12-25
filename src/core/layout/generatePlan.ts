@@ -50,10 +50,11 @@ function* fallbacks(program: Program): Generator<Program> {
  */
 export function generatePlan(plot: Plot, brief: Brief): House {
   const program = programFor(brief);
-  // A family that asked for two or more floors gets exactly that many. Otherwise one floor is tried
-  // first, but every room they asked for beats staying on one floor: a second floor comes before any
-  // room is dropped, then a third, as small plots often have. One floor is the default, so it rarely reflects a real choice; the plan notes say so.
-  const passes: number[][] = program.floors && program.floors >= 2 ? [[program.floors]] : [[1, 2, 3]];
+  // Floors the family chose are kept: two or more exactly, and one while any version of the brief fits
+  // on one, with the plan notes saying what gave way; a second floor only if nothing fits at all.
+  // When they never said, one floor is tried first, but the rooms they asked for beat staying low:
+  // a second floor, then a third, comes before any room is dropped.
+  const passes: number[][] = program.floors && program.floors >= 2 ? [[program.floors]] : program.floors === 1 ? [[1], [2]] : [[1, 2, 3]];
   let smallest = program;
   for (const floorOptions of passes) {
     for (const option of fallbacks(program)) {

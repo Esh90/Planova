@@ -82,6 +82,14 @@ export function PlanStep({ house, assumptions, onApprove, onBack, layouts, setti
             </div>
           </>
         )}>
+        {/* What didn't fit comes first, so nobody has to go looking for it. */}
+        {settings && settings.shortfalls.length > 0 && (
+          <div role="status" className="rounded-xl border border-problem/30 bg-problem/5 px-4 py-3 text-sm text-navy-900">
+            <p className="font-semibold">This plot can’t hold everything you asked for</p>
+            <ul className="mt-1 list-disc pl-5 text-navy-500">{settings.shortfalls.map((note) => <li key={note}>{note}</li>)}</ul>
+            <p className="mt-1.5 text-navy-500">Ask for changes, or change your answers: two floors, fewer rooms or a larger plot.</p>
+          </div>
+        )}
         {layouts && layouts.options.length > 1 && <Section title="Layouts for your plot"><LayoutPicker {...layouts} /></Section>}
         <Section title="Rooms">
           <ul className="mt-2 divide-y divide-navy-50 text-sm">

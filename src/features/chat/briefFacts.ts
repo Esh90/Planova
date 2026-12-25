@@ -36,5 +36,8 @@ export const settledFacts = (brief: Brief): Fact[] => (Object.keys(FORMATTERS) a
 
 const definedOnly = (brief: Brief): Partial<Brief> => Object.fromEntries(Object.entries(brief).filter(([, value]) => value !== undefined));
 
-/** What the user said, with defaults in every gap. */
-export const completeBrief = (brief: Brief): Brief => ({ people: [], mustHaves: [], ...DEFAULTS, ...definedOnly(brief) });
+/**
+ * What the user said, with defaults in every gap but one: the number of floors stays unset unless they
+ * chose it, so the plan can tell "one floor, as you asked" from "one floor, if everything fits".
+ */
+export const completeBrief = (brief: Brief): Brief => ({ people: [], mustHaves: [], ...DEFAULTS, floors: undefined, ...definedOnly(brief) });

@@ -104,6 +104,8 @@ function rankAll(plot: Plot, brief: Brief, neighbours: Neighbour[], year: number
     if (seen.has(key)) continue;
     seen.add(key);
     const bedrooms = house.rooms.filter((r) => r.type === "bedroom").length;
+    // An idea that couldn't fit at all comes back as a bare fallback with no bedroom: it is no choice to offer.
+    if (bedrooms === 0 && wanted.bedrooms.length > 0) continue;
     const washrooms = house.rooms.filter((r) => r.type === "washroom").length;
     const garden = outdoorArea(house);
     const sun = sunlightMap(house, neighbours, [year, ...WINTER], RANKING_SPACING, isLiving);

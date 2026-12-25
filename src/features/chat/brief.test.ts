@@ -11,7 +11,8 @@ it("keeps what the user said, fills the gaps and marks assumptions", () => {
   const full = completeBrief(brief);
   assert.equal(full.bedrooms, 4);
   assert.deepEqual(full.cars, []);
-  assert.equal(full.floors, 1);
+  // Floors stay open unless chosen, so the plan can add one to fit the rooms asked for.
+  assert.equal(full.floors, undefined);
   const facts = settledFacts(brief);
   assert.equal(facts.find(({ key }) => key === "bedrooms")?.assumed, false);
   assert.equal(facts.find(({ key }) => key === "floors")?.assumed, true);
@@ -20,5 +21,6 @@ it("keeps what the user said, fills the gaps and marks assumptions", () => {
 
 it("asks only for what is missing", () => {
   assert.equal(nextOpenTopic(empty), "people");
-  assert.equal(nextOpenTopic({ ...completeBrief(empty), people: [{ name: "You", role: "adult" }] }), "ready");
+  assert.equal(nextOpenTopic({ ...completeBrief(empty), people: [{ name: "You", role: "adult" }] }), "floors", "only the floors, left open on purpose");
+  assert.equal(nextOpenTopic({ ...completeBrief(empty), floors: 1, people: [{ name: "You", role: "adult" }] }), "ready");
 });

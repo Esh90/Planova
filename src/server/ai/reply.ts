@@ -87,7 +87,7 @@ function afterResultsOnly(stream: ReadableStream<Part>, hasHouse: boolean): Read
 export async function streamReply(
   request: ChatRequest, providers: AiProvider[], emit: (event: ChatEvent) => void, abortSignal?: AbortSignal,
 ): Promise<ReadableStream<Part> | null> {
-  const { brief, house, neighbours } = request;
+  const { brief, house, neighbours, plot } = request;
   const instructions = buildInstructions({ brief, house, tests: testsFor(house, brief, neighbours) });
   for (const provider of providers) {
     if (abortSignal?.aborted) return null;
@@ -97,7 +97,7 @@ export async function streamReply(
         providerOptions: provider.options,
         instructions,
         messages: toModelMessages(request.messages),
-        tools: createTools({ brief, house, neighbours, emit }) as ToolSet,
+        tools: createTools({ brief, house, neighbours, emit, plot }) as ToolSet,
         stopWhen: [isStepCount(MAX_STEPS), alreadyAnswered(house !== null)],
         maxOutputTokens: MAX_OUTPUT_TOKENS,
         maxRetries: 0,

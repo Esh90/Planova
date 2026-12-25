@@ -117,7 +117,8 @@ export function extrasOf(wishes: string[]): Extra[] {
   return EXTRA_ROOMS.filter(({ words: pattern }) => pattern.test(words))
     .map(({ kind, type, label }) => ({ kind, type, label, at: words.search(EXTRA_ROOMS.find((room) => room.kind === kind)?.words ?? /$/) }))
     .sort((a, b) => a.at - b.at)
-    .map(({ kind, type, label }) => ({ kind, type, label }));
+    // An office is a study by another name; the plan uses the family's own word.
+    .map(({ kind, type, label }) => ({ kind, type, label: kind === "study" && /office|work ?room/.test(words) ? "Office" : label }));
 }
 
 function extras(brief: Brief): Program["extras"] {
@@ -138,7 +139,8 @@ export function programFor(brief: Brief): Program {
     guestLounge: brief.separateGuestLounge ?? brief.guestsVisitOften,
     openKitchen: brief.kitchenStyle !== "closed",
     extras: extras(brief),
-    floors: UPSTAIRS.test(wishes(brief)) && (brief.floors ?? 1) < 2 ? 2 : brief.floors,
+    // A terrace or room "upstairs" needs a second floor, unless the family chose the number of floors themselves.
+    floors: brief.floors === undefined && UPSTAIRS.test(wishes(brief)) ? 2 : brief.floors,
     hasCar: cars.length > 0,
     shape: shapeOf(brief),
     frontLawn: new RegExp(FRONT_LAWN.source).test(wishes(brief)),

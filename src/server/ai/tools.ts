@@ -1,6 +1,6 @@
 import { tool } from "ai";
 import { z } from "zod";
-import { type Brief, type House, HousePatch, type Neighbour, RoomType, Side, TestId } from "@/core/contracts";
+import { type Brief, type House, HousePatch, type Neighbour, type Plot, RoomType, Side, TestId } from "@/core/contracts";
 import { runTests } from "@/core/family-tests";
 import { applyPatch } from "@/core/layout/applyPatch";
 import { generateHouse } from "@/core/layout/generateHouse";
@@ -14,6 +14,8 @@ import { BriefUpdate, type ChatEvent, Topic } from "./protocol";
 export interface ToolSession {
   brief: Brief;
   house: House | null;
+  /** The chosen plot, when there is one, so a plan can be checked before it is drawn. */
+  plot?: Plot | null;
   neighbours: Neighbour[];
   emit: (event: ChatEvent) => void;
 }
@@ -27,11 +29,27 @@ export const testsFor = (house: House | null, brief: Brief, neighbours: Neighbou
   house ? runTests(house, { neighbours, brief, date: new Date() }) : [];
 
 /** The only ways the AI can change anything. Every input is checked by Zod, and every edit by the geometry code. */
-export function createTools({ brief, house: initialHouse, neighbours, emit }: ToolSession) {
+export function createTools({ brief, house: initialHouse, neighbours, emit, plot = null }: ToolSession) {
   let house = initialHouse;
   // The answers as they stand, so a redraw in the middle of a reply uses everything said so far.
   let answers = brief;
   let rejections = 0;
+
+  /** What a plan holds against what the family asked for, in words for the reply. */
+  const whatThePlanHolds = (plan: House, full: Brief) => {
+    const asked = programFor(full).extras;
+    const roomFor = (kind: (typeof asked)[number]["kind"]) => plan.rooms.find((room) => room.id === extraId(kind));
+    return {
+      floors: Math.max(...plan.rooms.map((room) => room.floor)) + 1,
+      floorsAsked: full.floors ?? "not said",
+      terraceUpstairs: plan.rooms.some((room) => room.type === "terrace" && room.floor >= 1),
+      askedRoomsInPlan: asked.flatMap(({ kind, label }) => { const room = roomFor(kind); return room ? [`${label}, ${floorName(room.floor)}`] : []; }),
+      couldNotFit: shortfalls(full, plan),
+      failedChecks: testsFor(plan, full, neighbours).filter(({ status }) => status === "fail").map(({ title, detail }) => `${title}: ${detail}`),
+      spare: plan.rooms.filter((room) => room.label === SPARE_ROOM || room.label === SPARE_SPACE)
+        .map((room) => `${room.label}, ${floorName(room.floor)}, ${room.w.toFixed(1)} × ${room.d.toFixed(1)} m`),
+    };
+  };
 
   /** Applies operations a search found, tells the browser, and says what changed. */
   const apply = (ops: HousePatch["ops"], reason: string) => {
@@ -54,30 +72,24 @@ export function createTools({ brief, house: initialHouse, neighbours, emit }: To
       execute: async (data) => {
         emit({ type: "data-brief", data });
         const changesHouse = Object.keys(data.update).some((key) => key !== "guestsVisitOften");
+        // Kept as they stand, so a plan worked out later in this reply uses everything said so far.
+        answers = { ...answers, ...data.update };
         if (!house || !changesHouse) return { saved: true };
         // The plan is redrawn from the answers, exactly as the browser does, so the reply can say what it holds.
-        answers = { ...answers, ...data.update };
         const full = completeBrief(answers);
         house = generateHouse(house.plot, full);
-        const asked = programFor(full).extras;
-        const has = (kind: (typeof asked)[number]["kind"]) => house?.rooms.some((room) => room.id === extraId(kind)) ?? false;
-        return {
-          saved: true, redrawn: true,
-          floors: Math.max(...house.rooms.map((room) => room.floor)) + 1,
-          terraceUpstairs: house.rooms.some((room) => room.type === "terrace" && room.floor >= 1),
-          askedRoomsInPlan: asked.filter(({ kind }) => has(kind)).map(({ kind, label }) => `${label}, ${floorName(house?.rooms.find((room) => room.id === extraId(kind))?.floor ?? 0)}`),
-          couldNotFit: shortfalls(full, house),
-          spare: house.rooms.filter((room) => room.label === SPARE_ROOM || room.label === SPARE_SPACE)
-            .map((room) => `${room.label}, ${floorName(room.floor)}, ${room.w.toFixed(1)} × ${room.d.toFixed(1)} m`),
-        };
+        return { saved: true, redrawn: true, ...whatThePlanHolds(house, full) };
       },
     }),
     readyToDraw: tool({
-      description: "Show the user the button that draws their floor plan.",
+      description: "Show the user the button that draws their floor plan. Returns what the plan will hold on their plot, to tell them before they draw.",
       inputSchema: z.object({}),
       execute: async () => {
         emit({ type: "data-ready", data: {} });
-        return { shown: true };
+        if (!plot) return { shown: true };
+        // The plan is worked out now, as the button will draw it, so the family hears what fits before drawing.
+        const full = completeBrief(answers);
+        return { shown: true, ...whatThePlanHolds(generateHouse(plot, full), full) };
       },
     }),
     editHouse: tool({
@@ -133,6 +145,6 @@ export function createTools({ brief, house: initialHouse, neighbours, emit }: To
 }
 
 /** Results of these tools must be put into words, so the model gets another turn after them. */
-const NEEDS_ANSWER = new Set<string>(["editHouse", "growRoom", "addRoomNear", "explainTest"]);
+const NEEDS_ANSWER = new Set<string>(["editHouse", "growRoom", "addRoomNear", "explainTest", "readyToDraw"]);
 /** Once a plan is drawn, saving answers redraws it, so the reply must wait to say what the new plan holds. */
 export const needsAnswer = (toolName: string, hasHouse = false): boolean => NEEDS_ANSWER.has(toolName) || (hasHouse && toolName === "updateBrief");

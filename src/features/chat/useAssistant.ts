@@ -20,13 +20,13 @@ const MAX_SENT_NEIGHBOURS = 80;
 const THROTTLE_MS = 40;
 
 function requestBody(messages: ChatMessage[]): ChatRequest {
-  const { brief, house, neighbours } = useProject.getState();
+  const { brief, house, neighbours, plot } = useProject.getState();
   return {
     messages: messages.slice(-MAX_SENT_MESSAGES).flatMap((message) => {
       const text = messageText(message);
       return text && message.role !== "system" ? [{ role: message.role, text }] : [];
     }),
-    brief, house, neighbours: neighbours.slice(0, MAX_SENT_NEIGHBOURS),
+    brief, house, neighbours: neighbours.slice(0, MAX_SENT_NEIGHBOURS), plot,
   };
 }
 
