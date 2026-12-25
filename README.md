@@ -16,14 +16,26 @@
 </p>
 
 <p align="center">
-  <a href="#see-it">See it</a> · <a href="#how-it-works">How it works</a> · <a href="#what-you-can-do">Features</a> · <a href="#ai-suggests-geometry-proves">Family tests</a> · <a href="#architecture">Architecture</a> · <a href="#run-it">Run it</a>
+  <a href="#see-it">See it</a> · <a href="#how-it-works">How it works</a> · <a href="#what-you-can-do">Features</a> · <a href="#how-planova-uses-ai">AI</a> · <a href="#ai-suggests-geometry-proves">Family tests</a> · <a href="#architecture">Architecture</a> · <a href="#technical-details">Technical details</a> · <a href="#run-it">Run it</a>
 </p>
 
-Planova turns a real plot and a short conversation into a floor plan and a 3D house you can walk through. It then tests that house for your own family, and offers only fixes that it has already tested.
+## Overview
 
-## The problem
+Planova is a web app that helps a family plan a house on a real city plot. You choose the plot on a map and describe your family by voice, chat or form. Planova draws a floor plan, builds it in 3D so you can walk through it, tests it for your own family, and offers only fixes that it has already tested.
+
+| Topic | At a glance |
+|---|---|
+| **Problem** | Families find the mistakes in a house after it is built, when they are hardest to fix |
+| **Who it is for** | Families planning a home on a city plot, before construction starts |
+| **What the AI does** | Understands the family, asks the next useful question, and turns everyday requests into changes to the plan |
+| **What the AI never does** | Measure, draw or approve anything. Ordinary geometry code does that |
+| **Status** | Working prototype. It runs on your computer, even without any keys |
+
+## Problem and solution
 
 Families spend their savings on a house they have only seen as lines on paper. The mistakes show up after the concrete is poured: a guest washroom reached through a bedroom, a neighbour's window facing yours, a car that doesn't fit in the porch.
+
+These are hard to see on a drawing, but they can be measured. Planova checks them while the house is still a plan and easy to change. It was designed around city plots in Pakistan, including homes with a separate guest lounge, and has detailed map data for Islamabad.
 
 ## See it
 
@@ -70,9 +82,37 @@ You stay in charge at two points. Nothing is built in 3D until you approve the f
 | **Look closer** | See the sun map, measure between two points, or stand at your neighbour's window and look back at your house |
 | **Show your family** | Watch the house being built, record a tour video or save a photo |
 
+## How Planova uses AI
+
+Families don't think in wall lengths. They say "my grandfather can't climb stairs" or "the porch is too short for our car". The AI turns that into something the geometry code can work with.
+
+| Job | Model | Reached through |
+|---|---|---|
+| Conversation and plan changes | Claude Haiku 5.5, then Gemini Flash-Lite, then gpt-oss-120b on Groq | Vercel AI SDK |
+| Speech to text | Deepgram Nova-3, live in English | WebSocket from the browser |
+
+**What happens when you say "make the kitchen bigger"**
+
+1. The browser sends your message with the current plan, your family's details and the neighbouring houses.
+2. The model picks one of its six tools. Its answer must match a strict schema, or it is refused.
+3. The geometry code looks for a way to make the change, moving the walls behind if it has to.
+4. If the new plan is sound, it is drawn at once and the family tests run again. If not, the AI gets the reason and can try another way.
+5. Only then does the AI reply. Anything it wrote before the result is thrown away, so it can't say "done" too early.
+
+| Tool | What the AI can do with it |
+|---|---|
+| `updateBrief` | Save what you said about your family and house |
+| `readyToDraw` | Show the button that draws the floor plan |
+| `growRoom` | Make a room bigger towards one side, as far as it fits |
+| `addRoomNear` | Add a room as close as possible to where you want it |
+| `editHouse` | Resize, split or change rooms, move doors and windows, add screens |
+| `explainTest` | Read a measured test result and explain it in simple words |
+
+The AI has no other way to change the house. It is also told not to ask for personal details such as income, phone numbers or ID numbers, and never to state a size, cost or building rule as fact.
+
 ## AI suggests. Geometry proves.
 
-The AI understands what you ask for. It never draws the plan. Ordinary geometry code builds every layout, checks every change and runs every test.
+Ordinary geometry code builds every layout, checks every change and runs every test. The same house, neighbours and family always give the same result.
 
 | Family test | What is measured | It is a problem when |
 |---|---|---|
@@ -96,7 +136,6 @@ One set of rules runs everywhere. The browser and the server share the same core
 - **Core** is plain TypeScript with no AI, network or screen code, so its rules can be tested on their own.
 - **Browser** holds the design. It creates the layouts, runs the tests and draws the map, floor plan and 3D house.
 - **Server** keeps the secret keys. It handles the AI chat, neighbour buildings, nearby roads and voice tokens. There is no database and no sign-in.
-- **AI chat** can act only through six tools, whose inputs are always checked. A change that breaks a geometry rule is rejected, and the AI is told why so it can try another way.
 - **Voice** goes straight from the browser to Deepgram, using a token the server requests that expires after 30 seconds.
 - **Islamabad data** covers the Islamabad Capital Territory: buildings, roads, land use and open plots, prepared from open map data. The browser reads these files too. Elsewhere, buildings come live from OpenStreetMap.
 
@@ -106,6 +145,23 @@ One set of rules runs everywhere. The browser and the server share the same core
 | Map | MapLibre GL JS, Esri or Google satellite pictures, OpenStreetMap, Photon and Nominatim search |
 | 3D | three.js, React Three Fiber, drei, SunCalc |
 | AI and voice | Vercel AI SDK, Claude Haiku, Gemini Flash-Lite, gpt-oss-120b on Groq, Deepgram Nova-3 |
+
+## Technical details
+
+**One model of the house.** The floor plan, the 3D house, the AI and the tests all read the same data, checked by Zod. What you see in 3D is what was tested.
+
+| Part | How it works |
+|---|---|
+| **Layouts** | Rooms are sorted into columns or rows around a hall, courtyard or open plan. Every room type has a minimum size. If everything doesn't fit, Planova tries a second floor when you haven't chosen the number of floors, then leaves out the least important rooms |
+| **Changes** | There are 8 kinds of change, up to 5 at a time, and either all of them apply or none do. Rooms must stay inside the plot, not overlap, keep their minimum size and stay reachable on foot |
+| **Guest test** | A shortest-path search from door to door, first without entering any private room |
+| **Neighbour test** | Lines of sight from each estimated neighbour window, through each bedroom window, to 36 points in the room. The boundary wall, other houses, the rest of your house and privacy screens can block them |
+| **Fixes** | Each idea is applied to a copy of the house and all the tests run again. Up to two that pass are shown, those with the fewest changes first |
+| **Sun map** | The sun's position over your plot is calculated for every half hour of the day. Rays from each half-metre patch of floor show where walls and neighbours block it |
+| **Walking in 3D** | You can't walk through walls, and stairs work. Furniture is placed by rules that keep doors and windows clear |
+| **Neighbours** | Up to 40 real buildings within 45 m, from the Islamabad data or OpenStreetMap |
+| **Protection** | Every request is checked and size-limited, visitors have hourly limits, and secret keys never reach the browser |
+| **Quality** | 362 automated tests, strict TypeScript, and the same checks on every pull request |
 
 ### It keeps working when something fails
 
@@ -149,7 +205,17 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000. Every key in `.env.local` is optional:
+Open http://localhost:3000 and try the whole journey:
+
+1. Press **Start with your plot**, choose an open plot and press **Use this plot**.
+2. Say or type who will live there, or press **Use a form instead**.
+3. Press **Draw my floor plan** and pick a layout.
+4. Press **Approve and build in 3D**, then look at the family tests.
+5. If a test fails, apply a fix and see the result change.
+
+### Keys
+
+Every key in `.env.local` is optional:
 
 | Key | Without it |
 |---|---|
@@ -172,9 +238,17 @@ Keys that start with `NEXT_PUBLIC_` are visible in the browser, so limit them to
 
 ## Team
 
-**Esha Shabbir** and **Abeera Amir**
+<table align="center">
+  <tr>
+    <td align="center" width="50%"><h3>Esha Shabbir</h3>Layout engine and geometry<br>3D house and walkthrough<br>Islamabad map data</td>
+    <td align="center" width="50%"><h3>Abeera Amir</h3>Landing page and studio<br>AI chat and voice<br>Family tests and fixes</td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">Built together: the map, the floor plan and the server</td>
+  </tr>
+</table>
 
-Libraries, data, models and pictures are listed in [CREDITS.md](CREDITS.md).
+<p align="center">Libraries, data, models and pictures are listed in <a href="CREDITS.md">CREDITS.md</a>.</p>
 
 ---
 
