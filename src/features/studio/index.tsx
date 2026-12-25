@@ -41,6 +41,8 @@ export function Studio({ find }: { find?: string }) {
   useEffect(() => {
     if (!plot || step === "plot") return;
     void import("@/features/world/satellite/useSatellite").then(({ prefetchSatellite }) => prefetchSatellite(plot));
+    // The 3D view's code downloads while the family looks at the plan, so "Approve" opens it at once.
+    void import("@/features/world");
   }, [plot, step]);
 
   function draw() {

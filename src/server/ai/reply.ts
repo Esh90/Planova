@@ -4,7 +4,8 @@ import type { ChatEvent, ChatRequest } from "./protocol";
 import type { AiProvider } from "./providers";
 import { createTools, needsAnswer, testsFor } from "./tools";
 
-const FIRST_WORDS_TIMEOUT_MS = 4000;
+/** A larger model takes a moment longer to start, especially after a tool call. */
+const FIRST_WORDS_TIMEOUT_MS = 8000;
 const TOTAL_TIMEOUT_MS = 45_000;
 /** Room for several tries at a change the plan first refuses, and the answer after them. */
 const MAX_STEPS = 8;

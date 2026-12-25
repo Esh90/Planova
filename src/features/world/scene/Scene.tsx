@@ -5,6 +5,7 @@ import { AvatarMode } from "../avatar/AvatarMode";
 import { avatarRoute, routeCutHeight } from "../avatar/route";
 import { OrbitRig } from "../controls/OrbitRig";
 import { HouseBeacon } from "./HouseBeacon";
+import { Warmup } from "./Warmup";
 import { WalkControls } from "../controls/WalkControls";
 import type { WalkInput } from "../controls/walkInput";
 import { Evidence } from "../evidence/Evidence";
@@ -45,6 +46,9 @@ interface Props extends WorldProps {
   satellite: Satellite | null;
   introDone: boolean;
   onIntroDone: () => void;
+  /** The first heavy frames are over and the view can be shown; the opening flight waits for this. */
+  warm: boolean;
+  onWarm: () => void;
   /** Looking out of the neighbour's window that the active test points from. */
   viewingNeighbour: boolean;
   /** Sun, sky and lamps for the chosen day and hour. */
@@ -67,7 +71,7 @@ interface Props extends WorldProps {
 
 /** Everything inside the canvas. */
 export function Scene(props: Props) {
-  const { house, neighbours, mode, activeTest, walkInputRef, quality, onSlow, satellite, introDone, onIntroDone, viewingNeighbour, light, build, measuring, viewTest, familyHour, sunMap, photo, onTourDone } = props;
+  const { house, neighbours, mode, activeTest, walkInputRef, quality, onSlow, satellite, introDone, onIntroDone, warm, onWarm, viewingNeighbour, light, build, measuring, viewTest, familyHour, sunMap, photo, onTourDone } = props;
   const rays = activeTest?.evidence.rays;
   const materials = useSurfaceMaterials(house.finishes);
   const riseRef = useRef(introDone ? 1 : 0);
@@ -133,10 +137,11 @@ export function Scene(props: Props) {
           {onTourDone && mode === "orbit" && <CinematicTour house={house} onDone={onTourDone} />}
           {!(onTourDone && mode === "orbit") && (mode === "orbit" || (mode === "avatar" && !route)) && (introDone
             ? <OrbitRig house={house} focus={focus} />
-            : <Intro house={house} riseRef={riseRef} onDone={onIntroDone} />)}
+            : warm ? <Intro house={house} riseRef={riseRef} onDone={onIntroDone} /> : null)}
         </>
       )}
       {mode === "orbit" && <HouseBeacon house={house} />}
+      {!warm && <Warmup onReady={onWarm} />}
       <PhotoCapture request={photo.request} onPhoto={photo.onPhoto} />
       <Effects quality={quality} />
     </PresenceContext>

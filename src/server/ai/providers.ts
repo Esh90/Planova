@@ -16,13 +16,14 @@ type Env = Record<string, string | undefined>;
 type ProviderFactory = (env: Env) => AiProvider | null;
 
 const DEFAULT_ORDER = "anthropic,google,groq";
-const CLAUDE_MODEL = "claude-haiku-5-5";
+/** Sonnet follows several instructions in one go far better than Haiku; CLAUDE_MODEL can choose another. */
+const DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5";
 const DEFAULT_GEMINI_MODEL = "gemini-flash-lite-latest";
 const GROQ_MODEL = "openai/gpt-oss-120b";
 
 const FACTORIES: Record<string, ProviderFactory> = {
-  anthropic: ({ ANTHROPIC_API_KEY: apiKey }) => apiKey
-    ? { id: "anthropic", model: createAnthropic({ apiKey })(CLAUDE_MODEL), options: { anthropic: { thinking: { type: "disabled" } } } }
+  anthropic: ({ ANTHROPIC_API_KEY: apiKey, CLAUDE_MODEL }) => apiKey
+    ? { id: "anthropic", model: createAnthropic({ apiKey })(CLAUDE_MODEL || DEFAULT_CLAUDE_MODEL), options: { anthropic: { thinking: { type: "disabled" } } } }
     : null,
   google: ({ GOOGLE_GENERATIVE_AI_API_KEY: apiKey, GEMINI_MODEL }) => apiKey
     ? { id: "google", model: createGoogle({ apiKey })(GEMINI_MODEL || DEFAULT_GEMINI_MODEL) }

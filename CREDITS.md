@@ -6,7 +6,7 @@ Every third-party library, API, dataset, model, texture and AI tool used in Plan
 |---|---|---|
 | Open Sans | Lettering in the logo | SIL Open Font License |
 | Claude (Anthropic) | AI help with planning, code and brand files | Anthropic terms |
-| Claude Haiku (Anthropic API) | Chat assistant | Anthropic terms |
+| Claude Sonnet (Anthropic API) | Chat assistant (Claude Haiku can be chosen with CLAUDE_MODEL) | Anthropic terms |
 | Gemini Flash-Lite (Google AI) | Backup chat assistant | Google AI terms |
 | gpt-oss-120b on Groq | Second backup chat assistant | Apache 2.0 model, Groq terms |
 | Deepgram Nova-3 | Speech to text | Deepgram terms |

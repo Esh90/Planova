@@ -42,6 +42,10 @@ export function World(props: WorldProps) {
   // The flight from the sky plays once per world, not again on every mode change.
   const [introDone, setIntroDone] = useState(false);
   const onIntroDone = useCallback(() => setIntroDone(true), []);
+  // The first frames are slow while the graphics card prepares the scene; a smooth veil covers them.
+  const [warm, setWarm] = useState(false);
+  const onWarm = useCallback(() => setWarm(true), []);
+  const veiled = satellitePending || !warm;
   // The view stays while the same test is shown, so a fix can be watched from the window; another test resets it.
   const [viewedTest, setViewedTest] = useState<TestId | null>(null);
   const canViewNeighbour = props.activeTest?.testId === "neighbourView" && Boolean(props.activeTest.evidence.rays?.length);
@@ -65,14 +69,16 @@ export function World(props: WorldProps) {
         onCreated={({ gl }) => { gl.toneMapping = NoToneMapping; gl.localClippingEnabled = true; }}
       >
         <Scene {...props} house={studio.house} activeTest={studio.showTest ? props.activeTest : null} viewTest={props.activeTest} familyHour={studio.family ? daylight.settings.hour : null} sunMap={studio.sun} photo={studio.photo} onTourDone={studio.onTourDone} walkInputRef={walkInputRef} quality={quality} onSlow={onSlow}
-          light={daylight.light} build={studio.build} measuring={studio.measuring} satellite={satellite} introDone={introDone} onIntroDone={onIntroDone} viewingNeighbour={viewingNeighbour} />
+          light={daylight.light} build={studio.build} measuring={studio.measuring} satellite={satellite} introDone={introDone} onIntroDone={onIntroDone} warm={warm} onWarm={onWarm} viewingNeighbour={viewingNeighbour} />
       </Canvas>
       {/* A real plot opens on its own street: until its pictures arrive, nothing fake is shown. */}
-      {satellitePending && (
-        <div role="status" className="absolute inset-0 z-10 grid place-items-center bg-navy-900 text-sand-100">
-          <span className="flex items-center gap-3 text-sm"><span aria-hidden className="size-5 animate-spin rounded-full border-2 border-navy-500 border-t-sand-300" />Loading your street from the satellite…</span>
-        </div>
-      )}
+      {/* Animated by the browser itself, so it stays smooth while the page is busy preparing the scene. */}
+      <div role="status" aria-hidden={!veiled} className={`absolute inset-0 z-10 grid place-items-center bg-navy-900 text-sand-100 transition-opacity duration-700 ease-out motion-reduce:transition-none ${veiled ? "opacity-100" : "pointer-events-none opacity-0"}`}>
+        <span className="flex flex-col items-center gap-4 text-sm">
+          <span aria-hidden className="size-9 animate-spin rounded-full border-2 border-navy-500 border-t-plot" />
+          {satellitePending ? "Loading your street from the satellite…" : "Building your house…"}
+        </span>
+      </div>
       {satellite && (
         <p className="pointer-events-none absolute bottom-1 right-2 text-[11px] text-sand-50 drop-shadow">{SATELLITE_ATTRIBUTION}</p>
       )}
