@@ -31,6 +31,3 @@ export const QUESTIONS: { question: string; answer: string }[] = [
     answer: "It goes to Deepgram, which turns it into text, and the text goes to an AI provider for the reply. We don't store either on our own servers.",
   },
 ];
-
-/** Set once the opening curtain has played, for this browser session, so it plays on a first visit only. */
-export const INTRO_SEEN = "planova-intro-seen";

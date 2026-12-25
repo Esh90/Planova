@@ -1,7 +1,6 @@
 "use client";
 
 import { type CSSProperties, useEffect, useRef } from "react";
-import { INTRO_SEEN } from "./content";
 
 /** When the curtain has opened, in milliseconds, and when the opening behind it has finished. */
 const OPENED_MS = 2500;
@@ -11,14 +10,12 @@ const delay = (seconds: number) => ({ "--lp-delay": `${seconds}s` }) as CSSPrope
 
 /**
  * The first moment on the site: a house draws itself in lines, its lights come on, the name comes into
- * focus, then the screen opens like a curtain onto the house at dusk. A click skips it. The page only
- * draws it on a first visit, and nobody who asks for less motion sees it.
+ * focus, then the screen opens like a curtain onto the house at dusk. It plays on every visit; a click
+ * skips it, and nobody who asks for less motion sees it.
  */
 export function IntroCurtain() {
   const curtain = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // A session cookie: a new visit tomorrow, or in a new window, plays the opening again.
-    document.cookie = `${INTRO_SEEN}=1; path=/; SameSite=Lax`;
     const opened = setTimeout(() => { if (curtain.current) curtain.current.hidden = true; }, OPENED_MS);
     // The opening behind the curtain waits for it; once that has played, nothing needs to wait any more.
     const settled = setTimeout(() => curtain.current?.closest("[data-intro]")?.removeAttribute("data-intro"), SETTLED_MS);
