@@ -238,17 +238,13 @@ Keys that start with `NEXT_PUBLIC_` are visible in the browser, so limit them to
 
 ## Team
 
-<table align="center">
-  <tr>
-    <td align="center" width="50%"><h3>Esha Shabbir</h3>Layout engine and geometry<br>3D house and walkthrough<br>Islamabad map data</td>
-    <td align="center" width="50%"><h3>Abeera Amir</h3>Landing page and studio<br>AI chat and voice<br>Family tests and fixes</td>
-  </tr>
-  <tr>
-    <td align="center" colspan="2">Built together: the map, the floor plan and the server</td>
-  </tr>
-</table>
+| Name | Built |
+|---|---|
+| **Esha Shabbir** | Layout engine and geometry, 3D house and walkthrough, Islamabad map data |
+| **Abeera Amir** | Landing page and studio, AI chat and voice, family tests and fixes |
+| **Together** | Map, floor plan and server |
 
-<p align="center">Libraries, data, models and pictures are listed in <a href="CREDITS.md">CREDITS.md</a>.</p>
+Libraries, data, models and pictures are listed in [CREDITS.md](CREDITS.md).
 
 ---
 
