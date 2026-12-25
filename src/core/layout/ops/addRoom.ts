@@ -2,6 +2,7 @@ import type { House, Opening, PatchOp, Room } from "@/core/contracts";
 import { GEOMETRY_TOLERANCE, OUTDOOR_ROOM_TYPES, type Rect, containsPoint, near, overlapArea, sharedWall, stairPosition } from "@/core/geometry";
 import { INNER_DOOR_WIDTH, MIN_ROOM, PREFERRED_DEPTH, PRIVACY } from "../constants";
 import { doorBetween, windowOn } from "../openingPlan";
+import { SPARE_ROOM, SPARE_SPACE } from "../stacks";
 import { type OpResult, done, fail } from "./result";
 
 type AddRoom = Extract<PatchOp, { op: "addRoom" }>;
@@ -34,7 +35,7 @@ function carve(terrace: Room, op: AddRoom, keep: [number, number][]): { room: Re
 
 /** An upstairs store, sitting room or spare terrace strip that a requested room can replace. */
 function spareRoom(upper: Room[], op: AddRoom, keep: [number, number][]): Room | undefined {
-  const spare = (r: Room) => r.type === "store" || r.label === "Sitting room" || (r.type === "terrace" && r.id !== "terrace");
+  const spare = (r: Room) => r.type === "store" || r.label === SPARE_ROOM || r.label === SPARE_SPACE || (r.type === "terrace" && r.id !== "terrace");
   return upper.find((r) => spare(r) && !keep.some((point) => containsPoint(r, point, GEOMETRY_TOLERANCE))
     && Math.min(r.w, r.d) >= MIN_ROOM[op.type].side && r.w * r.d >= MIN_ROOM[op.type].area);
 }

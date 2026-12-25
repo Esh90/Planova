@@ -11,9 +11,11 @@ const sofa = (widths: number[], toSofa?: Wish["toSofa"], spot: Wish["spot"] = "m
 const PLANT: Wish = { kind: "plant", widths: [0.5], depth: 0.5, front: 0, spot: "corner" };
 const TV: Wish = { kind: "tv", widths: [1.2, 0.85], depth: 0.3, front: 0.3, spot: "middle", toSofa: "opposite" };
 
+const SHELF: Wish = { kind: "shelf", widths: [1.8, 1.2, 0.8], depth: 0.4, front: 0.4, spot: "corner", tall: true };
+
 const WISHES: Partial<Record<Room["type"], Wish[]>> = {
   guestLounge: [sofa([2.1, 1.55]), sofa([1.55, 0.9], "beside"), PLANT],
-  store: [{ kind: "shelf", widths: [1.8, 1.2, 0.8], depth: 0.4, front: 0.4, spot: "corner", tall: true }],
+  store: [SHELF],
   terrace: [PLANT, PLANT],
   washroom: [
     { kind: "shower", widths: [1.2, 0.9], depth: 0.9, front: 0, spot: "corner", tall: true },
@@ -26,9 +28,18 @@ const WISHES: Partial<Record<Room["type"], Wish[]>> = {
 const LOUNGE_WITH_DINING = [sofa([2.1, 1.55], undefined, "corner"), TV, PLANT];
 const LOUNGE = [sofa([2.1, 1.55]), TV, PLANT];
 
+/** Rooms asked for by name share one type, so their label says what goes in them. Spare rooms stay empty. */
+const NAMED: [RegExp, Wish[]][] = [
+  [/study|library|office/i, [DESK, SHELF]],
+  [/gym/i, [SHELF, PLANT]],
+  [/tv|media/i, LOUNGE],
+  [/play/i, [SHELF, PLANT]],
+];
+
 const SHARED = /parent|master|couple/i;
 const wishesFor = ({ type, label }: Room): Wish[] =>
-  type === "bedroom" ? [SHARED.test(label) ? bed("sharedBed", 1.6) : bed("bed", 1.4), WARDROBE, DESK] : type === "lounge" ? LOUNGE : WISHES[type] ?? [];
+  type === "bedroom" ? [SHARED.test(label) ? bed("sharedBed", 1.6) : bed("bed", 1.4), WARDROBE, DESK] : type === "lounge" ? LOUNGE
+    : type === "room" ? NAMED.find(([words]) => words.test(label))?.[1] ?? [] : WISHES[type] ?? [];
 
 const COFFEE = { width: 0.85, depth: 0.55, gap: 0.42 };
 const DINING = 1.5;

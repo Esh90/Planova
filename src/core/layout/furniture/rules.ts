@@ -1,4 +1,5 @@
 import type { RoomType } from "@/core/contracts";
+import type { ExtraKind } from "../program";
 import { FURNITURE } from "./catalog";
 import { CORNERS, againstAnyWall, againstWall, beside, inFront, opposite, tryPlace, wallsByPreference } from "./placement";
 import { type RoomSpace, type Wall, footprintSize } from "./space";
@@ -88,4 +89,15 @@ export const ROOM_RULES: Partial<Record<RoomType, (space: RoomSpace) => void>> =
     againstAnyWall(space, "shelf", walls);
     againstAnyWall(space, "shelf", walls);
   },
+};
+
+/** Rooms asked for by name, which share the "room" type, furnished for what they are. Our own simple choices. */
+export const EXTRA_RULES: Partial<Record<ExtraKind, (space: RoomSpace) => void>> = {
+  gym: (space) => { const walls = wallsByPreference(space); againstAnyWall(space, "rug", walls); againstAnyWall(space, "shelf", walls); againstAnyWall(space, "bigPlant", walls); },
+  study: (space) => { const walls = wallsByPreference(space); againstAnyWall(space, "desk", walls); againstAnyWall(space, "shelf", walls); againstAnyWall(space, "armchair", walls); },
+  library: (space) => { const walls = wallsByPreference(space); againstAnyWall(space, "shelf", walls); againstAnyWall(space, "shelf", walls); againstAnyWall(space, "armchair", walls); },
+  dining,
+  media: lounge,
+  play: (space) => { const walls = wallsByPreference(space); againstAnyWall(space, "rug", walls); againstAnyWall(space, "shelf", walls); },
+  laundry: (space) => { const walls = wallsByPreference(space); againstAnyWall(space, "counter", walls); againstAnyWall(space, "shelf", walls); },
 };

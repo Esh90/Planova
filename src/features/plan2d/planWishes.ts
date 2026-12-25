@@ -1,5 +1,5 @@
 import type { Brief, House } from "@/core/contracts";
-import { type Program, programFor } from "@/core/layout/program";
+import { extraId, type Program, programFor } from "@/core/layout/program";
 
 /** A wish the family can switch on or off, in the words the plan generator understands. */
 export interface WishToggle { id: string; label: string; phrase: string; on: (program: Program) => boolean }
@@ -50,7 +50,7 @@ export function shortfalls(brief: Brief, house: House): string[] {
   if (wanted.attached && attached < Math.min(wanted.washrooms, wanted.bedrooms.length)) {
     notes.push(`${attached} of ${Math.min(wanted.washrooms, wanted.bedrooms.length)} bedrooms have an attached washroom`);
   }
-  if (brief.floors && floors !== brief.floors) notes.push(`The plan has ${floors} floor${floors > 1 ? "s" : ""}, not ${brief.floors}`);
-  for (const extra of wanted.extras) if (!house.rooms.some((r) => r.type === extra.type)) notes.push(`No room for the ${extra.label.toLowerCase()}`);
+  if (wanted.floors && floors !== wanted.floors) notes.push(`The plan has ${floors} floor${floors > 1 ? "s" : ""}, not ${wanted.floors}`);
+  for (const extra of wanted.extras) if (!house.rooms.some((r) => r.id === extraId(extra.kind))) notes.push(`No room for the ${extra.label.toLowerCase()}`);
   return notes;
 }

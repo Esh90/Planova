@@ -1,6 +1,10 @@
 import type { Room, RoomType } from "@/core/contracts";
 import { MAX_DEPTH, MIN_ROOM, PREFERRED_DEPTH, PRIVACY } from "./constants";
 
+/** Names for space left over: a room big enough to use, and a narrow strip. */
+export const SPARE_ROOM = "Spare room";
+export const SPARE_SPACE = "Spare space";
+
 /** A room waiting for a place in a column of rooms stacked front to back. */
 export interface StackItem { id: string; type: RoomType; label: string; ownerName?: string }
 
@@ -18,14 +22,14 @@ export function stackMinimum(items: StackItem[], width: number): number {
 }
 
 /**
- * When the rooms can't use all the depth, the rest becomes a family lounge or a store, so no room
- * grows absurdly long.
+ * When the rooms can't use all the depth, the rest is left as an empty spare room, so no room grows
+ * absurdly long. Nothing is put in it the family didn't ask for; they are offered what it could become.
  */
 export function withFiller(items: StackItem[], width: number, available: number, column: string, floor: number): StackItem[] {
   const room = available - items.reduce((sum, item) => sum + maxDepth(item, width), 0);
-  const lounge: StackItem = { id: `lounge-${column}-${floor}`, type: "lounge", label: "Sitting room" };
-  const store: StackItem = { id: `store-${column}-${floor}`, type: "store", label: "Store" };
-  if (room >= minDepth(lounge, width) && width >= MIN_ROOM.lounge.side) return [...items, lounge];
+  const lounge: StackItem = { id: `lounge-${column}-${floor}`, type: "room", label: SPARE_ROOM };
+  const store: StackItem = { id: `store-${column}-${floor}`, type: "store", label: SPARE_SPACE };
+  if (room >= minDepth(lounge, width) && width >= MIN_ROOM.room.side) return [...items, lounge];
   if (room >= minDepth(store, width)) return [...items, store];
   return items;
 }

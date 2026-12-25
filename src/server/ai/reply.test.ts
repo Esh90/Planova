@@ -31,9 +31,9 @@ const request: ChatRequest = {
   messages: [{ role: "assistant", text: "Hello" }, { role: "user", text: "Hi" }], brief: sampleBrief, house: sampleHouse, neighbours: sampleNeighbours,
 };
 
-async function run(providers: AiProvider[]) {
+async function run(providers: AiProvider[], asked: ChatRequest = request) {
   const events: ChatEvent[] = [];
-  const stream = await streamReply(request, providers, (event) => events.push(event));
+  const stream = await streamReply(asked, providers, (event) => events.push(event));
   let text = "";
   await stream?.pipeTo(new WritableStream({ write: (part) => { if (part.type === "text-delta") text += part.text; } }));
   return { answered: stream !== null, text, events };
@@ -50,11 +50,19 @@ describe("streamReply", () => {
     assert.equal((await run([])).answered, false);
   });
 
-  it("saves the brief and stops after one call when the question is already asked", async () => {
+  it("before a plan, saves the brief and stops after one call when the question is already asked", async () => {
     const model = provider("a", [...says("How many cars?"), calls("updateBrief", { update: { bedrooms: 2 }, nextTopic: "cars" }), finish("tool-calls")]);
-    const { events } = await run([model]);
+    const { events } = await run([model], { ...request, house: null });
     assert.deepEqual(events, [{ type: "data-brief", data: { update: { bedrooms: 2 }, nextTopic: "cars" } }]);
     assert.equal(model.model.doStreamCalls.length, 1);
+  });
+
+  it("with a plan, waits for the redrawn plan before answering, and drops words written before it", async () => {
+    const save = calls("updateBrief", { update: { mustHaves: ["prayer room", "small gym"] } });
+    const model = provider("a", [...says("Done, both added!"), save, finish("tool-calls")], [...says("The prayer room and the gym are on the ground floor."), finish("stop")]);
+    const { text } = await run([model]);
+    assert.equal(model.model.doStreamCalls.length, 2);
+    assert.equal(text, "The prayer room and the gym are on the ground floor.");
   });
 
   it("asks for another turn when no question was asked", async () => {

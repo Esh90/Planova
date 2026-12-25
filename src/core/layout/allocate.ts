@@ -1,6 +1,6 @@
 import { stackMinimum, type StackItem } from "./stacks";
 import type { Frame } from "./frame";
-import type { Program } from "./program";
+import { extraId, type Program } from "./program";
 
 /** The rooms for one floor, sorted into the left and right columns beside the hall. */
 export interface FloorItems { left: StackItem[]; right: StackItem[]; frontLeft?: StackItem }
@@ -48,14 +48,15 @@ const each = (items: StackItem[]) => items.map((item) => [item]);
  * elders and one more bedroom unless `bedroomsDownstairs` is 0, for plots too small for that. A larger
  * number keeps that many bedrooms downstairs, when the upper floor can't hold the rest.
  */
-export function allocate(program: Program, frame: Frame, floors: number, bedroomsDownstairs = 1): Allocation {
+/** `extrasUpstairs` of the asked-for rooms, the last named, go upstairs when the ground floor is full. */
+export function allocate(program: Program, frame: Frame, floors: number, bedroomsDownstairs = 1, extrasUpstairs = 0): Allocation {
   const bedrooms = bedroomItems(program);
   // Attached washrooms come first, one per bedroom in order; any washrooms left over are shared.
   const attached = program.attached ? Math.min(program.washrooms, bedrooms.length) : 0;
   const withBath = new Set(bedrooms.slice(0, attached).map(({ id }) => id));
   const unitOf = (bed: StackItem): StackItem[] => (withBath.has(bed.id) ? [bed, ensuiteFor(bed)] : [bed]);
   const washrooms = Array.from({ length: program.washrooms - attached }, (_, i) => washroom(i + 1));
-  const extras: StackItem[] = program.extras.map((extra) => ({ id: extra.type, type: extra.type, label: extra.label }));
+  const extras: StackItem[] = program.extras.map((extra) => ({ id: extraId(extra.kind), type: extra.type, label: extra.label }));
   // The first washroom sits right behind the lounge, off the hall, so guests reach it without a bedroom.
   const common = washrooms.slice(0, 1);
   const left: StackItem[] = frame.leftWidth > 0 ? [...common] : [];
@@ -75,7 +76,9 @@ export function allocate(program: Program, frame: Frame, floors: number, bedroom
   const upstairs = bedrooms.filter((b) => !downstairs.includes(b));
   const upperWashrooms = washrooms.slice(1, 1 + Math.ceil((washrooms.length - 1) / 2));
   const groundWashrooms = washrooms.slice(1 + upperWashrooms.length);
-  distribute([...downstairs.map(unitOf), ...each([...groundWashrooms, ...extras])], left, right, frame, tail);
+  const extrasUp = extras.slice(extras.length - extrasUpstairs);
+  const extrasDown = extras.slice(0, extras.length - extrasUp.length);
+  distribute([...downstairs.map(unitOf), ...each([...groundWashrooms, ...extrasDown])], left, right, frame, tail);
 
   // A family lounge upstairs only if the column still has room for a bedroom behind it.
   const sample: StackItem = { id: "sample", type: "bedroom", label: "" };
@@ -92,7 +95,7 @@ export function allocate(program: Program, frame: Frame, floors: number, bedroom
     const frontLeft = frame.leftWidth > 0 ? mine.shift() : undefined;
     // The bedroom over the front keeps its washroom directly behind it, first in the left column.
     if (frontLeft && withBath.has(frontLeft.id)) upperLeft.push(ensuiteFor(frontLeft));
-    distribute([...mine.map(unitOf), ...each(share(upperWashrooms, level))], upperLeft, upperRight, frame);
+    distribute([...mine.map(unitOf), ...each([...share(upperWashrooms, level), ...share(extrasUp, level)])], upperLeft, upperRight, frame);
     return { left: upperLeft, right: upperRight, frontLeft };
   });
   return { ground: { left, right: [...right, ...tail] }, uppers };

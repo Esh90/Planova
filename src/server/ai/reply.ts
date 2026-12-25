@@ -16,9 +16,9 @@ const CONTENT_PARTS = new Set<Part["type"]>(["text-delta", "reasoning-delta", "t
 const FAILURE_PARTS = new Set<Part["type"]>(["error", "abort", "finish"]);
 
 /** The question is usually asked beside updateBrief. Then the reply is complete and needs no second call. */
-const alreadyAnswered: StopCondition<ToolSet> = ({ steps }) => {
+const alreadyAnswered = (hasHouse: boolean): StopCondition<ToolSet> => ({ steps }) => {
   const last = steps.at(-1);
-  if (!last?.text.trim() || last.toolCalls.some((call) => needsAnswer(call.toolName))) return false;
+  if (!last?.text.trim() || last.toolCalls.some((call) => needsAnswer(call.toolName, hasHouse))) return false;
   const savedOnly = last.toolCalls.every((call) => call.toolName === "updateBrief");
   return !savedOnly || last.text.includes("?");
 };
@@ -65,13 +65,13 @@ const TEXT_PARTS = new Set<Part["type"]>(["text-start", "text-delta", "text-end"
  * and may be wrong once the result is in. They are held back and dropped; only words written after
  * the last result reach the family, so the assistant never says one thing and then the opposite.
  */
-function afterResultsOnly(stream: ReadableStream<Part>): ReadableStream<Part> {
+function afterResultsOnly(stream: ReadableStream<Part>, hasHouse: boolean): ReadableStream<Part> {
   let held: Part[] = [];
   let acted = false;
   return stream.pipeThrough(new TransformStream<Part, Part>({
     transform(part, controller) {
       if (part.type === "start-step") { held = []; acted = false; }
-      if (part.type === "tool-call" && needsAnswer(part.toolName)) acted = true;
+      if (part.type === "tool-call" && needsAnswer(part.toolName, hasHouse)) acted = true;
       if (TEXT_PARTS.has(part.type)) { held.push(part); return; }
       if (part.type === "finish-step") {
         if (!acted) held.forEach((text) => controller.enqueue(text));
@@ -98,7 +98,7 @@ export async function streamReply(
         instructions,
         messages: toModelMessages(request.messages),
         tools: createTools({ brief, house, neighbours, emit }) as ToolSet,
-        stopWhen: [isStepCount(MAX_STEPS), alreadyAnswered],
+        stopWhen: [isStepCount(MAX_STEPS), alreadyAnswered(house !== null)],
         maxOutputTokens: MAX_OUTPUT_TOKENS,
         maxRetries: 0,
         timeout: { firstChunkMs: FIRST_WORDS_TIMEOUT_MS, totalMs: TOTAL_TIMEOUT_MS },
@@ -106,7 +106,7 @@ export async function streamReply(
         onError: () => undefined, // Logged once in waitForContent, or shown by the chat if it happens mid-reply.
       });
       const stream = await waitForContent(result.stream, (error) => logFailure(provider, error));
-      if (stream) return afterResultsOnly(stream);
+      if (stream) return afterResultsOnly(stream, house !== null);
     } catch (error) {
       logFailure(provider, error);
     }

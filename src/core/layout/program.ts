@@ -3,6 +3,9 @@ import { STYLE_FINISHES } from "./constants";
 
 export interface BedroomSpec { label: string; ownerName?: string; elder: boolean }
 
+export type ExtraKind = "prayer" | "store" | "gym" | "study" | "library" | "dining" | "media" | "play" | "laundry" | "dirtyKitchen" | "staff";
+export interface Extra { kind: ExtraKind; type: RoomType; label: string }
+
 /**
  * The overall shape of the plan. "l-shaped" leaves an open garden at one back corner; "courtyard"
  * puts an open court in the middle of the house, with rooms in front of it and behind it;
@@ -16,7 +19,8 @@ export interface Program {
   washrooms: number;
   guestLounge: boolean | undefined;
   openKitchen: boolean;
-  extras: { type: RoomType; label: string }[];
+  /** Rooms the family asked for beyond bedrooms and washrooms, in the order they asked. `kind` picks the furniture. */
+  extras: Extra[];
   floors: number | undefined;
   hasCar: boolean;
   shape: PlanShape;
@@ -34,7 +38,8 @@ export interface Program {
 const MAX_BEDROOMS = MAX_ROOMS_ASKED;
 const DEFAULT_BEDROOMS = 2;
 
-const possessive = (name: string) => (name.toLowerCase().endsWith("s") ? `${name}' bedroom` : `${name}'s bedroom`);
+/** "You" is how the family speaks of themselves, so their room is "Your bedroom". */
+const possessive = (name: string) => (/^you$/i.test(name.trim()) ? "Your bedroom" : name.toLowerCase().endsWith("s") ? `${name}' bedroom` : `${name}'s bedroom`);
 
 /** One bedroom for the parents, one per elder, adult and couple of children; helpers are not counted. */
 function bedroomsFromPeople(brief: Brief): BedroomSpec[] {
@@ -87,13 +92,43 @@ function styleOf(brief: Brief): string {
   return brief.style ?? "warm-minimal";
 }
 
+/** Rooms a family may ask for in their own words, and what each becomes. */
+const EXTRA_ROOMS: { kind: ExtraKind; words: RegExp; type: RoomType; label: string }[] = [
+  { kind: "prayer", words: /prayer|namaz|worship|musall?a/, type: "prayer", label: "Prayer room" },
+  { kind: "gym", words: /\bgym|work ?out|exercise|fitness/, type: "room", label: "Gym" },
+  { kind: "study", words: /study|office|work ?room|home office/, type: "room", label: "Study" },
+  { kind: "library", words: /library|reading room/, type: "room", label: "Library" },
+  { kind: "dining", words: /dining|dinning|eating room/, type: "room", label: "Dining room" },
+  { kind: "media", words: /theat(er|re)|cinema|media room|tv (room|lounge)|movie/, type: "room", label: "TV room" },
+  { kind: "play", words: /play ?room|kids'? room|games? room/, type: "room", label: "Play room" },
+  { kind: "laundry", words: /laundry|washing (room|area)|utility room/, type: "store", label: "Laundry" },
+  { kind: "dirtyKitchen", words: /dirty kitchen|prep kitchen|second kitchen|back kitchen/, type: "kitchen", label: "Dirty kitchen" },
+  { kind: "staff", words: /servant|maid|staff (room|quarter)|driver'?s? room|helper'?s? room/, type: "bedroom", label: "Staff room" },
+  { kind: "store", words: /\bstore\b|storage|store ?room/, type: "store", label: "Store" },
+];
+
+/** The id of an asked-for room, which says what it is: "extra-gym". The prayer room keeps its old id. */
+export const extraId = (kind: ExtraKind) => (kind === "prayer" || kind === "store" ? kind : `extra-${kind}`);
+export const extraKindOf = (id: string): ExtraKind | null => (id.startsWith("extra-") ? (id.slice(6) as ExtraKind) : null);
+
+/** Every room asked for in the wishes, once each, in the order the wishes name them. */
+export function extrasOf(wishes: string[]): Extra[] {
+  const words = wishes.join(" ").toLowerCase();
+  return EXTRA_ROOMS.filter(({ words: pattern }) => pattern.test(words))
+    .map(({ kind, type, label }) => ({ kind, type, label, at: words.search(EXTRA_ROOMS.find((room) => room.kind === kind)?.words ?? /$/) }))
+    .sort((a, b) => a.at - b.at)
+    .map(({ kind, type, label }) => ({ kind, type, label }));
+}
+
 function extras(brief: Brief): Program["extras"] {
-  const wants = brief.mustHaves.join(" ").toLowerCase();
-  const list: Program["extras"] = [];
-  if (/prayer|namaz|worship/.test(wants)) list.push({ type: "prayer", label: "Prayer room" });
-  if (/store|storage/.test(wants)) list.push({ type: "store", label: "Store" });
+  // "Kitchen with a dirty kitchen" is the main-and-prep kitchen style, said in other words.
+  const list = extrasOf(brief.mustHaves);
+  if (brief.kitchenStyle === "main-and-prep" && !list.some(({ kind }) => kind === "dirtyKitchen")) list.push({ kind: "dirtyKitchen", type: "kitchen", label: "Dirty kitchen" });
   return list;
 }
+
+/** A terrace or a room "upstairs" needs a floor above the ground. */
+const UPSTAIRS = /upstairs|upper floor|first floor|roof ?top|(roof|upper|top) terrace|terrace (up|on top|above)/;
 
 export function programFor(brief: Brief): Program {
   const cars = (brief.cars ?? []).filter((car) => car !== "none");
@@ -103,7 +138,7 @@ export function programFor(brief: Brief): Program {
     guestLounge: brief.separateGuestLounge ?? brief.guestsVisitOften,
     openKitchen: brief.kitchenStyle !== "closed",
     extras: extras(brief),
-    floors: brief.floors,
+    floors: UPSTAIRS.test(wishes(brief)) && (brief.floors ?? 1) < 2 ? 2 : brief.floors,
     hasCar: cars.length > 0,
     shape: shapeOf(brief),
     frontLawn: new RegExp(FRONT_LAWN.source).test(wishes(brief)),

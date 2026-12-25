@@ -19,16 +19,17 @@ export const MIN_ROOM: Record<RoomType, { side: number; area: number }> = {
   yard: { side: 0.3, area: 0.5 },
   prayer: { side: 1.8, area: 3.5 },
   store: { side: 1.0, area: 1.5 },
+  room: { side: 2.4, area: 6 },
 };
 
 /** Depth each stacked room would like, before spare depth is shared out. */
 export const PREFERRED_DEPTH: Partial<Record<RoomType, number>> = {
-  bedroom: 3.6, washroom: 1.8, kitchen: 2.6, store: 1.5, prayer: 2.0, lounge: 2.4,
+  bedroom: 3.6, washroom: 1.8, kitchen: 2.6, store: 1.5, prayer: 2.0, lounge: 2.4, room: 3.0,
 };
 
 /** Deepest each stacked room may grow. Spare depth beyond this becomes a family lounge or store. */
 export const MAX_DEPTH: Partial<Record<RoomType, number>> = {
-  bedroom: 4.8, washroom: 2.4, kitchen: 3.6, store: 3, prayer: 3, lounge: 5.5, terrace: 6,
+  bedroom: 4.8, washroom: 2.4, kitchen: 3.6, store: 3, prayer: 3, lounge: 5.5, terrace: 6, room: 4.5,
 };
 
 export const HALL_WIDTH = 1.2;
@@ -68,5 +69,5 @@ export const STYLE_FINISHES: Record<string, House["finishes"]> = {
 
 export const PRIVACY: Record<RoomType, "public" | "family" | "private"> = {
   porch: "public", guestLounge: "public", lounge: "family", hall: "family", kitchen: "family", bedroom: "private",
-  washroom: "family", stairs: "family", terrace: "family", yard: "family", prayer: "family", store: "family",
+  washroom: "family", stairs: "family", terrace: "family", yard: "family", prayer: "family", store: "family", room: "family",
 };

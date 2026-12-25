@@ -46,9 +46,10 @@ export const Brief = z.object({
 });
 export type Brief = z.infer<typeof Brief>;
 
+/** "room" is any other room a family asks for, such as a gym, study or dining room: its label says which. */
 export const RoomType = z.enum([
   "porch", "guestLounge", "lounge", "hall", "kitchen", "bedroom",
-  "washroom", "stairs", "terrace", "yard", "prayer", "store",
+  "washroom", "stairs", "terrace", "yard", "prayer", "store", "room",
 ]);
 export type RoomType = z.infer<typeof RoomType>;
 
